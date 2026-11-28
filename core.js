@@ -273,6 +273,7 @@ function renderInfo(){
 const cur=g=>{const z=SIZES[legSize(g||leg)];return{D:z[1],lim:z[2]}};
 let sel=0,T=null;
 /* 👻 残像（2026-11-28 ユーザー：変える前の配管の形を残像で残す・表示／非表示）：斜め・45°などに変える直前の行をとっておき、3Dに薄く出す */
+let MJHL=null;   // ↗ 斜め1本にする2本を3Dで赤く {g,i}（i と i+1）
 let GHOST=null;const ghostOn=()=>{try{return localStorage.getItem("pbm_ghost")!=="0"}catch(e){return true}};
 function ghostTake(){GHOST={g:leg,rows:JSON.parse(JSON.stringify(LR()))}}
 
@@ -965,7 +966,7 @@ const LG=[];
   const rd=L.rad,tg=L.tag;
   const mat=new THREE.MeshStandardMaterial({color:L.col,metalness:0.35,roughness:0.32});
   const matO=new THREE.MeshStandardMaterial({color:0xf97316,metalness:0.35,roughness:0.32});
-  const HLR=EZ&&DV&&DV.hl!=null?DV.hl:sel,RED2=EZ&&DV&&DV.ez===2&&L.id===DV.g?new THREE.MeshStandardMaterial({color:0xef4444,metalness:0.2,roughness:0.4}):null;   // かんたん表示：強調する行／STEP 2 の曲げた後（仮）
+  const MJR=!EZ&&!DV&&MJHL&&L.id===MJHL.g&&L.id===leg?new THREE.MeshStandardMaterial({color:0xef4444,metalness:0.2,roughness:0.4}):null,HLR=EZ&&DV&&DV.hl!=null?DV.hl:sel,RED2=EZ&&DV&&DV.ez===2&&L.id===DV.g?new THREE.MeshStandardMaterial({color:0xef4444,metalness:0.2,roughness:0.4}):null;   // かんたん表示：強調する行／STEP 2 の曲げた後（仮）
   let acc=0;
   const cyl=(pa,pb,mt,sph,rowi)=>{
    const len=pa.distanceTo(pb);if(len<1e-6)return;
@@ -989,6 +990,7 @@ const LG=[];
    if(len<1e-6){return}
    const ri=p.row>=0?p.row:p.arc;
    if(RED2&&ri===DV.i+1)cyl(p.a,p.b,RED2,sph,ri);
+   else if(MJR&&(p.row===MJHL.i||p.row===MJHL.i+1||p.arc===MJHL.i))cyl(p.a,p.b,MJR,sph,ri);   // ↗ 斜め1本にする2本（赤）
    else if(hl)cyl(p.a,p.b,hi,sph,ri);
    else if(acc>=L.lim)cyl(p.a,p.b,matO,sph,ri);
    else if(acc+len>L.lim){
@@ -2233,11 +2235,13 @@ function selAct(){if(typeof APP==="undefined"||APP!=="bend")return;const sg=$("#
   el.addEventListener("click",e=>{const b=e.target.closest("[data-gh]");if(!b)return;e.stopPropagation();const k=b.dataset.gh;
    if(k==="t"){try{localStorage.setItem("pbm_ghost",ghostOn()?"0":"1")}catch(e){}toast(ghostOn()?"👻 変える前の形（残像）を出しました":"👻 残像をしまいました")}else{GHOST=null;toast("👻 残像を消しました")}
    selAct();if(T){build3D();T.dirty=true}})}
- if(EZ){el.innerHTML="";el.hidden=true;return}
+ if(EZ){el.innerHTML="";el.hidden=true;MJHL=null;return}
  /* 見た目（2026-11-28 ユーザー：表記をきれいに）：白いカード1枚にまとめる。上＝変える（オレンジ・青を横並び）、下＝長さと向き、いちばん下＝残像 */
  const R=LR(),i=sel;let A="",B="",C="";
  if(R[i]&&cvCrank(i)&&cvBest(i))A+=`<button class="cv45 sab or" data-cv="${i}">↗ 45°・30°・15°に</button>`;
- if(mjBtn(i))A+=`<button class="mj sab bl" data-mj="${i}">↗ ${nm(i)}${nm(i+1)}を斜め1本に</button>`;
+ const mi=R[i]?(mjOk(i)?i:mjOk(i-1)?i-1:-1):-1,mh=mi>=0?{g:leg,i:mi}:null;   // 次の配管とできない時は前の配管と
+ if(mi>=0)A+=`<button class="mj sab bl" data-mj="${mi}">↗ ${nm(mi)}${nm(mi+1)}を斜め1本に</button>`;
+ if(JSON.stringify(mh)!==JSON.stringify(MJHL)){MJHL=mh;if(T){T.dirty=true;setTimeout(()=>{try{build3D()}catch(e){}},0)}}
  if(R[i]){B+=`<button class="sab wt" data-sa="len"><span class="sk">長さ</span>${fmt(R[i].l)}<small>${ezU()}</small> ✏️</button>`;
   if(R[i].a>0&&!R[i].o&&R[i+1]){const t=normT(R[i].t),nmT=t%45===0?DIR8[t/45]:t+"°";B+=`<div class="sag"><button class="sab ic" data-sa="l" aria-label="向きを左へ回す">↺</button><span class="sav"><span class="sk">向き</span>${nmT}</span><button class="sab ic" data-sa="r" aria-label="向きを右へ回す">↻</button></div>`}}
  if(GHOST&&GHOST.g===leg)C=`<button class="sab gh2${ghostOn()?" on":""}" data-gh="t">👻 残像${ghostOn()?"を隠す":"を出す"}</button>${ghostOn()&&GHOST.dd!=null?`<span class="sav sm"><span class="sk">終わりのずれ</span>${GHOST.dd}mm</span>`:""}<button class="sab ic" data-gh="x" aria-label="残像を消す">✕</button>`;
@@ -2293,7 +2297,9 @@ function mjPlan(i,x,y){const R=LR();if(i<1||i>=R.length-1)return null;const{P,D}
  return{N,L:Math.round(Math.hypot(...pn.map((z,j)=>z-P[i][j]))),x,y}}
 let mjDeg=90;
 function mjPlanA(i,x,y){const q=mjPlan(i,x,y);if(!q||q.bad)return q;q.ck=cvCrankR(q.N,i);q.deg=90;if(q.ck&&mjDeg!==90){const c=cvPlanR(q.N,i,mjDeg,cur().D);if(!c.ok){q.bad=`${mjDeg}°では短すぎて曲げられません`;return q}cvSet(q.N,i,c);q.deg=mjDeg;q.cv=c}return q}
-function mjBtn(i){const R=LR();if(i!==sel||i<1||i>=R.length-1||!R[i].a||!(R[i].l>0)||!(R[i+1].l>0))return"";return`<button class="cv45 mj" data-mj="${i}" style="background:#2563eb">↗ ${nm(i)}と${nm(i+1)}を斜め1本に</button>`}
+/* できる所だけ（2026-11-28 ユーザー：できる所とできない所を判断して・できない所は出さない）：今の長さで斜め1本にして、曲げが曲げられる角度になる時だけ */
+function mjOk(i){const R=LR();if(i<1||i>=R.length-1||!R[i].a||!(R[i].l>0)||!(R[i+1].l>0))return false;try{const q=mjPlan(i,R[i].l,R[i+1].l);return!!(q&&!q.bad)}catch(e){return false}}
+function mjBtn(i){const R=LR();if(i!==sel||!mjOk(i))return"";return`<button class="cv45 mj" data-mj="${i}" style="background:#2563eb">↗ ${nm(i)}と${nm(i+1)}を斜め1本に</button>`}
 function mjAsk(i){const R=LR(),U=ezU(),x0=R[i].l,y0=R[i+1].l;
  const ov=sheetMsg(`<b style="font-size:17px">↗ ${nm(i)}と${nm(i+1)}を斜め1本にする</b>
   <div style="display:flex;gap:10px;margin:8px 0"><label style="flex:1;font-weight:800">${nm(i)}の向きに<input id="mjX" inputmode="numeric" value="${x0}" style="width:100%;height:44px;font-size:19px;font-weight:800;text-align:center;border:2px solid #94a3b8;border-radius:10px"></label><label style="flex:1;font-weight:800">${nm(i+1)}の向きに<input id="mjY" inputmode="numeric" value="${y0}" style="width:100%;height:44px;font-size:19px;font-weight:800;text-align:center;border:2px solid #94a3b8;border-radius:10px"></label></div>

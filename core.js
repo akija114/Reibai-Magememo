@@ -2298,7 +2298,10 @@ function mjPlan(i,x,y){const R=LR();if(i<1||i>=R.length-1)return null;const{P,D}
 let mjDeg=90;
 function mjPlanA(i,x,y){const q=mjPlan(i,x,y);if(!q||q.bad)return q;q.ck=cvCrankR(q.N,i);q.deg=90;if(q.ck&&mjDeg!==90){const c=cvPlanR(q.N,i,mjDeg,cur().D);if(!c.ok){q.bad=`${mjDeg}°では短すぎて曲げられません`;return q}cvSet(q.N,i,c);q.deg=mjDeg;q.cv=c}return q}
 /* できる所だけ（2026-11-28 ユーザー：できる所とできない所を判断して・できない所は出さない）：今の長さで斜め1本にして、曲げが曲げられる角度になる時だけ */
-function mjOk(i){const R=LR();if(i<1||i>=R.length-1||!R[i].a||!(R[i].l>0)||!(R[i+1].l>0))return false;try{const q=mjPlan(i,R[i].l,R[i+1].l);return!!(q&&!q.bad)}catch(e){return false}}
+function mjOk(i){const R=LR();if(i<1||i>=R.length-1||!R[i].a||!(R[i].l>0)||!(R[i+1].l>0))return false;try{const q=mjPlan(i,R[i].l,R[i+1].l);if(!q||q.bad)return false;const N=q.N,Rb=bR(cur().D),tg=a=>a?Rb*Math.tan(Math.min(a,90)*Math.PI/360):0;
+  /* 曲げと曲げの間に、両方の曲がりの分（R×tan(角度/2)）のまっすぐが無い時もできない（2026-11-28 ユーザー：曲がりが重なって S の字になる） */
+  for(let k=Math.max(0,i-1);k<=Math.min(N.length-1,i+1);k++){const need=(k>0?tg(N[k-1].a):0)+(k<N.length-1?tg(N[k].a):0);if(N[k].l+0.5<need)return false}
+  return true}catch(e){return false}}
 function mjBtn(i){const R=LR();if(i!==sel||!mjOk(i))return"";return`<button class="cv45 mj" data-mj="${i}" style="background:#2563eb">↗ ${nm(i)}と${nm(i+1)}を斜め1本に</button>`}
 function mjAsk(i){const R=LR(),U=ezU(),x0=R[i].l,y0=R[i+1].l;
  const ov=sheetMsg(`<b style="font-size:17px">↗ ${nm(i)}と${nm(i+1)}を斜め1本にする</b>

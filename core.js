@@ -1489,7 +1489,7 @@ let LABC={};
 const LABKEY=APP==="bend"?"pbm_labc_bend":"pbm_labc";
 const LABDEF=()=>{const o={};LABCATS.forEach(([k])=>o[k]=(APP==="bend"?["dim","ang","dlenE","dlenD","fitE","fitD","ductEq"]:["dim","ang","dlenE","dlenD","fitE","fitD","ductEq","udim","neko","ubolt","uopen","upipe","bld","drl","drh","drs","sgap","kabe"]).includes(k));return o};
 try{const v=localStorage.getItem(LABKEY);LABC=Object.assign(LABDEF(),v?(JSON.parse(v)||{}):{})}catch(e){LABC=LABDEF()}
-const labShow=o=>LABC[o.userData.cat||"other"]!==false;
+const labShow=o=>!o.userData.cuthide&&LABC[o.userData.cat||"other"]!==false;   // cuthide＝切った配管の全体の時にしまう札（kiru.js）
 function applyLabels(){
  if(T){T.grp.traverse(o=>{if(o.userData&&o.userData.lab)o.visible=labShow(o);else if(o.userData&&o.userData.dimcat)o.visible=LABC[o.userData.dimcat]!==false});T.dirty=true}
  const any=LABCATS.some(([k])=>LABC[k]!==false);

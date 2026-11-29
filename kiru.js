@@ -49,12 +49,29 @@ if (typeof openPMenu === "function"){ const o0 = openPMenu; openPMenu = function
   o0.apply(this, arguments);
   if (sg && sg.g === "m" && sg.row >= 0 && !GUIDE){ const m = $("#pmenu"), t = m && m.querySelector(".pt"); if (t && !m.querySelector('[data-a="cut"]')){ const b = document.createElement("button"); b.className = "pm"; b.dataset.a = "cut"; b.textContent = "✂ ここで切る（2本に分ける）"; t.after(b);
     b.addEventListener("click", e => { e.stopPropagation(); closePMenu(); const x = xAt(cx, cy, sg.row); if (x != null) cutAdd(off() + x); }, true); } } }; }
+/* 1本目・2本目…の色（2026-11-29 ユーザー：1本目と2本目の寸法がわからない・色分けして寸法を出して）。オレンジ・赤・黄は注意・選んだ色なので使わない */
+const PC = ["#2563eb", "#16a34a", "#9333ea", "#0891b2", "#be185d", "#4d7c0f"], pcol = j => PC[j % PC.length];
+const fmtm = v => Math.round(v).toLocaleString();
+/* 全体の時：管を1本ごとの色でぬる・切った行の両側に「1本目 ○○」「2本目 ○○（＋50）」 */
+function paint(C, rd){ if (!T || !T.segs || !T.legFr || !T.legFr.m) return; const R = st.rows, S0 = []; let s = 0; R.forEach(r => { S0.push(s); s += r.l; });
+  const pOf = x => { let j = 0; while (j < C.c.length && x > C.c[j] + 1e-6) j++; return j; }, mats = {}, mat = j => mats[j] || (mats[j] = new THREE.MeshStandardMaterial({color:pcol(j), metalness:.3, roughness:.35})), Y = new THREE.Vector3(0, 1, 0);
+  const cyl = (a, b, j) => { const L = a.distanceTo(b); if (L < 1e-6) return; const m = new THREE.Mesh(new THREE.CylinderGeometry(rd*1.06, rd*1.06, L, 18, 1), mat(j)); m.position.copy(a).add(b).multiplyScalar(.5); m.quaternion.setFromUnitVectors(Y, b.clone().sub(a).normalize()); m.raycast = () => {}; T.grp.add(m); };
+  for (const sg of T.segs){ if (sg.g !== "m" || sg.row < 0 || sg.row === sel) continue; const k = sg.row, fr = T.legFr.m[k], r = R[k]; if (!fr || !r) continue;
+    const dv = sg.b.clone().sub(sg.a), L = dv.length(); if (L < 1e-6) continue;
+    if (Math.abs(dv.dot(fr.d))/L < .999){ cyl(sg.a, sg.b, pOf(S0[k] + r.l)); continue; }   // 曲がりの所＝その曲げのある1本
+    const s0 = fr.c.clone().addScaledVector(fr.d, -r.l), xa = S0[k] + sg.a.clone().sub(s0).dot(fr.d), xb = S0[k] + sg.b.clone().sub(s0).dot(fr.d), lo = Math.min(xa, xb), hi = Math.max(xa, xb);
+    const pts = [lo, ...C.c.filter(x => x > lo + 1e-6 && x < hi - 1e-6), hi], P = x => sg.a.clone().lerp(sg.b, (x - xa)/(xb - xa));
+    for (let q = 0; q < pts.length - 1; q++) cyl(P(pts[q]), P(pts[q + 1]), pOf((pts[q] + pts[q + 1])/2)); }
+  /* 切った行の両側の長さ */
+  C.c.forEach((x, j) => { let k = 0; while (k < R.length - 1 && x > S0[k] + R[k].l) k++; const a = Math.max(S0[k], j ? C.c[j - 1] : 0), b = Math.min(S0[k] + R[k].l, j < C.c.length - 1 ? C.c[j + 1] : 1e12);
+    [[a, x, j, 0], [x, b, j + 1, j + 1]].forEach(([u, v, n, pp]) => { if (v - u < 1) return; const q = ptAt((u + v)/2); if (!q) return; const t = lab(`${n + 1}本目 ${fmtm(v - u + (pp && C.p ? C.p : 0))}${pp && C.p && u === x ? "（＋" + C.p + "）" : ""}`, pcol(n) + "f2"); t.position.copy(q.p); pxl(t, 18, {t:"up"}, rd*3); T.grp.add(t); }); }); }
 /* 3D：切る所（赤い輪）・1本の時はつなぐ所の印 */
 let MK = [];
 function lab(txt, bg){ const s = label(txt, 1, bg, "#ffffff"); delete s.userData.lab; return s; }
-function drawCut(){ MK = []; bar(); const C = st.cut; if (!C || !T || !T.grp) return; const L0 = (typeof LG !== "undefined" && LG.find(L => L.id === "m")) || {}, rd = L0.rad || 10;
+function drawCut(){ MK = []; bar(); const C = st.cut; if (!C || !T || !T.grp) return; const rd = T.mRad || 10;
   const ring = (p, d, col) => { const m = new THREE.Mesh(new THREE.TorusGeometry(rd*2.3, rd*0.55, 10, 28), new THREE.MeshBasicMaterial({color:col, depthTest:false, transparent:true, opacity:.95})); m.position.copy(p); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), d.clone().normalize()); m.renderOrder = 11; T.grp.add(m); return m; };
-  if (C.i < 0){ C.c.forEach((x, j) => { const q = ptAt(x); if (!q) return; const r = ring(q.p, q.d, 0xdc2626), s = lab("✂ " + (j + 1) + "本目｜" + (j + 2) + "本目 ⇔", "#dc2626f2"); s.position.copy(q.p); pxl(s, 22, {t:"up"}, rd*4); T.grp.add(s); MK.push({j, p:q.p.clone(), r, s}); }); }
+  if (C.i < 0){ paint(C, rd);
+    C.c.forEach((x, j) => { const q = ptAt(x); if (!q) return; const r = ring(q.p, q.d, 0xdc2626), s = lab("✂ " + (j + 1) + "本目｜" + (j + 2) + "本目 ⇔", "#dc2626f2"); s.position.copy(q.p); pxl(s, 22, {t:"up"}, rd*4); T.grp.add(s); MK.push({j, p:q.p.clone(), r, s}); }); }
   else { const n = C.c.length + 1, tot = lenOf(st.rows);
     if (C.i > 0){ const q = ptAt(0); if (q){ ring(q.p, q.d, 0xea580c); const s = lab("✂ " + C.i + "本目とつなぐ" + (C.p ? "（差し込み＋" + C.p + "）" : ""), "#ea580cf2"); s.position.copy(q.p); pxl(s, 20, {t:"up"}, rd*4); T.grp.add(s); } }
     if (C.i < n - 1){ const q = ptAt(tot); if (q){ ring(q.p, q.d, 0xea580c); const s = lab("✂ " + (C.i + 2) + "本目とつなぐ", "#ea580cf2"); s.position.copy(q.p); pxl(s, 20, {t:"up"}, rd*4); T.grp.add(s); } } }
@@ -86,7 +103,7 @@ function bar(live){ const stg = $("#stage"); if (!stg) return; let el = $("#cutB
   const B = (on, col) => `flex:none;height:34px;border-radius:17px;padding:0 11px;font-size:13px;font-weight:800;border:2px solid ${on ? col : "#cbd5e1"};background:${on ? col : "#ffffffee"};color:${on ? "#fff" : "#0f172a"};box-shadow:0 2px 6px #0c4a6e33`;
   if (!C){ el.innerHTML = `<button data-ca="1" style="${B(true, "#dc2626")}">✂ ${m(lim)}ごとに分ける</button>`; return; }
   const tot = lenOf(C.i < 0 ? st.rows : C.f), cs = live || C.c, pp = C.p || 0, ls = [...cs, tot].map((x, k) => x - (k ? cs[k - 1] : 0) + (k ? pp : 0));
-  el.innerHTML = `<button data-cj="-1" style="${B(C.i < 0, "#0369a1")}">✂ 全体 ${m(tot)}</button>` + ls.map((v, k) => `<button data-cj="${k}" style="${B(C.i === k, "#dc2626")}">${k + 1}本目 ${m(v)}${k && pp ? "（＋" + pp + "）" : ""}${lim && v > lim + 0.5 ? " ⚠️" : ""}</button>`).join("") + (C.i < 0 ? `<button data-cp="1" aria-label="つなぐ所の差し込み代" style="${B(!!pp, "#ea580c")};padding:0 9px">差し込み＋50${pp ? " ✓" : ""}</button><button data-cx="1" aria-label="切るのをやめる" style="${B(false)};padding:0 9px;color:#64748b">↩</button>` : ""); }
+  el.innerHTML = `<button data-cj="-1" style="${B(C.i < 0, "#0369a1")}">✂ 全体 ${m(tot)}</button>` + ls.map((v, k) => `<button data-cj="${k}" style="${B(C.i === k, pcol(k))};border-color:${pcol(k)};${C.i === k ? "" : "color:" + pcol(k)}">${k + 1}本目 ${m(v)}${k && pp ? "（＋" + pp + "）" : ""}${lim && v > lim + 0.5 ? " ⚠️" : ""}</button>`).join("") + (C.i < 0 ? `<button data-cp="1" aria-label="つなぐ所の差し込み代" style="${B(!!pp, "#ea580c")};padding:0 9px">差し込み＋50${pp ? " ✓" : ""}</button><button data-cx="1" aria-label="切るのをやめる" style="${B(false)};padding:0 9px;color:#64748b">↩</button>` : ""); }
 window.addEventListener("resize", () => bar());
 /* 赤い輪を指でずらす（全体の時） */
 let DR = null; { const stg = $("#stage"); if (stg){

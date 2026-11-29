@@ -952,7 +952,7 @@ const LG=[];
  const ext=Math.max(sz.x,sz.y,sz.z,300);
  const Dmax=Math.max(...LG.map(L=>L.D));
  LG.forEach(L=>{L.rad=GM?L.D*0.6:Math.min(L.D/2*4,Math.max(L.D/2,ext*0.0065*Math.pow(L.D/Dmax,0.9)))});
- const rad=Math.max(...LG.map(L=>L.rad));
+ const rad=Math.max(...LG.map(L=>L.rad));T.mRad=(LG.find(L=>L.id==="m")||{}).rad;   // 本管の太さ（kiru.js の色分け・輪）
  T.ext=ext;T.center.copy(ctr);
  const omat=new THREE.MeshBasicMaterial({color:0x0b1f4d,side:THREE.BackSide});
  const hi=new THREE.MeshStandardMaterial({color:0xfbbf24,metalness:0.3,roughness:0.35});

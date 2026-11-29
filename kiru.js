@@ -3,6 +3,7 @@
    ・st.cut＝{f:全体の行, c:[切る所（始まりから芯の長さ mm）], i:-1＝全体／0〜＝その1本を出す}。i が 0 以上の時 st.rows はその1本（cutPieces）
      1本の終わりは a:0 の行（切った所まで）、次の1本の頭は残りの長さ＋元の曲げ。曲げの角から M mm はまっすぐを残す（cutFix）
    ・save() の頭で cutSync（1本を直したら全体 f と切る所 c を作り直す・全体を直したら f を今の行に）
+   ・定尺（4mなど）をこえた時は左上に「✂ 定尺で分ける」（autoCut）。差し込み代 C.p（0／50mm）は2本目からの頭に足す（2026-11-29 ユーザー：4mオーバーした時に次の配管で曲げる・切った所に＋50）
    ・全体の時は3Dに赤い輪（切る所）。輪を指でずらすと長さが変わる。左上（支持の下）に「全体｜1本目｜2本目…」の切りかえ（#cutBar） */
 (function(){
 if (typeof APP === "undefined" || APP !== "bend") return;
@@ -19,10 +20,12 @@ function cutJoin(P){ const R = cp(P[0] || []); for (let k = 1; k < P.length; k++
 /* 切る所を、曲げにかからない所へ（だめな時 null） */
 function cutFix(f, x){ let S = 0; for (let k = 0; k < f.length; k++){ const r = f[k]; if (x <= S + r.l || k === f.length - 1){ const lo = S + tn(k ? f[k-1].a : 0) + M, hi = S + r.l - tn(r.a) - M; const l2 = Math.ceil(lo/10)*10, h2 = Math.floor(hi/10)*10; if (h2 < l2) return null; return Math.max(l2, Math.min(h2, Math.round(x/10)*10)); } /* 10mm きざみでも曲げの近く（M）に入らない（2026-11-20：最大5mm入っていた） */ S += r.l; } return null; }
 window.cutSync = function(){ const C = st.cut; if (!C) return; if (!Array.isArray(C.f) || !C.f.length || !Array.isArray(C.c)){ delete st.cut; return; }
-  if (C.i >= 0){ const P = cutPieces(C.f, C.c); if (C.i >= P.length){ C.i = -1; st.rows = cp(C.f); return; } P[C.i] = cp(st.rows); C.f = cutJoin(P); C.c = []; let s = 0; for (let k = 0; k < P.length - 1; k++){ s += lenOf(P[k]); C.c.push(s); } }
+  if (C.i >= 0){ const P = cutPieces(C.f, C.c); if (C.i >= P.length){ C.i = -1; st.rows = cp(C.f); return; } P[C.i] = cp(st.rows); if (C.i > 0 && C.p && P[C.i][0]) P[C.i][0].l = Math.max(1, P[C.i][0].l - C.p); C.f = cutJoin(P); C.c = []; let s = 0; for (let k = 0; k < P.length - 1; k++){ s += lenOf(P[k]); C.c.push(s); } }
   else { C.f = cp(st.rows); const L = lenOf(C.f); C.c = C.c.filter(x => x > 0 && x < L); }
   if (!C.c.length){ st.rows = cp(C.f); delete st.cut; } };
-const off = () => { const C = st.cut; return C && C.i > 0 ? C.c[C.i - 1] : 0; };
+const off = () => { const C = st.cut; return C && C.i > 0 ? C.c[C.i - 1] - (C.p || 0) : 0; };
+/* 1本を出す時の行（2本目からは頭に差し込み代 C.p を足す） */
+function pieceRows(C, P, j){ const R = cp(P[j]); if (j > 0 && C.p && R[0]) R[0].l += C.p; return R; }
 /* 画面の点 → 今の行（st.rows）の始まりからの芯の長さ（いちばん近いまっすぐの所） */
 function xAt(cx, cy, row){ if (!T || !T.segs || !T.cam || !T.legFr || !T.legFr.m) return null; const cv = $("#cv"), rc = cv.getBoundingClientRect(), px = cx - rc.left, py = cy - rc.top; T.cam.updateMatrixWorld();
   const sc = p => { const v = p.clone().project(T.cam); return v.z > 1 ? null : [(v.x*.5 + .5)*T.w, (-v.y*.5 + .5)*T.h]; }; let best = null, bd = 1e9;
@@ -37,7 +40,7 @@ function cutAdd(xf){ if (xf == null) return; if (!st.cut) st.cut = {f:cp(st.rows
   C.c.push(x); C.c.sort((a, b) => a - b); C.i = -1; st.rows = cp(C.f); sel = 0; save(); render(); if (T){ build3D(); T.dirty = true; }
   let first = false; try { first = !localStorage.getItem("pbm_cut_tip"); localStorage.setItem("pbm_cut_tip", "1"); } catch(e){}
   toast(first ? "✂ ここで切りました。赤い輪を指でずらすと長さが変わります。左上の「1本目・2本目」で1本ずつ曲げを出せます" : "✂ " + C.c.length + "か所で切りました（" + (C.c.length + 1) + "本）"); }
-function cutGo(j){ if (!st.cut) return; cutSync(); const C = st.cut; if (!C) { render(); if (T) build3D(); return; } const P = cutPieces(C.f, C.c); if (j >= P.length) j = -1; C.i = j; st.rows = cp(j < 0 ? C.f : P[j]); sel = 0; leg = "m"; save(); render(); if (T){ build3D(); fitT(true); T.dirty = true; } }
+function cutGo(j){ if (!st.cut) return; cutSync(); const C = st.cut; if (!C) { render(); if (T) build3D(); return; } const P = cutPieces(C.f, C.c); if (j >= P.length) j = -1; C.i = j; st.rows = j < 0 ? cp(C.f) : pieceRows(C, P, j); sel = 0; leg = "m"; save(); render(); if (T){ build3D(); fitT(true); T.dirty = true; } }
 window.cutGo = cutGo;
 /* 2回タップ：選んでいた所なら切る・ほかはいつものメニュー＋「✂ ここで切る」 */
 const downs = []; { const cv = $("#cv"); if (cv) cv.addEventListener("pointerdown", () => { downs.push({t:Date.now(), sel, leg}); if (downs.length > 3) downs.shift(); }, true); }
@@ -53,15 +56,25 @@ function drawCut(){ MK = []; bar(); const C = st.cut; if (!C || !T || !T.grp) re
   const ring = (p, d, col) => { const m = new THREE.Mesh(new THREE.TorusGeometry(rd*2.3, rd*0.55, 10, 28), new THREE.MeshBasicMaterial({color:col, depthTest:false, transparent:true, opacity:.95})); m.position.copy(p); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), d.clone().normalize()); m.renderOrder = 11; T.grp.add(m); return m; };
   if (C.i < 0){ C.c.forEach((x, j) => { const q = ptAt(x); if (!q) return; const r = ring(q.p, q.d, 0xdc2626), s = lab("✂ " + (j + 1) + "本目｜" + (j + 2) + "本目 ⇔", "#dc2626f2"); s.position.copy(q.p); pxl(s, 22, {t:"up"}, rd*4); T.grp.add(s); MK.push({j, p:q.p.clone(), r, s}); }); }
   else { const n = C.c.length + 1, tot = lenOf(st.rows);
-    if (C.i > 0){ const q = ptAt(0); if (q){ ring(q.p, q.d, 0xea580c); const s = lab("✂ " + C.i + "本目とつなぐ", "#ea580cf2"); s.position.copy(q.p); pxl(s, 20, {t:"up"}, rd*4); T.grp.add(s); } }
+    if (C.i > 0){ const q = ptAt(0); if (q){ ring(q.p, q.d, 0xea580c); const s = lab("✂ " + C.i + "本目とつなぐ" + (C.p ? "（差し込み＋" + C.p + "）" : ""), "#ea580cf2"); s.position.copy(q.p); pxl(s, 20, {t:"up"}, rd*4); T.grp.add(s); } }
     if (C.i < n - 1){ const q = ptAt(tot); if (q){ ring(q.p, q.d, 0xea580c); const s = lab("✂ " + (C.i + 2) + "本目とつなぐ", "#ea580cf2"); s.position.copy(q.p); pxl(s, 20, {t:"up"}, rd*4); T.grp.add(s); } } }
   T.dirty = true; }
 if (typeof build3D === "function"){ const b0 = build3D; build3D = function(){ const v = b0.apply(this, arguments); try { drawCut(); } catch(e){ console.warn("cut", e); } return v; }; }
+/* ✂ 定尺で分ける：1本が定尺（差し込み代こみ）に入るように、曲げにかからない所で切る */
+function autoCut(p){ const lim = calc("m").lim, f = cp(st.rows), L = lenOf(f), c = []; let s0 = 0;
+  while (L - s0 + (c.length ? p : 0) > lim){ const tg = s0 + lim - (c.length ? p : 0); let x = null;
+    for (let t = Math.floor(tg/10)*10; t > s0 + M*2; t -= 10){ const y = cutFix(f, t); if (y != null && y <= t && y > s0 + M*2){ x = y; break; } }
+    if (x == null){ toast("曲げが多くて、定尺の中で切れる所がありません。切りたい所を2回タップしてください"); return; } c.push(x); s0 = x; }
+  if (!c.length) return; st.cut = {f, c, i:-1, p}; st.rows = cp(f); sel = 0; save(); render(); if (T){ build3D(); fitT(true); T.dirty = true; }
+  toast("✂ " + (c.length + 1) + "本に分けました。左上の「1本目・2本目」で1本ずつ曲げを出せます"); }
+function autoAsk(){ const lim = calc("m").lim; sheetMsg(`<b style="font-size:17px">✂ ${(lim/1000).toFixed(2).replace(/0$/, "")}mごとに分ける</b><div>定尺をこえた所で次の配管に分けます（曲げにかからない所で切ります）。</div><div style="font-weight:800;margin-top:8px">つなぐ所に差し込み代（＋50mm）を足しますか？</div><div style="font-size:13px;color:#64748b">足すと、2本目からの頭が50mm 長くなります</div>`,
+  [["＋50mm 足す", () => autoCut(50), "#dc2626", "#fff"], ["足さない", () => autoCut(0), "#0369a1", "#fff"], ["やめる", null]]); }
 /* 左上の切りかえ（支持の下） */
 function bar(live){ const stg = $("#stage"); if (!stg) return; let el = $("#cutBar"); const C = st.cut;
-  if (!C){ if (el) el.remove(); return; }
+  const lim = (() => { try { return calc("m").lim; } catch(e){ return 0; } })(), over = !C && lim > 0 && lenOf(st.rows) > lim && !GUIDE;
+  if (!C && !over){ if (el) el.remove(); return; }
   if (!el){ el = document.createElement("div"); el.id = "cutBar"; el.style.cssText = "position:absolute;left:8px;z-index:3;display:flex;gap:4px;align-items:center;max-width:calc(100% - 64px);overflow-x:auto;-webkit-overflow-scrolling:touch;padding:2px 2px 4px"; stg.appendChild(el);
-    el.onclick = e => { const b = e.target.closest("[data-cj]"); if (b){ cutGo(+b.dataset.cj); return; } if (e.target.closest("[data-cx]")) askConfirm("切るのをやめて、1本の配管にもどしますか？", "↩ 1本にもどす", () => { cutSync(); const C2 = st.cut; if (C2){ st.rows = cp(C2.f); delete st.cut; } sel = 0; save(); render(); if (T){ build3D(); fitT(true); } toast("1本にもどしました"); }); };
+    el.onclick = e => { if (e.target.closest("[data-ca]")){ autoAsk(); return; } if (e.target.closest("[data-cp]")){ cutSync(); const C2 = st.cut; if (!C2) return; C2.p = C2.p ? 0 : 50; save(); render(); if (T){ build3D(); T.dirty = true; } toast(C2.p ? "2本目から、つなぐ所に差し込み＋50mm を足しました" : "差し込みの＋50mm をやめました"); return; } const b = e.target.closest("[data-cj]"); if (b){ cutGo(+b.dataset.cj); return; } if (e.target.closest("[data-cx]")) askConfirm("切るのをやめて、1本の配管にもどしますか？", "↩ 1本にもどす", () => { cutSync(); const C2 = st.cut; if (C2){ st.rows = cp(C2.f); delete st.cut; } sel = 0; save(); render(); if (T){ build3D(); fitT(true); } toast("1本にもどしました"); }); };
     ["pointerdown", "touchstart"].forEach(ev => el.addEventListener(ev, e => e.stopPropagation(), {passive:true}));
     { let sx = null, sy = 0, sl = 0; const P = e => e.changedTouches ? e.changedTouches[0] : e;   /* 左へスワイプで支持の札と一緒にしまう（横にずれなかった時＝端まで見えている時だけ）・▶ で出す（2026-11-17 ユーザー：見にくいから左にスライドして非表示に）。指は touch（横にずれると pointercancel になるため） */
       const dn = e => { if (e.pointerType && e.pointerType !== "mouse") return; const q = P(e); sx = q.clientX; sy = q.clientY; sl = el.scrollLeft; };
@@ -69,9 +82,11 @@ function bar(live){ const stg = $("#stage"); if (!stg) return; let el = $("#cutB
       el.addEventListener("touchstart", dn, {passive:true}); el.addEventListener("touchend", upF); el.addEventListener("pointerdown", dn); el.addEventListener("pointerup", upF);
       el.addEventListener("click", e => { if (Date.now() - (+el.dataset.sw || 0) < 400){ e.stopImmediatePropagation(); e.preventDefault(); } }, true); } }
   const sp = $("#supPill"), vis = sp && sp.offsetParent && !stg.classList.contains("infohide"); el.style.top = (vis ? sp.offsetTop + sp.offsetHeight + 6 : (stg.classList.contains("full") ? 62 : 50)) + "px";
-  const tot = lenOf(C.i < 0 ? st.rows : C.f), cs = live || C.c, ls = [...cs, tot].map((x, k) => x - (k ? cs[k - 1] : 0)), m = v => (v/1000).toFixed(1) + "m";
+  const m = v => (v/1000).toFixed(2).replace(/0$/, "") + "m";
   const B = (on, col) => `flex:none;height:34px;border-radius:17px;padding:0 11px;font-size:13px;font-weight:800;border:2px solid ${on ? col : "#cbd5e1"};background:${on ? col : "#ffffffee"};color:${on ? "#fff" : "#0f172a"};box-shadow:0 2px 6px #0c4a6e33`;
-  el.innerHTML = `<button data-cj="-1" style="${B(C.i < 0, "#0369a1")}">✂ 全体 ${m(tot)}</button>` + ls.map((v, k) => `<button data-cj="${k}" style="${B(C.i === k, "#dc2626")}">${k + 1}本目 ${m(v)}</button>`).join("") + (C.i < 0 ? `<button data-cx="1" aria-label="切るのをやめる" style="${B(false)};padding:0 9px;color:#64748b">↩</button>` : ""); }
+  if (!C){ el.innerHTML = `<button data-ca="1" style="${B(true, "#dc2626")}">✂ ${m(lim)}ごとに分ける</button>`; return; }
+  const tot = lenOf(C.i < 0 ? st.rows : C.f), cs = live || C.c, pp = C.p || 0, ls = [...cs, tot].map((x, k) => x - (k ? cs[k - 1] : 0) + (k ? pp : 0));
+  el.innerHTML = `<button data-cj="-1" style="${B(C.i < 0, "#0369a1")}">✂ 全体 ${m(tot)}</button>` + ls.map((v, k) => `<button data-cj="${k}" style="${B(C.i === k, "#dc2626")}">${k + 1}本目 ${m(v)}${k && pp ? "（＋" + pp + "）" : ""}${lim && v > lim + 0.5 ? " ⚠️" : ""}</button>`).join("") + (C.i < 0 ? `<button data-cp="1" aria-label="つなぐ所の差し込み代" style="${B(!!pp, "#ea580c")};padding:0 9px">差し込み＋50${pp ? " ✓" : ""}</button><button data-cx="1" aria-label="切るのをやめる" style="${B(false)};padding:0 9px;color:#64748b">↩</button>` : ""); }
 window.addEventListener("resize", () => bar());
 /* 赤い輪を指でずらす（全体の時） */
 let DR = null; { const stg = $("#stage"); if (stg){

@@ -178,7 +178,7 @@ function normRows(rows,def){
  return rows.slice(0,60).map(r=>({l:Math.max(0,+r.l||0),a:ANG.includes(+r.a)?+r.a:0,t:normT(r.t),o:!!r.o}));
 }
 /* ✂ 切って分けた配管（kiru.js の st.cut）を戻す・開く・共有の時にも残す（2026-11-20 ユーザー：切った残りが消える） */
-function normCut(c){if(!c||!Array.isArray(c.f)||!Array.isArray(c.c))return undefined;const f=normRows(c.f,[]);if(!f.length)return undefined;const L=f.reduce((s,r)=>s+r.l,0),cc=c.c.map(Number).filter(x=>isFinite(x)&&x>0&&x<L).sort((a,b)=>a-b);if(!cc.length)return undefined;return{f,c:cc,i:Number.isInteger(c.i)&&c.i>=-1&&c.i<=cc.length?c.i:-1}}
+function normCut(c){if(!c||!Array.isArray(c.f)||!Array.isArray(c.c))return undefined;const f=normRows(c.f,[]);if(!f.length)return undefined;const L=f.reduce((s,r)=>s+r.l,0),cc=c.c.map(Number).filter(x=>isFinite(x)&&x>0&&x<L).sort((a,b)=>a-b);if(!cc.length)return undefined;return{f,c:cc,i:Number.isInteger(c.i)&&c.i>=-1&&c.i<=cc.length?c.i:-1,p:+c.p>0?Math.min(200,Math.round(+c.p)):0}}
 const DEFROWS=side=>[{l:500,a:45,t:side,o:false},{l:800,a:0,t:0,o:false}];
 function normBL(arr){
  if(!Array.isArray(arr))return[];
@@ -3568,7 +3568,7 @@ $("#savePlan").onclick=async ()=>{
   const dateLabel=now.toLocaleDateString("ja-JP",{month:"numeric",day:"numeric",weekday:"short"});
   let a=loadSites();const same=a.find(x=>x.title===title);
   if(same&&!confirm("「"+title+"」はもうあります。上書きしますか？"))return;
-  const item={id:same?same.id:String(Date.now()),title,dateLabel,savedAt:Date.now(),s:st.s,rows:st.rows,data:JSON.stringify(st)};
+  const item={id:same?same.id:String(Date.now()),title,dateLabel,savedAt:Date.now(),s:st.s,rows:st.cut&&Array.isArray(st.cut.f)?st.cut.f:st.rows,data:JSON.stringify(st)};   // 切った配管も一覧の絵は全体
   a=[item,...a.filter(x=>x!==same)];
   try{storeSites(a)}catch(e){toast("保存できませんでした（容量がいっぱいです。古い現場を消してください）");return}
   $("#planTitle").value="";plans=a;renderPlans();toast("保存しました");gpsAdd(item.id);return;

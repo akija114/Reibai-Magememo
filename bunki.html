@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="ja" data-app="bunki">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>分岐管の割り振り - 冷媒配管の曲げ共有</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#0369a1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="曲げ共有 v1.00">
+<!-- 🔀 分岐管の割り振り（2026-11-29 ユーザー：系統図の紙を読み込んで、分岐管に階と番号を振り、型番と段ボールのような分岐管の図に配管サイズを入れて見やすく）。
+     系統ごと（階＋系統の名前）：系統図の写真 → 囲んで表を読む（tesseract.js 6.0.1 の eng・4つの向きを試す `ocrCrop`）＝配管サイズの表（R1 φ6.4 φ12.7…・`parseR`）と分岐管の表（KHR26C72T B,D,R 3・`parseK`）
+     → 分岐管の記号ごとに 主管・枝・枝 の配管（R1…）を選ぶ → 📦 段ボール（`cardSvg`：階・番号の丸、記号、型番、ガス・液の Y の図、数字は分）。番号は階ごとに系統の順・記号の順（A→Z→AA…）で続けて振る（`numbers`）。
+     データはこのスマホの中（localStorage「pbm_bunki」＝{list:[{id,fl,nm,R:[[記号,液,ガス]],K:[[型番,"B,D,R"]],B:{記号:[主管,枝,枝]},t}]}、写真は IndexedDB「bunki」の ph） -->
+<style>
+:root{--bg:#eef3f7;--card:#fff;--ink:#0f172a;--sub:#5b6b7e;--line:#c9d5e0;--acc:#0369a1;--danger:#dc2626;--gz:#1d4ed8;--lq:#c2410c;--kraft:#d8b27c;--kink:#1c140b;--kblue:#1b7fa8}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1620;--card:#16222f;--ink:#e8eef5;--sub:#93a5b8;--line:#2b3b4c;--acc:#38bdf8;--danger:#f87171;--gz:#7aa7ff;--lq:#fb923c}}
+:root[data-theme="dark"]{--bg:#0d1620;--card:#16222f;--ink:#e8eef5;--sub:#93a5b8;--line:#2b3b4c;--acc:#38bdf8;--danger:#f87171;--gz:#7aa7ff;--lq:#fb923c}
+*,*:before,*:after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"Hiragino Sans","Hiragino Kaku Gothic ProN",sans-serif;padding:calc(env(safe-area-inset-top,0px) + 8px) 12px calc(env(safe-area-inset-bottom,0px) + 24px)}
+.apps{display:flex;gap:4px;margin:0 0 10px;background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:3px}
+.apps a{flex:1;text-align:center;padding:7px 0;border-radius:9px;font-size:13px;font-weight:800;color:var(--sub);text-decoration:none;white-space:nowrap}
+h1{font-size:19px;margin:4px 2px 8px}
+h2{font-size:14px;color:var(--sub);margin:16px 2px 6px}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:10px}
+.btn{height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:800;font-size:15px;padding:0 12px;white-space:nowrap}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}.btn.del{color:var(--danger)}.btn.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.row+.row{margin-top:8px}
+input,select{height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:16px;padding:0 8px;min-width:0}
+.note{font-size:12.5px;color:var(--sub);line-height:1.6;margin-top:6px}
+.warn{color:var(--danger);font-weight:800}
+.tabs{display:flex;gap:6px;margin:8px 0}.tabs .btn{flex:1}
+.sys{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line);cursor:pointer}.sys:last-child{border-bottom:0}
+.sys .nm{flex:1;font-weight:800;font-size:16px}.sys .ct{font-size:13px;color:var(--sub)}
+.fl{display:inline-flex;align-items:center;justify-content:center;min-width:44px;height:44px;border:3px solid var(--ink);border-radius:50%;font-weight:900;font-size:16px}
+#phw{position:relative;overflow:auto;max-height:60vh;border:1.5px solid var(--line);border-radius:12px;background:#fff;margin-top:8px}
+#phw.crop{touch-action:none}
+#phw img{display:block;width:100%;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#crR{position:absolute;border:3px solid #dc2626;background:rgba(220,38,38,.12);pointer-events:none}
+.tbl{width:100%;border-collapse:collapse;font-size:15px}
+.tbl th,.tbl td{border-bottom:1px solid var(--line);padding:4px 3px;text-align:left}
+.tbl th{font-size:12px;color:var(--sub)}
+.tbl input,.tbl select{height:40px;width:100%}.tbl td:first-child{width:72px}
+.tbl .x{width:40px}.tbl .x button{width:38px;height:38px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--danger);font-size:16px}
+.br{border-bottom:1px solid var(--line);padding:8px 0}.br:last-child{border-bottom:0}
+.br .hd{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.tag{font-weight:900;font-size:18px;border:2.5px solid var(--ink);padding:0 18px 0 8px;clip-path:polygon(0 0,80% 0,100% 50%,80% 100%,0 100%);min-width:44px}
+.kit{font-weight:800;color:var(--sub);font-size:13px}
+.br .sel{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.br .sel label{font-size:11px;color:var(--sub);font-weight:800;display:flex;flex-direction:column;gap:2px}
+.br .pv{font-size:14px;font-weight:800;margin-top:4px;font-variant-numeric:tabular-nums}
+.gz{color:var(--gz)}.lq{color:var(--lq)}
+#boxes{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+#boxes svg{display:block;width:100%;height:auto;border-radius:6px}
+.lst{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.lst th,.lst td{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left;white-space:nowrap}.lst th{font-size:12px;color:var(--sub)}
+.ow{overflow-x:auto}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 30px);transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;max-width:88vw;text-align:center;z-index:20}
+.busy{position:fixed;inset:0;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;z-index:30;color:#fff;font-weight:800;font-size:17px;text-align:center;padding:20px}
+</style>
+</head>
+<body>
+<nav class="apps"><a href="home.html" style="flex:0 0 38px" aria-label="入口">🏠</a><a href="genba.html">📋 現場</a><a href="kiki.html">🔩 機器</a></nav>
+<div id="app"></div>
+<script>
+"use strict";
+const $=s=>document.querySelector(s),esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const KEY="pbm_bunki";
+/* 冷媒の銅管の太さ（φ）と「分」 */
+const SZ=[6.4,9.5,12.7,15.9,19.1,22.2,25.4,28.6,31.8,34.9,38.1,41.3],BU={6.4:2,9.5:3,12.7:4,15.9:5,19.1:6,22.2:7,25.4:8,28.6:9,31.8:10,34.9:11,38.1:12,41.3:13};
+const KITS=["KHR26C22T","KHR26C33T","KHR26C72T","KHR26C73T","KHRP26A22T","KHRP26A33T","KHRP26A72T","KHRP26A73T","BHFA22A20","BHFA22A30","BHFP22P100","BHFP22P151"];
+/* 室外機をつなぐ分岐（ダイキン BHF○）は枝が室外機 */
+const isOut=k=>/^BHF/i.test(k||"");
+let D={list:[]};try{D=JSON.parse(localStorage.getItem(KEY))||D}catch(e){}if(!Array.isArray(D.list))D.list=[];
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){toast("保存できませんでした")}};
+function toast(m){const t=document.createElement("div");t.className="toast";t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
+function busy(m){let b=$(".busy");if(!m){b&&b.remove();return}if(!b){b=document.createElement("div");b.className="busy";document.body.appendChild(b)}b.textContent=m}
+/* 写真：IndexedDB「bunki」の ph */
+function db(){return new Promise((ok,ng)=>{const r=indexedDB.open("bunki",1);r.onupgradeneeded=()=>r.result.createObjectStore("ph");r.onsuccess=()=>ok(r.result);r.onerror=()=>ng(r.error)})}
+async function phGet(id){try{const d=await db();return await new Promise(ok=>{const q=d.transaction("ph").objectStore("ph").get(id);q.onsuccess=()=>ok(q.result||null);q.onerror=()=>ok(null)})}catch(e){return null}}
+async function phPut(id,b){try{const d=await db();await new Promise(ok=>{const t=d.transaction("ph","readwrite");b?t.objectStore("ph").put(b,id):t.objectStore("ph").delete(id);t.oncomplete=ok;t.onerror=ok})}catch(e){}}
+/* 記号の順：A→Z→AA→AB… */
+const lsort=(a,b)=>a.length-b.length||(a<b?-1:a>b?1:0);
+const locs=s=>[...new Set(String(s||"").toUpperCase().split(/[^A-Z]+/).filter(x=>/^[A-Z]{1,2}$/.test(x)))];
+function letters(S){const o=[];for(const[k,l]of S.K)for(const x of locs(l))if(!o.some(y=>y.c===x))o.push({c:x,k});return o.sort((a,b)=>lsort(a.c,b.c))}
+const rOf=(S,c)=>{const r=S.R.find(x=>x[0]===c);return r?{l:+r[1],g:+r[2]}:null};
+/* 番号：階ごとに系統の順・記号の順で続けて */
+function numbers(fl){const m={};let n=0;for(const S of D.list.filter(s=>s.fl===fl))for(const x of letters(S))m[S.id+"|"+x.c]=++n;return m}
+const cur=()=>D.list.find(s=>s.id===V.id);
+const V={id:null,tab:"in",zoom:1,crop:false};
+function go(){const m=/^#s=(\w+)/.exec(location.hash);V.id=m&&D.list.some(s=>s.id===m[1])?m[1]:null;render()}
+addEventListener("hashchange",go);
+
+function render(){const S=cur();if(!S)return renderList();renderSys(S)}
+function renderList(){const fls=[...new Set(D.list.map(s=>s.fl))].sort((a,b)=>(parseInt(a)||0)-(parseInt(b)||0)||(a<b?-1:1));
+ let h=`<h1>🔀 分岐管の割り振り</h1><div class="note" style="margin:0 2px 10px">系統図の紙を写真で読み込んで、分岐管に「2F①」のような番号を振り、型番と段ボールのような図（主管・枝の配管の太さ）を出します。</div>`;
+ h+=fls.length?fls.map(f=>`<h2>${esc(f)}</h2><div class="card">${D.list.filter(s=>s.fl===f).map(s=>{const L=letters(s),miss=L.filter(x=>!(s.B[x.c]||[]).every(Boolean)).length;return `<div class="sys" data-s="${s.id}"><span class="fl">${esc(s.fl)}</span><span class="nm">${esc(s.nm||"（名前なし）")}</span><span class="ct">分岐管 ${L.length}個${miss?`<br><span class="warn">あと ${miss}個</span>`:""}</span></div>`}).join("")}</div>`).join(""):`<div class="card note" style="margin:0">まだ系統がありません。下の「＋ 系統を足す」から始めてください。</div>`;
+ h+=`<div class="row" style="margin-top:12px"><button class="btn pri" id="bAdd" style="flex:1">＋ 系統を足す</button></div>`;
+ $("#app").innerHTML=h;
+ document.querySelectorAll(".sys").forEach(e=>e.onclick=()=>location.hash="s="+e.dataset.s);
+ $("#bAdd").onclick=()=>{const last=D.list[D.list.length-1],S={id:"s"+Date.now().toString(36),fl:last?last.fl:"1F",nm:"",R:[],K:[],B:{},t:Date.now()};D.list.push(S);save();V.tab="in";location.hash="s="+S.id}}
+
+function szOpt(v){return `<option value="">—</option>`+SZ.map(x=>`<option value="${x}"${+v===x?" selected":""}>${x.toFixed(1)}・${BU[x]}分</option>`).join("")}
+function rOpt(S,v){return `<option value="">？</option>`+S.R.map(r=>`<option${r[0]===v?" selected":""}>${esc(r[0])}</option>`).join("")}
+const pv=(S,b)=>{const a=[0,1,2].map(j=>rOf(S,(b||[])[j])),f=k=>a.map(x=>x?BU[x[k]]||x[k]:"?");const g=f("g"),l=f("l");return `<span class="gz">ガス ${g[0]}─&lt;${g[1]}・${g[2]}</span>　<span class="lq">液 ${l[0]}─&lt;${l[1]}・${l[2]}</span>`};
+
+function renderSys(S){const L=letters(S);
+ let h=`<div class="row"><button class="btn" id="bBack">‹ 一覧</button><input id="fl" value="${esc(S.fl)}" placeholder="階" style="width:70px;text-align:center;font-weight:800"><input id="nm" value="${esc(S.nm)}" placeholder="系統の名前（ACM-21 など）" style="flex:1"></div>
+ <div class="tabs"><button class="btn${V.tab==="in"?" on":""}" data-t="in">✏️ 読み込む・入れる</button><button class="btn${V.tab==="box"?" on":""}" data-t="box">📦 段ボール</button></div>`;
+ if(V.tab==="box"){h+=boxHtml(S);$("#app").innerHTML=h;bindTop(S);bindBox(S);return}
+ h+=`<h2>① 系統図の写真</h2><div class="card"><div class="row"><label class="btn pri" style="flex:1;display:flex;align-items:center;justify-content:center">📷 写真を撮る・選ぶ<input type="file" id="phIn" accept="image/*" hidden></label></div>
+ <div id="phBox"></div></div>
+ <h2>② 配管サイズの表（図面の左下）</h2><div class="card"><table class="tbl"><thead><tr><th>配管</th><th class="lq">液管</th><th class="gz">ガス管</th><th class="x"></th></tr></thead><tbody>${S.R.map((r,i)=>`<tr><td><input data-r="${i}" data-j="0" value="${esc(r[0])}" style="font-weight:800${/^R\d+$/.test(r[0])?"":";border-color:var(--danger)"}"></td><td><select data-r="${i}" data-j="1">${szOpt(r[1])}</select></td><td><select data-r="${i}" data-j="2">${szOpt(r[2])}</select></td><td class="x"><button data-rx="${i}" aria-label="消す">✕</button></td></tr>`).join("")}</tbody></table>
+ ${S.R.some(r=>!/^R\d+$/.test(r[0]))?`<div class="note warn">赤い枠の配管の名前が読めませんでした。図面を見て直してください（R3 など）。</div>`:""}<div class="row" style="margin-top:6px"><button class="btn" id="rAdd" style="flex:1">＋ 1行足す</button></div></div>
+ <h2>③ 分岐管の表（型番と該当箇所）</h2><div class="card"><table class="tbl"><thead><tr><th>型番</th><th>該当箇所</th><th class="x"></th></tr></thead><tbody>${S.K.map((r,i)=>`<tr><td><input data-k="${i}" data-j="0" value="${esc(r[0])}" style="font-weight:800"></td><td><input data-k="${i}" data-j="1" value="${esc(r[1])}" placeholder="B,D,R"></td><td class="x"><button data-kx="${i}" aria-label="消す">✕</button></td></tr>`).join("")}</tbody></table>
+ <div class="row" style="margin-top:6px"><button class="btn" id="kAdd" style="flex:1">＋ 1行足す</button></div></div>
+ <h2>④ 分岐管ごとの配管（系統図を見て選ぶ）</h2><div class="card">${L.length?L.map(x=>{const b=S.B[x.c]||[],o=isOut(x.k),lb=o?["主管（室内へ）","室外機 1","室外機 2"]:["主管","枝 1","枝 2"];return `<div class="br"><div class="hd"><span class="tag">${esc(x.c)}</span><span class="kit">${esc(x.k)}</span></div>
+ <div class="sel">${[0,1,2].map(j=>`<label>${lb[j]}<select data-b="${esc(x.c)}" data-j="${j}">${rOpt(S,b[j])}</select></label>`).join("")}</div><div class="pv">${pv(S,b)}</div></div>`}).join(""):`<div class="note" style="margin:0">③ の表に型番と該当箇所（A・B・C…）を入れると、ここに分岐管が並びます。</div>`}
+ <div class="note">系統図の三角の印（分岐管）の手前の配管が「主管」、先の2本が「枝」です。配管の名前（R1・R2…）の横に書いてある物を選びます。</div></div>
+ <div class="row" style="margin-top:14px"><button class="btn pri" data-t="box" style="flex:1">📦 段ボールの図を見る</button></div>
+ <div class="row" style="margin-top:14px"><button class="btn del" id="sDel" style="flex:1">🗑 この系統を消す</button></div>`;
+ $("#app").innerHTML=h;bindTop(S);bindIn(S);showPh(S)}
+
+function bindTop(S){$("#bBack").onclick=()=>location.hash="";
+ $("#fl").onchange=e=>{S.fl=e.target.value.trim().toUpperCase().replace(/[Ａ-Ｚ０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248))||"1F";if(/^\d+$/.test(S.fl))S.fl+="F";save();render()};
+ $("#nm").onchange=e=>{S.nm=e.target.value.trim();save()};
+ document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{V.tab=b.dataset.t;render();scrollTo(0,0)})}
+function bindIn(S){
+ document.querySelectorAll("[data-r]").forEach(e=>e.onchange=()=>{const r=S.R[+e.dataset.r],j=+e.dataset.j;r[j]=j?(+e.value||""):e.value.trim().toUpperCase();save();render()});
+ document.querySelectorAll("[data-rx]").forEach(e=>e.onclick=()=>{S.R.splice(+e.dataset.rx,1);save();render()});
+ $("#rAdd").onclick=()=>{const n=S.R.length?Math.max(...S.R.map(r=>parseInt(r[0].replace(/\D/g,""))||0))+1:1;S.R.push(["R"+n,"",""]);save();render()};
+ document.querySelectorAll("[data-k]").forEach(e=>e.onchange=()=>{const r=S.K[+e.dataset.k],j=+e.dataset.j;r[j]=j?locs(e.value).join(","):e.value.trim().toUpperCase();save();render()});
+ document.querySelectorAll("[data-kx]").forEach(e=>e.onclick=()=>{S.K.splice(+e.dataset.kx,1);save();render()});
+ $("#kAdd").onclick=()=>{S.K.push(["",""]);save();render()};
+ document.querySelectorAll("[data-b]").forEach(e=>e.onchange=()=>{const b=S.B[e.dataset.b]||(S.B[e.dataset.b]=["","",""]);b[+e.dataset.j]=e.value;save();e.closest(".br").querySelector(".pv").innerHTML=pv(S,b)});
+ $("#sDel").onclick=()=>{if($("#sDel").dataset.ok){D.list=D.list.filter(s=>s!==S);phPut(S.id,null);save();location.hash="";return}$("#sDel").dataset.ok=1;$("#sDel").textContent="もう1回押すと消します"};
+ $("#phIn").onchange=async e=>{const f=e.target.files[0];if(!f)return;busy("写真を入れています…");try{const b=await shrink(f,3200);await phPut(S.id,b);V.zoom=1}catch(x){toast("写真を開けませんでした")}busy();showPh(S)}}
+
+/* 写真：長い辺を max px に・↻ で回して入れ直す */
+async function bmp(b){if(window.createImageBitmap){try{return await createImageBitmap(b,{imageOrientation:"from-image"})}catch(e){}}const im=new Image();im.src=URL.createObjectURL(b);await im.decode();return im}
+async function shrink(b,max,rot){const im=await bmp(b),w=im.width,h=im.height,k=Math.min(1,max/Math.max(w,h)),c=document.createElement("canvas"),r=rot||0,W=Math.round(w*k),H=Math.round(h*k);
+ c.width=r%180?H:W;c.height=r%180?W:H;const g=c.getContext("2d");g.translate(c.width/2,c.height/2);g.rotate(r*Math.PI/180);g.drawImage(im,-W/2,-H/2,W,H);return await new Promise(ok=>c.toBlob(ok,"image/jpeg",.9))}
+let PHU=null;
+async function showPh(S){const box=$("#phBox");if(!box)return;const b=await phGet(S.id);if(!box.isConnected)return;if(PHU){URL.revokeObjectURL(PHU);PHU=null}
+ if(!b){box.innerHTML=`<div class="note">系統図の紙をまっすぐ上から撮ってください。表（配管サイズ・分岐管）の文字が読める大きさで。</div>`;return}
+ PHU=URL.createObjectURL(b);
+ box.innerHTML=`<div class="row" style="margin-top:8px"><button class="btn${V.crop?" on":""}" id="bCrop" style="flex:1">📷 表を指で囲んで読む</button></div>
+ <div class="row"><button class="btn" id="zOut">－</button><button class="btn" id="zIn">＋</button><button class="btn" id="rot">↻ 回す</button><button class="btn del" id="phDel" style="margin-left:auto">🗑</button></div>
+ <div id="phw"${V.crop?' class="crop"':""}><img id="ph" src="${PHU}" alt="系統図" style="width:${V.zoom*100}%"><div id="crR" hidden></div></div>
+ <div class="note" id="crN">${V.crop?"<b>配管サイズの表</b>か<b>分岐管の表</b>を指で斜めになぞって囲んでください。囲むとすぐ読みます。":"＋で大きく。系統図を見ながら下の ④ を選びます。"}</div>`;
+ $("#zIn").onclick=()=>{V.zoom=Math.min(5,V.zoom*1.5);$("#ph").style.width=V.zoom*100+"%"};
+ $("#zOut").onclick=()=>{V.zoom=Math.max(1,V.zoom/1.5);$("#ph").style.width=V.zoom*100+"%"};
+ $("#rot").onclick=async()=>{busy("回しています…");await phPut(S.id,await shrink(b,3200,90));busy();showPh(S)};
+ $("#phDel").onclick=async()=>{await phPut(S.id,null);showPh(S)};
+ $("#bCrop").onclick=()=>{V.crop=!V.crop;showPh(S)};
+ if(V.crop)cropBind(S)}
+function cropBind(S){const w=$("#phw"),img=$("#ph"),R=$("#crR");let s=null,e=null;
+ const pt=ev=>{const r=img.getBoundingClientRect();return[(ev.clientX-r.left)/r.width,(ev.clientY-r.top)/r.height]};
+ const draw=()=>{const ir=img.getBoundingClientRect(),wr=w.getBoundingClientRect(),x0=Math.min(s[0],e[0]),y0=Math.min(s[1],e[1]);R.hidden=false;
+  Object.assign(R.style,{left:ir.left-wr.left+w.scrollLeft+x0*ir.width+"px",top:ir.top-wr.top+w.scrollTop+y0*ir.height+"px",width:Math.abs(e[0]-s[0])*ir.width+"px",height:Math.abs(e[1]-s[1])*ir.height+"px"})};
+ w.onpointerdown=ev=>{ev.preventDefault();w.setPointerCapture(ev.pointerId);s=e=pt(ev);draw()};
+ w.onpointermove=ev=>{if(!s)return;e=pt(ev);draw()};
+ w.onpointerup=async ev=>{if(!s)return;e=pt(ev);const a=s;s=null;const x0=Math.max(0,Math.min(a[0],e[0])),y0=Math.max(0,Math.min(a[1],e[1])),x1=Math.min(1,Math.max(a[0],e[0])),y1=Math.min(1,Math.max(a[1],e[1]));
+  if(x1-x0<.02||y1-y0<.02){R.hidden=true;return}await readTable(S,[x0,y0,x1,y1])}}
+
+/* ---- 表を読む（tesseract.js・英字と数字） ---- */
+let OCR=null;
+function loadJs(u){return new Promise((ok,ng)=>{const s=document.createElement("script");s.src=u;s.onload=ok;s.onerror=ng;document.head.appendChild(s)})}
+async function ocrWorker(){if(OCR)return OCR;if(!window.Tesseract)await loadJs("https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/tesseract.min.js");
+ OCR=await Tesseract.createWorker("eng",1,{workerPath:"https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/worker.min.js",corePath:"https://cdn.jsdelivr.net/npm/tesseract.js-core@6.0.0",langPath:"https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng@1.0.0/4.0.0_best_int"});
+ await OCR.setParameters({tessedit_pageseg_mode:"6",preserve_interword_spaces:"1"});return OCR}
+/* 白黒に（まわりの明るさとくらべる＝影があっても）・表の線（長い線）を消す */
+function clean(c){const g=c.getContext("2d"),w=c.width,h=c.height,im=g.getImageData(0,0,w,h),d=im.data,n=w*h,I=new Float64Array((w+1)*(h+1)),b=new Uint8Array(n);
+ for(let y=0;y<h;y++){let r=0;for(let x=0;x<w;x++){const i=(y*w+x)*4;r+=d[i]*.3+d[i+1]*.59+d[i+2]*.11;I[(y+1)*(w+1)+x+1]=I[y*(w+1)+x+1]+r}}
+ const R=Math.max(8,Math.round(Math.min(w,h)/16));
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const x0=Math.max(0,x-R),x1=Math.min(w,x+R),y0=Math.max(0,y-R),y1=Math.min(h,y+R),m=(I[y1*(w+1)+x1]-I[y0*(w+1)+x1]-I[y1*(w+1)+x0]+I[y0*(w+1)+x0])/((x1-x0)*(y1-y0)),i=(y*w+x)*4;b[y*w+x]=d[i]*.3+d[i+1]*.59+d[i+2]*.11<m*.82?1:0}
+ const o=b.slice(),LN=Math.round(Math.max(w,h)*.06);
+ for(let y=0;y<h;y++){let x=0;while(x<w){if(b[y*w+x]){const s=x;while(x<w&&b[y*w+x])x++;if(x-s>LN)o.fill(0,y*w+s,y*w+x)}else x++}}
+ for(let x=0;x<w;x++){let y=0;while(y<h){if(b[y*w+x]){const s=y;while(y<h&&b[y*w+x])y++;if(y-s>LN)for(let k=s;k<y;k++)o[k*w+x]=0}else y++}}
+ for(let j=0;j<n;j++){const v=o[j]?0:255,i=j*4;d[i]=d[i+1]=d[i+2]=v;d[i+3]=255}g.putImageData(im,0,0)}
+/* 囲んだ所を切り出して大きく・白黒に。4つの向きを試していちばん読めた物 */
+async function ocrCrop(blob,box){const im=await bmp(blob),W=im.width,H=im.height,sx=box[0]*W,sy=box[1]*H,sw=(box[2]-box[0])*W,sh=(box[3]-box[1])*H,k=Math.min(4,Math.max(1,2000/Math.max(sw,sh)));
+ const w=await ocrWorker();let best={t:"",sc:-1};
+ for(const r of[0,90,270,180]){const c=document.createElement("canvas"),cw=Math.round(sw*k),ch=Math.round(sh*k);c.width=r%180?ch:cw;c.height=r%180?cw:ch;const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.translate(c.width/2,c.height/2);g.rotate(r*Math.PI/180);g.imageSmoothingQuality="high";g.drawImage(im,sx,sy,sw,sh,-cw/2,-ch/2,cw,ch);
+  clean(c);
+  const t=(await w.recognize(c)).data.text||"";const sc=parseR(t).length*2+parseK(t).length*2+(t.match(/[A-Za-z0-9]/g)||[]).length/200;
+  if(sc>best.sc)best={t,sc};if(parseR(t).length>=3||parseK(t).length>=2)break}
+ return best.t}
+const snapSz=v=>{if(!isFinite(v))return"";for(const s of[v,v%10,v%100])if(SZ.some(x=>Math.abs(x-s)<.15))return SZ.find(x=>Math.abs(x-s)<.15);return""};
+function nums(t){const k=t.replace(/[^0-9.\s]/g," ").split(/\s+/).filter(Boolean),o=[];
+ const ok=v=>SZ.find(x=>Math.abs(x-v)<.06);
+ const one=x=>{const a=x.replace(/\.+$/,"");if(/\./.test(a))return ok(+a)||ok(+a.slice(1));if(a.length>=2)return ok(+(a.slice(0,-1)+"."+a.slice(-1)))||(a.length>=3?ok(+(a.slice(1,-1)+"."+a.slice(-1))):0)||(a.length>=4?ok(+(a.slice(0,-2)+"."+a.slice(-1)))||ok(+(a.slice(1,-2)+"."+a.slice(-1))):0);return 0};
+ for(let i=0;i<k.length;i++){const a=k[i].replace(/\.+$/,""),b=(k[i+1]||"").replace(/\.+$/,"");
+  if(/^\d+$/.test(a)&&/^\d$/.test(b)){const v=ok(+(a+"."+b))||(a.length>=2?ok(+(a.slice(1)+"."+b)):0);if(v){o.push(v);i++;continue}}
+  const v=one(k[i]);if(v)o.push(v)}return o}
+/* 配管の名前：R の後の数字（Z→2・S→5・I→1・O→0・T→7・B→8 に読みちがえやすい）。読めない・2回出た物は「R?」 */
+function parseR(t){const o=[];for(const ln of t.split(/\n/)){const m=/R\s?([0-9A-Za-z]{1,2})\b(.*)$/.exec(ln.replace(/^[^R]*?(?=R\s?[0-9A-Za-z]{1,2}\b)/,""));if(!m)continue;
+ const n=nums(m[2]);if(n.length<2||n[0]>=n[1])continue;
+ let c=(m[1][0]+(/[0-9Oo]/.test(m[1][1]||"")?m[1][1]:"")).replace(/[Il|]/g,"1").replace(/[Oo]/g,"0").replace(/Z/g,"2").replace(/S/g,"5").replace(/T/g,"7").replace(/B/g,"8");c=/^\d{1,2}$/.test(c)?"R"+(+c):"R?";
+ if(o.some(r=>r[0]===c))c="R?";o.push([c,n[0],n[1]])}return o}
+const lev=(a,b)=>{const d=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let p=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const q=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=q}}return d[b.length]};
+/* 記号の並び（読点が消えた時）：個数 n に分けて A→Z→AA の順になる分け方が1つだけならそれ */
+function splitLocs(w,n){const out=[];const f=(i,prev,acc)=>{if(out.length>1)return;if(i===w.length){if(!n||acc.length===n)out.push(acc.slice());return}
+ for(const l of[1,2]){const x=w.slice(i,i+l);if(x.length<l)continue;if(prev&&lsort(prev,x)>=0)continue;acc.push(x);f(i+l,x,acc);acc.pop()}};f(0,"",[]);return out.length===1?out[0]:null}
+function parseK(t){const C=[];
+ for(const ln of t.split(/\n/)){let cm="",ix=[];for(let i=0;i<ln.length;i++)if(/[0-9A-Za-z]/.test(ln[i])){cm+=ln[i].toUpperCase();ix.push(i)}
+  let best=null;for(const k of KITS)for(let s=0;s+k.length<=cm.length+1;s++){const d=lev(cm.slice(s,s+k.length),k);if(d<=3&&(!best||d<best.d))best={k,d,e:ix[Math.min(ix.length-1,s+k.length-1)]+1}}
+  if(!best)continue;const all=KITS.map(k=>{let m=9;for(let s=0;s+k.length<=cm.length+1;s++)m=Math.min(m,lev(cm.slice(s,s+k.length),k));return[k,m]});
+  const parts=ln.slice(best.e).split(/\s{3,}|\|/).map(x=>x.trim()).filter(x=>/[0-9A-Za-z]/.test(x));let cnt=null;
+  const last=parts.length>1?parts[parts.length-1]:"";if(/^[0-9iIl|]{1,2}$/.test(last)){cnt=+last.replace(/[iIl|]/g,"1");parts.pop()}
+  const raw=(parts[0]||"").toUpperCase();let L=raw.includes(",")||/[A-Z]\s+[A-Z]/.test(raw)?locs(raw):[];
+  if(!L.length){const w=raw.replace(/[^A-Z]/g,"");L=splitLocs(w,cnt)||splitLocs(w,null)||w.split("")}
+  if(L.length)C.push({all,L,cnt})}
+ /* 型番は読めた形にいちばん近い物、同じ型番は2回使わない */
+ const used=new Set(),o=[],left=new Set(C.map((c,i)=>i));
+ while(left.size){let pick=null;for(const i of left){const a=C[i].all.filter(x=>!used.has(x[0])).sort((p,q)=>p[1]-q[1]),gap=a[1]?a[1][1]-a[0][1]:9;if(a[0]&&(!pick||a[0][1]<pick.d||a[0][1]===pick.d&&gap>pick.g))pick={i,k:a[0][0],d:a[0][1],g:gap}}
+  if(!pick||pick.d>3)break;left.delete(pick.i);used.add(pick.k);o[pick.i]=[pick.k,C[pick.i].L.join(","),C[pick.i].cnt]}
+ return o.filter(Boolean)}
+async function readTable(S,box){const b=await phGet(S.id);if(!b)return;busy("表を読んでいます…（はじめは文字を読む部品を取ってくるので少しかかります）");let t="";
+ try{t=await ocrCrop(b,box)}catch(e){busy();toast("読めませんでした（電波のある所で、もう一度）");return}busy();
+ const r=parseR(t),k=parseK(t);
+ if(!r.length&&!k.length){toast("表を見つけられませんでした。表だけを大きく囲んでもう一度");return}
+ for(const x of r){const i=x[0]==="R?"?-1:S.R.findIndex(y=>y[0]===x[0]);if(i<0)S.R.push(x);else S.R[i]=x}if(!S.R.some(x=>x[0]==="R?"))S.R.sort((a,b)=>(parseInt(a[0].slice(1))||0)-(parseInt(b[0].slice(1))||0));
+ const bad=[];for(const x of k){const i=S.K.findIndex(y=>y[0]===x[0]);if(i<0)S.K.push([x[0],x[1]]);else S.K[i]=[x[0],x[1]];if(x[2]!=null&&x[2]!==locs(x[1]).length)bad.push(x[0])}
+ V.crop=false;save();render();toast((r.length?`配管サイズ ${r.length}行`:"")+(r.length&&k.length?"・":"")+(k.length?`分岐管 ${k.length}行`:"")+" 読みました。図面と同じか見てください"+(bad.length?`（${bad.join("・")} は個数と箇所の数がちがいます）`:""))}
+
+/* ---- 📦 段ボール ---- */
+function cardSvg(S,x,no){const b=S.B[x.c]||[],a=[0,1,2].map(j=>rOf(S,b[j])),o=isOut(x.k),W=360,H=230,K="#1c140b",F='font-family="-apple-system,Hiragino Sans,sans-serif" font-weight="800"';
+ const num=(v,k)=>v?String(BU[v[k]]||v[k]):"?";
+ const Y=(y,k,lab,col)=>`<text x="16" y="${y+6}" ${F} font-size="13" fill="${col}">${lab}</text>
+  <text x="${o?62:76}" y="${y-12}" ${F} font-size="30" fill="${K}" text-anchor="middle">${num(a[1],k)}</text><text x="${o?62:76}" y="${y+40}" ${F} font-size="30" fill="${K}" text-anchor="middle">${num(a[2],k)}</text>
+  <path d="M96 ${y-18} L150 ${y+6} L96 ${y+30} M150 ${y+6} L232 ${y+6}" fill="none" stroke="${K}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="262" y="${y+17}" ${F} font-size="34" fill="${K}" text-anchor="middle">${num(a[0],k)}</text>
+  <text x="300" y="${y+12}" ${F} font-size="11" fill="#5b4425">${a[0]?"φ"+a[0][k].toFixed(1):""}</text>`;
+ return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><rect width="${W}" height="${H}" rx="6" fill="#d8b27c"/><rect y="${H/2-14}" width="${W}" height="28" fill="#c9a06a" opacity=".55"/>
+ <circle cx="34" cy="32" r="24" fill="none" stroke="${K}" stroke-width="3.5"/><text x="34" y="40" ${F} font-size="20" fill="${K}" text-anchor="middle">${esc(S.fl)}</text>
+ <circle cx="90" cy="32" r="24" fill="none" stroke="${K}" stroke-width="3.5"/><text x="90" y="${no>99?39:41}" ${F} font-size="${no>99?17:24}" fill="${K}" text-anchor="middle">${no}</text>
+ <path d="M126 14 h${18+x.c.length*16} l14 18 l-14 18 h-${18+x.c.length*16} z" fill="none" stroke="${K}" stroke-width="3"/><text x="${135+x.c.length*8}" y="41" ${F} font-size="24" fill="${K}" text-anchor="middle">${esc(x.c)}</text>
+ <text x="${W-12}" y="26" ${F} font-size="12" fill="#5b4425" text-anchor="end">${esc(S.nm)}</text>
+ <text x="${W-12}" y="46" ${F} font-size="15" fill="#1b7fa8" text-anchor="end">${esc(x.k)}</text>
+ ${Y(96,"g","ガス","#1e3a8a")}${Y(180,"l","液","#9a3412")}
+ ${o?`<text x="16" y="${H-6}" ${F} font-size="10" fill="#5b4425">左＝室外機につなぐ方</text>`:""}</svg>`}
+function boxHtml(S){const L=letters(S),N=numbers(S.fl);
+ if(!L.length)return `<div class="card note" style="margin:0">まだ分岐管がありません。「✏️ 読み込む・入れる」の ③ に分岐管の表を入れてください。</div>`;
+ const miss=L.filter(x=>!(S.B[x.c]||[]).every(Boolean)).map(x=>x.c);
+ return `<div class="note" style="margin:0 2px 8px">右の大きい数字＝<b>主管</b>、左の2つ＝<b>枝</b>。数字は「分」（2分＝6.4・3分＝9.5・4分＝12.7・5分＝15.9・6分＝19.1・7分＝22.2・8分＝25.4・9分＝28.6）。番号は ${esc(S.fl)} の系統の順・記号の順（A→Z→AA）。</div>
+ ${miss.length?`<div class="card warn" style="margin-bottom:8px">配管を選んでいない分岐管：${miss.map(esc).join("・")}（「?」になります）</div>`:""}
+ <div id="boxes">${L.map(x=>cardSvg(S,x,N[S.id+"|"+x.c])).join("")}</div>
+ <h2>一覧の表</h2><div class="card ow"><table class="lst"><thead><tr><th>番号</th><th>記号</th><th>型番</th><th class="gz">ガス 主管─&lt;枝・枝</th><th class="lq">液 主管─&lt;枝・枝</th></tr></thead><tbody>${L.map(x=>{const b=S.B[x.c]||[],a=[0,1,2].map(j=>rOf(S,b[j])),f=k=>a.map(v=>v?BU[v[k]]||v[k]:"?");const g=f("g"),l=f("l");return `<tr><td><b>${esc(S.fl)}-${N[S.id+"|"+x.c]}</b></td><td>${esc(x.c)}</td><td>${esc(x.k)}</td><td class="gz">${g[0]}─&lt;${g[1]}・${g[2]}</td><td class="lq">${l[0]}─&lt;${l[1]}・${l[2]}</td></tr>`}).join("")}</tbody></table></div>
+ <div class="row" style="margin-top:12px"><button class="btn pri" id="bShare" style="flex:1">📤 図を送る</button><button class="btn" id="bCopy" style="flex:1">📋 文字でコピー</button></div>`}
+function txtOf(S){const L=letters(S),N=numbers(S.fl);return `${S.fl} ${S.nm}（数字は分・主管─<枝・枝）\n`+L.map(x=>{const a=[0,1,2].map(j=>rOf(S,(S.B[x.c]||[])[j])),f=k=>a.map(v=>v?BU[v[k]]||v[k]:"?");const g=f("g"),l=f("l");return `${S.fl}-${N[S.id+"|"+x.c]} ${x.c} ${x.k}　ガス ${g[0]}─<${g[1]}・${g[2]}　液 ${l[0]}─<${l[1]}・${l[2]}`}).join("\n")}
+function bindBox(S){const bc=$("#bCopy");if(!bc)return;
+ bc.onclick=async()=>{try{await navigator.clipboard.writeText(txtOf(S));toast("コピーしました")}catch(e){toast("コピーできませんでした")}};
+ $("#bShare").onclick=async()=>{const L=letters(S),N=numbers(S.fl),cols=2,cw=360,ch=230,gp=10,rows=Math.ceil(L.length/cols),W=cols*cw+(cols+1)*gp,H=rows*ch+(rows+1)*gp+40,k=2;
+  const c=document.createElement("canvas");c.width=W*k;c.height=H*k;const g=c.getContext("2d");g.scale(k,k);g.fillStyle="#fff";g.fillRect(0,0,W,H);g.fillStyle="#0f172a";g.font="800 20px -apple-system,sans-serif";g.fillText(`${S.fl} ${S.nm}　分岐管（数字は分）`,gp,28);
+  for(let i=0;i<L.length;i++){const im=new Image();im.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(cardSvg(S,L[i],N[S.id+"|"+L[i].c]));try{await im.decode()}catch(e){toast("図を作れませんでした");return}g.drawImage(im,gp+(i%cols)*(cw+gp),40+gp+Math.floor(i/cols)*(ch+gp),cw,ch)}
+  const b=await new Promise(ok=>c.toBlob(ok,"image/png")),nm=`分岐管_${S.fl}_${S.nm||"系統"}.png`,f=new File([b],nm,{type:"image/png"});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:nm})}catch(e){}return}
+  const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=nm;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}}
+go();
+</script>
+</body>
+</html>

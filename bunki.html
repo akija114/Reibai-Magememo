@@ -89,7 +89,10 @@ const rOf=(S,c)=>{const r=S.R.find(x=>x[0]===c);return r?{l:+r[1],g:+r[2]}:null}
 /* 番号：階ごとに系統の順・記号の順で続けて */
 function numbers(fl){const m={};let n=0;for(const S of D.list.filter(s=>s.fl===fl))for(const x of letters(S))m[S.id+"|"+x.c]=++n;return m}
 const cur=()=>D.list.find(s=>s.id===V.id);
-const V={id:null,tab:"in",zoom:1,crop:false,pi:-1};
+/* 配管サイズの表の並べかえ（c 0＝名前の番号・1＝液管・2＝ガス管、d 1＝小さい順／−1＝大きい順。読めない R? はいつも下） */
+const rNo=r=>{const n=parseInt(String(r[0]).replace(/\D/g,""));return isFinite(n)?n:1e9};
+function rSort(S,c,d){d=d||1;S.R.sort((a,b)=>{const qa=rNo(a)>=1e9,qb=rNo(b)>=1e9;if(qa!==qb)return qa?1:-1;const k=c?(+a[c]||0)-(+b[c]||0):0;return (k||(c===2?(+a[1]||0)-(+b[1]||0):0)||rNo(a)-rNo(b))*d})}
+const V={id:null,tab:"in",zoom:1,crop:false,pi:-1,rs:null};
 function go(){const m=/^#s=(\w+)/.exec(location.hash);V.pi=-1;V.crop=false;V.id=m&&D.list.some(s=>s.id===m[1])?m[1]:null;render()}
 addEventListener("hashchange",go);
 
@@ -113,7 +116,7 @@ function renderSys(S){const L=letters(S);
  h+=`<h2>① 系統図の写真</h2><div class="card"><div class="row"><label class="btn pri" style="flex:1;display:flex;align-items:center;justify-content:center">📷 系統図の写真（何枚でも）<input type="file" id="phIn" accept="image/*" multiple hidden></label></div>
  <div class="row"><label class="btn" style="flex:1;display:flex;align-items:center;justify-content:center">📋 表だけの写真を読む（何枚でも）<input type="file" id="tbIn" accept="image/*" multiple hidden></label></div>
  <div id="phBox"></div></div>
- <h2>② 配管サイズの表（図面の左下）</h2><div class="card"><table class="tbl"><thead><tr><th>配管</th><th class="lq">液管</th><th class="gz">ガス管</th><th class="x"></th></tr></thead><tbody>${S.R.map((r,i)=>`<tr><td><input data-r="${i}" data-j="0" value="${esc(r[0])}" style="font-weight:800${/^R\d+$/.test(r[0])?"":";border-color:var(--danger)"}"></td><td><select data-r="${i}" data-j="1">${szOpt(r[1])}</select></td><td><select data-r="${i}" data-j="2">${szOpt(r[2])}</select></td><td class="x"><button data-rx="${i}" aria-label="消す">✕</button></td></tr>`).join("")}</tbody></table>
+ <h2>② 配管サイズの表（図面の左下）</h2><div class="card"><table class="tbl"><thead><tr>${["配管","液管","ガス管"].map((t,j)=>`<th data-rs="${j}" class="${["","lq","gz"][j]}" style="cursor:pointer">${t} ${V.rs&&V.rs.c===j?(V.rs.d>0?"▲":"▼"):"⇅"}</th>`).join("")}<th class="x"></th></tr></thead><tbody>${S.R.map((r,i)=>`<tr><td><input data-r="${i}" data-j="0" value="${esc(r[0])}" style="font-weight:800${/^R\d+$/.test(r[0])?"":";border-color:var(--danger)"}"></td><td><select data-r="${i}" data-j="1">${szOpt(r[1])}</select></td><td><select data-r="${i}" data-j="2">${szOpt(r[2])}</select></td><td class="x"><button data-rx="${i}" aria-label="消す">✕</button></td></tr>`).join("")}</tbody></table>
  ${S.R.some(r=>!/^R\d+$/.test(r[0]))?`<div class="note warn">赤い枠の配管の名前が読めませんでした。図面を見て直してください（R3 など）。</div>`:""}<div class="row" style="margin-top:6px"><button class="btn" id="rAdd" style="flex:1">＋ 1行足す</button></div></div>
  <h2>③ 分岐管の表（型番と該当箇所）</h2><div class="card"><table class="tbl"><thead><tr><th>型番</th><th>該当箇所</th><th class="x"></th></tr></thead><tbody>${S.K.map((r,i)=>`<tr><td><input data-k="${i}" data-j="0" value="${esc(r[0])}" style="font-weight:800"></td><td><input data-k="${i}" data-j="1" value="${esc(r[1])}" placeholder="B,D,R"></td><td class="x"><button data-kx="${i}" aria-label="消す">✕</button></td></tr>`).join("")}</tbody></table>
  <div class="row" style="margin-top:6px"><button class="btn" id="kAdd" style="flex:1">＋ 1行足す</button></div></div>
@@ -131,6 +134,7 @@ function bindTop(S){$("#bBack").onclick=()=>location.hash="";
 function bindIn(S){
  document.querySelectorAll("[data-r]").forEach(e=>e.onchange=()=>{const r=S.R[+e.dataset.r],j=+e.dataset.j;r[j]=j?(+e.value||""):e.value.trim().toUpperCase();save();render()});
  document.querySelectorAll("[data-rx]").forEach(e=>e.onclick=()=>{S.R.splice(+e.dataset.rx,1);save();render()});
+ document.querySelectorAll("[data-rs]").forEach(e=>e.onclick=()=>{const c=+e.dataset.rs;V.rs={c,d:V.rs&&V.rs.c===c?-V.rs.d:1};rSort(S,c,V.rs.d);save();render()});
  $("#rAdd").onclick=()=>{const n=S.R.length?Math.max(...S.R.map(r=>parseInt(r[0].replace(/\D/g,""))||0))+1:1;S.R.push(["R"+n,"",""]);save();render()};
  document.querySelectorAll("[data-k]").forEach(e=>e.onchange=()=>{const r=S.K[+e.dataset.k],j=+e.dataset.j;r[j]=j?locs(e.value).join(","):e.value.trim().toUpperCase();save();render()});
  document.querySelectorAll("[data-kx]").forEach(e=>e.onclick=()=>{S.K.splice(+e.dataset.kx,1);save();render()});
@@ -155,12 +159,17 @@ async function showPh(S){const box=$("#phBox");if(!box)return;const L=await phLi
  if(!b){box.innerHTML=`<div class="note">系統図の紙をまっすぐ上から撮ってください。表（配管サイズ・分岐管）の文字が読める大きさで。</div>`;return}
  PHU=URL.createObjectURL(b);
  box.innerHTML=`${L.length>1?`<div class="row" style="margin-top:8px"><span style="font-size:13px;font-weight:800;color:var(--sub)">写真</span>${L.map((k,i)=>`<button class="btn${i===V.pi?" on":""}" data-pi="${i}" style="min-width:44px">${i+1}</button>`).join("")}</div>`:""}<div class="row" style="margin-top:8px"><button class="btn${V.crop?" on":""}" id="bCrop" style="flex:1">📷 表を指で囲んで読む</button></div>
- <div class="row"><button class="btn" id="zOut">－</button><button class="btn" id="zIn">＋</button><button class="btn" id="rot">↻ 回す</button><button class="btn del" id="phDel" style="margin-left:auto">🗑</button></div>
+ <div class="row"><button class="btn" id="zOut">－</button><button class="btn" id="zIn">＋</button><button class="btn" id="rot">↻ 回す</button><button class="btn" id="cut">✂ 見えている所を写真に</button><button class="btn del" id="phDel" style="margin-left:auto">🗑</button></div>
  <div id="phw"${V.crop?' class="crop"':""}><img id="ph" src="${PHU}" alt="系統図" style="width:${V.zoom*100}%"><div id="crR" hidden></div></div>
  <div class="note" id="crN">${V.crop?"<b>配管サイズの表</b>か<b>分岐管の表</b>を指で斜めになぞって囲んでください。囲むとすぐ読みます。":"＋で大きく。系統図を見ながら下の ④ を選びます。"}</div>`;
  $("#zIn").onclick=()=>{V.zoom=Math.min(5,V.zoom*1.5);$("#ph").style.width=V.zoom*100+"%"};
  $("#zOut").onclick=()=>{V.zoom=Math.max(1,V.zoom/1.5);$("#ph").style.width=V.zoom*100+"%"};
  $("#rot").onclick=async()=>{busy("回しています…");await phPut(pk,await shrink(b,3200,90));busy();showPh(S)};
+ /* ＋で大きくして見えている所を切り取って、新しい写真として足す（元の写真はそのまま） */
+ $("#cut").onclick=async()=>{const w=$("#phw"),im=$("#ph"),wr=w.getBoundingClientRect(),ir=im.getBoundingClientRect(),x0=Math.max(0,(wr.left-ir.left)/ir.width),y0=Math.max(0,(wr.top-ir.top)/ir.height),x1=Math.min(1,(wr.right-ir.left)/ir.width),y1=Math.min(1,(wr.bottom-ir.top)/ir.height);
+  if(V.zoom<=1){toast("＋で大きくして、残したい所を見えるようにしてから押してください");return}
+  busy("写真に残しています…");try{const bm=await bmp(b),c=document.createElement("canvas"),sx=x0*bm.width,sy=y0*bm.height,sw=(x1-x0)*bm.width,sh=(y1-y0)*bm.height,k=Math.min(3,Math.max(1,1600/Math.max(sw,sh)));c.width=Math.round(sw*k);c.height=Math.round(sh*k);const g=c.getContext("2d");g.imageSmoothingQuality="high";g.drawImage(bm,sx,sy,sw,sh,0,0,c.width,c.height);
+   const nb=await new Promise(ok=>c.toBlob(ok,"image/jpeg",.92)),nk=S.id+"_"+Date.now().toString(36)+"c";await phPut(nk,nb);L.splice(V.pi+1,0,nk);V.pi++;V.zoom=1;save()}catch(x){toast("写真に残せませんでした")}busy();showPh(S);toast("切り取った写真を足しました（元の写真はそのまま）")};
  $("#phDel").onclick=async()=>{await phPut(pk,null);L.splice(V.pi,1);save();showPh(S)};
  box.querySelectorAll("[data-pi]").forEach(e=>e.onclick=()=>{V.pi=+e.dataset.pi;V.zoom=1;V.crop=false;showPh(S)});
  $("#bCrop").onclick=()=>{V.crop=!V.crop;showPh(S)};
@@ -231,7 +240,7 @@ async function readTable(S,box,pk,many){const b=pk?await phGet(pk):null;if(!b)re
  try{t=await ocrCrop(b,box)}catch(e){busy();toast("読めませんでした（電波のある所で、もう一度）");return null}if(!many)busy();
  const r=parseR(t),k=parseK(t);
  if(!r.length&&!k.length){if(!many)toast("表を見つけられませんでした。表だけを大きく囲んでもう一度");return {r:0,k:0}}
- for(const x of r){if(x[0]==="R?"&&S.R.some(y=>+y[1]===x[1]&&+y[2]===x[2]))continue;const i=x[0]==="R?"?-1:S.R.findIndex(y=>y[0]===x[0]);if(i<0){const j=S.R.findIndex(y=>y[0]==="R?"&&+y[1]===x[1]&&+y[2]===x[2]);if(j>=0){S.R[j]=x;continue}}if(i<0)S.R.push(x);else S.R[i]=x}if(!S.R.some(x=>x[0]==="R?"))S.R.sort((a,b)=>(parseInt(a[0].slice(1))||0)-(parseInt(b[0].slice(1))||0));
+ for(const x of r){if(x[0]==="R?"&&S.R.some(y=>+y[1]===x[1]&&+y[2]===x[2]))continue;const i=x[0]==="R?"?-1:S.R.findIndex(y=>y[0]===x[0]);if(i<0){const j=S.R.findIndex(y=>y[0]==="R?"&&+y[1]===x[1]&&+y[2]===x[2]);if(j>=0){S.R[j]=x;continue}}if(i<0)S.R.push(x);else S.R[i]=x}V.rs={c:0,d:1};rSort(S,0,1);
  const bad=[];for(const x of k){const i=S.K.findIndex(y=>y[0]===x[0]);if(i<0)S.K.push([x[0],x[1]]);else S.K[i]=[x[0],x[1]];if(x[2]!=null&&x[2]!==locs(x[1]).length)bad.push(x[0])}
  if(many)return {r:r.length,k:k.length};V.crop=false;save();render();toast((r.length?`配管サイズ ${r.length}行`:"")+(r.length&&k.length?"・":"")+(k.length?`分岐管 ${k.length}行`:"")+" 読みました。図面と同じか見てください"+(bad.length?`（${bad.join("・")} は個数と箇所の数がちがいます）`:""))}
 

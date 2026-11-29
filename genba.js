@@ -97,11 +97,12 @@ async function renderMenu(){
  $("#app").innerHTML=`<h1><span class="grow">📋 現場</span></h1>
  ${big("mList","📋","現場一覧",`現場カード ${ss.length}件${now?`・今日の現場 ${now}件`:""}（日時・住所・駐車場・メンバー・LINEに送る）`)}
  ${big("mWeek","📅","週の割り振り","だれがどこ・休み・応援・人数・残業・📊人工")}
+ <div class="row" style="gap:8px;margin:8px 0 0;align-items:stretch"><button class="site grow" id="mBunki" style="padding:14px 12px;margin:0;min-width:0"><b style="font-size:17px">🔀 分岐管</b><div class="sub">系統図から番号・型番・太さ</div></button><button class="site grow" id="mRimo" style="padding:14px 12px;margin:0;min-width:0"><b style="font-size:17px">🎛 リモコンの位置</b><div class="sub">並べ方・すき間・高さ</div></button></div>
  ${big("mPeople","👤","個人情報",`${(()=>{const k=[...C.staff,...C.helpers].filter(n=>hcSt((C.prof[n]||{}).hc).c==="ng").length;return k?`<b style="color:var(--danger)">🩺 健康診断の更新が必要：${k}人</b><br>`:""})()}社員 ${C.staff.length}人・協力会社 ${C.helpers.length}人（名前・ふりがな・生年月日・電話・緊急連絡先・資格証・交通費のまとめ）`)}
  <button class="btn" id="mStat" style="width:100%;margin:6px 0 10px;background:#ecfdf5;border-color:#a7f3d0;color:#065f46">👀 見た人を確認（チームに送った現場）</button>
  <div class="card"><h2>💾 バックアップ</h2><div class="note">現場のデータ・個人情報はこのiPhoneの中だけにあります。時々「書き出す」でファイルに残してください（写真も入ります）。</div>
  <div class="row" style="margin-top:8px"><button class="btn grow" id="bExp">書き出す</button><button class="btn grow" id="bImp">読み込む</button></div><input type="file" id="fImp" accept=".json,application/json" hidden></div>`;
- $("#mList").onclick=()=>go("list");$("#mWeek").onclick=()=>{backTo="";go("w"+monday())};$("#mPeople").onclick=()=>go("people");
+ $("#mList").onclick=()=>go("list");$("#mWeek").onclick=()=>{backTo="";go("w"+monday())};$("#mPeople").onclick=()=>go("people");$("#mBunki").onclick=()=>location.href="bunki.html";$("#mRimo").onclick=()=>location.href="rimokon.html";
  $("#mStat").onclick=()=>{if(window.__TM&&__TM.openStatus)__TM.openStatus();else toast("少し待ってからもう一度押してください")};
  $("#bExp").onclick=exportAll;$("#bImp").onclick=()=>$("#fImp").click();$("#fImp").onchange=e=>{const f=e.target.files[0];e.target.value="";if(f)importAll(f)};
 }

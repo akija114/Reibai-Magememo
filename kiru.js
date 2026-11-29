@@ -63,16 +63,16 @@ function paint(C, rd){ if (!T || !T.segs || !T.legFr || !T.legFr.m) return; cons
     const pts = [lo, ...C.c.filter(x => x > lo + 1e-6 && x < hi - 1e-6), hi], P = x => sg.a.clone().lerp(sg.b, (x - xa)/(xb - xa));
     for (let q = 0; q < pts.length - 1; q++) cyl(P(pts[q]), P(pts[q + 1]), pOf((pts[q] + pts[q + 1])/2)); }
 }
-/* 切った所の札：「1本目 2,650 ｜ 2本目 2,400（＋50）」＝その行の切る所の両側の長さ（2026-11-29 ユーザー：文字が多すぎる・札1つに） */
+/* 切った所の両側の札：その行の切る所の両側の長さ・その1本の色で両側の真ん中に（2026-11-29 ユーザー：文字が多すぎる・赤い札だとどっちが2本目か分からない） */
 function sideTxt(C, j){ const R = st.rows; let S = 0, k = 0; while (k < R.length - 1 && C.c[j] > S + R[k].l){ S += R[k].l; k++; } const x = C.c[j], a = Math.max(S, j ? C.c[j - 1] : 0), b = Math.min(S + R[k].l, j < C.c.length - 1 ? C.c[j + 1] : 1e12);
-  return `${j + 1}本目 ${fmtm(x - a)} ｜ ${j + 2}本目 ${fmtm(b - x + (C.p || 0))}${C.p ? "（＋" + C.p + "）" : ""}`; }
+  return [{x:(a + x)/2, n:j, t:`${j + 1}本目 ${fmtm(x - a)}`}, {x:(x + b)/2, n:j + 1, t:`${j + 2}本目 ${fmtm(b - x + (C.p || 0))}${C.p ? "（＋" + C.p + "）" : ""}`}]; }
 /* 3D：切る所（赤い輪）・1本の時はつなぐ所の印 */
 let MK = [];
 function lab(txt, bg){ const s = label(txt, 1, bg, "#ffffff"); delete s.userData.lab; return s; }
 function drawCut(){ MK = []; bar(); const C = st.cut; if (!C || !T || !T.grp) return; const rd = T.mRad || 10;
   const ring = (p, d, col) => { const m = new THREE.Mesh(new THREE.TorusGeometry(rd*2.3, rd*0.55, 10, 28), new THREE.MeshBasicMaterial({color:col, depthTest:false, transparent:true, opacity:.95})); m.position.copy(p); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), d.clone().normalize()); m.renderOrder = 11; T.grp.add(m); return m; };
   if (C.i < 0){ paint(C, rd); T.grp.traverse(o => { if (o.userData && o.userData.lab && /^(dim|ang|bend|sgap|ofs)$/.test(o.userData.cat || "")){ o.userData.cuthide = 1; o.visible = false; } });   /* 全体の時は寸法・角度の札をしまう（1本ずつの時に出す） */
-    C.c.forEach((x, j) => { const q = ptAt(x); if (!q) return; const r = ring(q.p, q.d, 0xdc2626), s = lab("✂ " + sideTxt(C, j) + " ⇔", "#dc2626f2"); s.position.copy(q.p); pxl(s, 22, {t:"up"}, rd*4); T.grp.add(s); MK.push({j, p:q.p.clone(), r, s}); }); }
+    C.c.forEach((x, j) => { const q = ptAt(x); if (!q) return; const r = ring(q.p, q.d, 0xdc2626), s = lab("✂ ⇔", "#dc2626f2"); sideTxt(C, j).forEach(o => { const q2 = ptAt(o.x); if (!q2) return; const t = lab(o.t, pcol(o.n) + "f2"); t.position.copy(q2.p); pxl(t, 20, {t:"up"}, rd*3); T.grp.add(t); }); s.position.copy(q.p); pxl(s, 22, {t:"up"}, rd*4); T.grp.add(s); MK.push({j, p:q.p.clone(), r, s}); }); }
   else { const n = C.c.length + 1, tot = lenOf(st.rows);
     if (C.i > 0){ const q = ptAt(0); if (q){ ring(q.p, q.d, 0xea580c); const s = lab("✂ " + C.i + "本目とつなぐ" + (C.p ? "（差し込み＋" + C.p + "）" : ""), "#ea580cf2"); s.position.copy(q.p); pxl(s, 20, {t:"up"}, rd*4); T.grp.add(s); } }
     if (C.i < n - 1){ const q = ptAt(tot); if (q){ ring(q.p, q.d, 0xea580c); const s = lab("✂ " + (C.i + 2) + "本目とつなぐ", "#ea580cf2"); s.position.copy(q.p); pxl(s, 20, {t:"up"}, rd*4); T.grp.add(s); } } }

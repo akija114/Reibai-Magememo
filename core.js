@@ -2322,10 +2322,11 @@ function mjAsk(i){const R=LR(),U=ezU(),x0=R[i].l,y0=R[i+1].l;
  ov.querySelectorAll("input").forEach(e=>{e.oninput=up;e.onfocus=()=>e.select()});up()}
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest(".mj");if(!b)return;e.stopPropagation();e.preventDefault();if(MJPV&&MJPV.long){MJPV=null;return}MJPV=null;mjAsk(+b.dataset.mj)},true);
 /* 👀 「斜め1本に」を押している間だけ、斜めにした形を3Dに出す（灰色の残像＝今の形）。長く押した時は離しても画面を開かない（2026-12-01 ユーザー） */
-document.addEventListener("pointerdown",e=>{const b=e.target.closest&&e.target.closest(".mj");if(!b||!T||MJPV&&MJPV.on)return;const i=+b.dataset.mj,R=LR(),q=(()=>{try{return mjPlanA(i,R[i].l,R[i+1].l)}catch(x){return null}})();if(!q||q.bad)return;
- const P={on:1,long:0,R,O:JSON.parse(JSON.stringify(R)),G:GHOST,H:MJHL};MJPV=P;P.tm=setTimeout(()=>{P.long=1},350);
- GHOST={g:leg,rows:P.O};MJHL=null;R.splice(0,R.length,...q.N);try{build3D();T.dirty=true}catch(x){}},true);
-const mjPvEnd=()=>{const P=MJPV;if(!P||!P.on)return;P.on=0;clearTimeout(P.tm);P.R.splice(0,P.R.length,...P.O);GHOST=P.G;MJHL=P.H;if(GHOST)delete GHOST.dd;try{build3D();T.dirty=true}catch(x){}setTimeout(()=>{try{selAct()}catch(x){}},30);setTimeout(()=>{if(MJPV===P)MJPV=null},600)};
+document.addEventListener("pointerdown",e=>{const b=e.target.closest&&e.target.closest(".mj");if(!b||!T||MJPV&&MJPV.on)return;if(MJPV)clearTimeout(MJPV.tm);const i=+b.dataset.mj;
+ /* すぐには3Dを作り直さない（iPhone は作り直す間が長く、短く押しても指を離すのが遅れて押せなくなった）。0.3秒押したままなら形を出す＝長押し */
+ const P={on:0,long:0,i};MJPV=P;P.tm=setTimeout(()=>{if(MJPV!==P)return;const R=LR(),q=(()=>{try{return mjPlanA(i,R[i].l,R[i+1].l)}catch(x){return null}})();if(!q||q.bad){MJPV=null;return}
+  P.on=1;P.long=1;P.R=R;P.O=JSON.parse(JSON.stringify(R));P.G=GHOST;P.H=MJHL;GHOST={g:leg,rows:P.O};MJHL=null;R.splice(0,R.length,...q.N);try{build3D();T.dirty=true}catch(x){}},300)},true);
+const mjPvEnd=e=>{const P=MJPV;if(!P)return;clearTimeout(P.tm);if(!P.on){if(!P.long)setTimeout(()=>{if(MJPV===P)MJPV=null},600);return}P.on=0;P.R.splice(0,P.R.length,...P.O);GHOST=P.G;MJHL=P.H;if(GHOST)delete GHOST.dd;try{build3D();T.dirty=true}catch(x){}setTimeout(()=>{try{selAct()}catch(x){}},30);setTimeout(()=>{if(MJPV===P)MJPV=null},600)};
 ["pointerup","pointercancel"].forEach(ev=>document.addEventListener(ev,mjPvEnd,true));
 function ofsInf(i){const R=LR(),p=R[i-1],r=R[i];if(!p||!(p.a>0&&p.a<90)||(r.o&&r.a))return"";const th=p.a*Math.PI/180;return`<span>${RI("ofs")}差（高さ）<b>${fmt(r.l*Math.sin(th))}</b></span><span>進み<b>${fmt(r.l*Math.cos(th))}</b></span>`}
 function ezUpd(){

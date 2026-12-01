@@ -79,10 +79,13 @@ function drawCut(){ MK = []; bar(); const C = st.cut; if (!C || !T || !T.grp) re
   T.dirty = true; }
 if (typeof build3D === "function"){ const b0 = build3D; build3D = function(){ const v = b0.apply(this, arguments); try { drawCut(); } catch(e){ console.warn("cut", e); } return v; }; }
 /* ✂ 定尺で分ける：1本が定尺（差し込み代こみ）に入るように、曲げにかからない所で切る */
-function autoCut(p){ const lim = calc("m").lim, f = cp(st.rows), L = lenOf(f), c = []; let s0 = 0;
+function autoPlan(f, p, lim){ const L = lenOf(f), c = []; let s0 = 0;
   while (L - s0 + (c.length ? p : 0) > lim){ const tg = s0 + lim - (c.length ? p : 0); let x = null;
     for (let t = Math.floor(tg/10)*10; t > s0 + M*2; t -= 10){ const y = cutFix(f, t); if (y != null && y <= t && y > s0 + M*2){ x = y; break; } }
-    if (x == null){ toast("曲げが多くて、定尺の中で切れる所がありません。切りたい所を2回タップしてください"); return; } c.push(x); s0 = x; }
+    if (x == null) return null; c.push(x); s0 = x; }
+  return c; }
+function autoCut(p, f0){ const lim = calc("m").lim, f = cp(f0 || st.rows), c = autoPlan(f, p, lim);
+  if (!c){ toast("曲げが多くて、定尺の中で切れる所がありません。切りたい所を2回タップしてください"); return; }
   if (!c.length) return; st.cut = {f, c, i:-1, p}; st.rows = cp(f); sel = 0; save(); render(); if (T){ build3D(); fitT(true); T.dirty = true; }
   toast("✂ " + (c.length + 1) + "本に分けました。左上の「1本目・2本目」で1本ずつ曲げを出せます"); }
 function autoAsk(){ const lim = calc("m").lim; sheetMsg(`<b style="font-size:17px">✂ ${(lim/1000).toFixed(2).replace(/0$/, "")}mごとに分ける</b><div>定尺をこえた所で次の配管に分けます（曲げにかからない所で切ります）。</div><div style="font-weight:800;margin-top:8px">つなぐ所に差し込み代（＋50mm）を足しますか？</div><div style="font-size:13px;color:#64748b">足すと、2本目からの頭が50mm 長くなります</div>`,
@@ -92,7 +95,7 @@ function bar(live){ const stg = $("#stage"); if (!stg) return; let el = $("#cutB
   const lim = (() => { try { return calc("m").lim; } catch(e){ return 0; } })(), over = !C && lim > 0 && lenOf(st.rows) > lim && !GUIDE;
   if (!C && !over){ if (el) el.remove(); return; }
   if (!el){ el = document.createElement("div"); el.id = "cutBar"; el.style.cssText = "position:absolute;left:8px;z-index:3;display:flex;gap:4px;align-items:center;max-width:calc(100% - 64px);overflow-x:auto;-webkit-overflow-scrolling:touch;padding:2px 2px 4px"; stg.appendChild(el);
-    el.onclick = e => { if (e.target.closest("[data-ca]")){ autoAsk(); return; } if (e.target.closest("[data-cp]")){ cutSync(); const C2 = st.cut; if (!C2) return; C2.p = C2.p ? 0 : 50; save(); render(); if (T){ build3D(); T.dirty = true; } toast(C2.p ? "2本目から、つなぐ所に差し込み＋50mm を足しました" : "差し込みの＋50mm をやめました"); return; } const b = e.target.closest("[data-cj]"); if (b){ cutGo(+b.dataset.cj); return; } if (e.target.closest("[data-cx]")) askConfirm("切るのをやめて、1本の配管にもどしますか？", "↩ 1本にもどす", () => { cutSync(); const C2 = st.cut; if (C2){ st.rows = cp(C2.f); delete st.cut; } sel = 0; save(); render(); if (T){ build3D(); fitT(true); } toast("1本にもどしました"); }); };
+    el.onclick = e => { if (e.target.closest("[data-ca]")){ autoAsk(); return; } if (e.target.closest("[data-cf]")){ cutSync(); const C2 = st.cut; if (!C2) return; autoCut(C2.p || 0, C2.f); return; }   /* 📏 定尺ぴったりに切り直す（2026-12-01 ユーザー：4mピッタリになるようにボタン） */ if (e.target.closest("[data-cp]")){ cutSync(); const C2 = st.cut; if (!C2) return; C2.p = C2.p ? 0 : 50; save(); render(); if (T){ build3D(); T.dirty = true; } toast(C2.p ? "2本目から、つなぐ所に差し込み＋50mm を足しました" : "差し込みの＋50mm をやめました"); return; } const b = e.target.closest("[data-cj]"); if (b){ cutGo(+b.dataset.cj); return; } if (e.target.closest("[data-cx]")) askConfirm("切るのをやめて、1本の配管にもどしますか？", "↩ 1本にもどす", () => { cutSync(); const C2 = st.cut; if (C2){ st.rows = cp(C2.f); delete st.cut; } sel = 0; save(); render(); if (T){ build3D(); fitT(true); } toast("1本にもどしました"); }); };
     ["pointerdown", "touchstart"].forEach(ev => el.addEventListener(ev, e => e.stopPropagation(), {passive:true}));
     { let sx = null, sy = 0, sl = 0; const P = e => e.changedTouches ? e.changedTouches[0] : e;   /* 左へスワイプで支持の札と一緒にしまう（横にずれなかった時＝端まで見えている時だけ）・▶ で出す（2026-11-17 ユーザー：見にくいから左にスライドして非表示に）。指は touch（横にずれると pointercancel になるため） */
       const dn = e => { if (e.pointerType && e.pointerType !== "mouse") return; const q = P(e); sx = q.clientX; sy = q.clientY; sl = el.scrollLeft; };
@@ -104,7 +107,8 @@ function bar(live){ const stg = $("#stage"); if (!stg) return; let el = $("#cutB
   const B = (on, col) => `flex:none;height:34px;border-radius:17px;padding:0 11px;font-size:13px;font-weight:800;border:2px solid ${on ? col : "#cbd5e1"};background:${on ? col : "#ffffffee"};color:${on ? "#fff" : "#0f172a"};box-shadow:0 2px 6px #0c4a6e33`;
   if (!C){ el.innerHTML = `<button data-ca="1" style="${B(true, "#dc2626")}">✂ ${m(lim)}ごとに分ける</button>`; return; }
   const tot = lenOf(C.i < 0 ? st.rows : C.f), cs = live || C.c, pp = C.p || 0, ls = [...cs, tot].map((x, k) => x - (k ? cs[k - 1] : 0) + (k ? pp : 0));
-  el.innerHTML = `<button data-cj="-1" style="${B(C.i < 0, "#0369a1")}">✂ 全体 ${m(tot)}</button>` + ls.map((v, k) => `<button data-cj="${k}" style="${B(C.i === k, pcol(k))};border-color:${pcol(k)};${C.i === k ? "" : "color:" + pcol(k)}">${k + 1}本目 ${m(v)}${k && pp ? "（＋" + pp + "）" : ""}${lim && v > lim + 0.5 ? " ⚠️" : ""}</button>`).join("") + (C.i < 0 ? `<button data-cp="1" aria-label="つなぐ所の差し込み代" style="${B(!!pp, "#ea580c")};padding:0 9px">差し込み＋50${pp ? " ✓" : ""}</button><button data-cx="1" aria-label="切るのをやめる" style="${B(false)};padding:0 9px;color:#64748b">↩</button>` : ""); }
+  const fit = (() => { if (live || !lim) return ""; const pl = autoPlan(C.f, pp, lim); if (!pl || !pl.length || (pl.length === C.c.length && pl.every((x, k) => Math.abs(x - C.c[k]) < 0.5))) return ""; return `<button data-cf="1" style="${B(true, "#dc2626")}">📏 ${+(lim/1000).toFixed(2)}mぴったりにする</button>`; })();   /* 切る所を、1本目から定尺ぴったり（2本目からは差し込み代こみ）に。できる時だけ出す */
+  el.innerHTML = fit + `<button data-cj="-1" style="${B(C.i < 0, "#0369a1")}">✂ 全体 ${m(tot)}</button>` + ls.map((v, k) => `<button data-cj="${k}" style="${B(C.i === k, pcol(k))};border-color:${pcol(k)};${C.i === k ? "" : "color:" + pcol(k)}">${k + 1}本目 ${m(v)}${k && pp ? "（＋" + pp + "）" : ""}${lim && v > lim + 0.5 ? " ⚠️" : ""}</button>`).join("") + (C.i < 0 ? `<button data-cp="1" aria-label="つなぐ所の差し込み代" style="${B(!!pp, "#ea580c")};padding:0 9px">差し込み＋50${pp ? " ✓" : ""}</button><button data-cx="1" aria-label="切るのをやめる" style="${B(false)};padding:0 9px;color:#64748b">↩</button>` : ""); }
 window.addEventListener("resize", () => bar());
 /* 赤い輪を指でずらす（全体の時） */
 let DR = null; { const stg = $("#stage"); if (stg){

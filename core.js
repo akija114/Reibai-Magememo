@@ -273,7 +273,7 @@ function renderInfo(){
 const cur=g=>{const z=SIZES[legSize(g||leg)];return{D:z[1],lim:z[2]}};
 let sel=0,T=null;
 /* 👻 残像（2026-11-28 ユーザー：変える前の配管の形を残像で残す・表示／非表示）：斜め・45°などに変える直前の行をとっておき、3Dに薄く出す */
-let MJHL=null;   // ↗ 斜め1本にする2本を3Dで赤く {g,i}（i と i+1）
+let MJHL=null,MJPV=null;   // ↗ 斜め1本にする2本を3Dで赤く {g,i}（i と i+1）
 let GHOST=null;const ghostOn=()=>{try{return localStorage.getItem("pbm_ghost")!=="0"}catch(e){return true}};
 function ghostTake(){GHOST={g:leg,rows:JSON.parse(JSON.stringify(LR()))}}
 
@@ -2232,7 +2232,8 @@ function cvBest(i,g){for(const d of[45,30,15]){const q=cvPlan(i,d,g);if(q.ok)ret
 function cvBtn(i,o){if(!cvCrank(i)||!(o.shoe<0||i===sel))return"";const q=cvBest(i);return q?`<button class="cv45" data-cv="${i}">↗ ${o.shoe<0?q.deg+"°に変える":"45°・30°で曲げる"}</button>`:""}
 /* 🎯 3Dの中の「選んだ配管でできること」（2026-11-28 ユーザー：斜めにする機能を3Dの中から使いたい・残像の表示／非表示）。曲げ共有だけ。
    選んだ行がクランクの真ん中 → 45°・30°・15°にする／曲がった2本 → 斜め1本に／残像がある時 → 👻 残像の出す・しまう・✕ 消す */
-function selAct(){if(typeof APP==="undefined"||APP!=="bend")return;const sg=$("#stage");if(!sg)return;let el=$("#selAct");
+function selAct(){if(typeof APP==="undefined"||APP!=="bend")return;if(MJPV&&MJPV.on)return;   /* 👀 斜めの形を見ている間はカードを作り直さない（ボタンが消えて押せなくなる） */
+ const sg=$("#stage");if(!sg)return;let el=$("#selAct");
  if(!el){el=document.createElement("div");el.id="selAct";sg.appendChild(el);
   el.addEventListener("click",e=>{const b=e.target.closest("[data-gh]");if(!b)return;e.stopPropagation();const k=b.dataset.gh;
    if(k==="t"){try{localStorage.setItem("pbm_ghost",ghostOn()?"0":"1")}catch(e){}toast(ghostOn()?"👻 変える前の形（残像）を出しました":"👻 残像をしまいました")}else{GHOST=null;toast("👻 残像を消しました")}
@@ -2319,7 +2320,13 @@ function mjAsk(i){const R=LR(),U=ezU(),x0=R[i].l,y0=R[i+1].l;
   e.innerHTML=`<div style="font-size:16px">斜め <b style="font-size:22px;color:#dc2626">${fmt(q.L)}${U}</b>（${nm(i)}${fmt(q.x)}・${nm(i+1)}${fmt(q.y)}）</div>`+(q.cv?`<div style="font-size:13.5px;color:#c2410c;font-weight:800">${q.deg}°・${q.deg}°で：斜め ${fmt(q.L)} を差にして、行の長さは ${fmt(q.cv.L)}${U}（前後は 進み÷2 ずつ短く）</div>`:"")+ln(i-1)+ln(i)+(N[i+1]?ln(i+1):"")};
  ov.querySelector("#mjA").onclick=ev=>{const b=ev.target.closest("button");if(!b)return;mjDeg=+b.dataset.d;up()};
  ov.querySelectorAll("input").forEach(e=>{e.oninput=up;e.onfocus=()=>e.select()});up()}
-document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest(".mj");if(!b)return;e.stopPropagation();e.preventDefault();mjAsk(+b.dataset.mj)},true);
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest(".mj");if(!b)return;e.stopPropagation();e.preventDefault();if(MJPV&&MJPV.long){MJPV=null;return}MJPV=null;mjAsk(+b.dataset.mj)},true);
+/* 👀 「斜め1本に」を押している間だけ、斜めにした形を3Dに出す（灰色の残像＝今の形）。長く押した時は離しても画面を開かない（2026-12-01 ユーザー） */
+document.addEventListener("pointerdown",e=>{const b=e.target.closest&&e.target.closest(".mj");if(!b||!T||MJPV&&MJPV.on)return;const i=+b.dataset.mj,R=LR(),q=(()=>{try{return mjPlanA(i,R[i].l,R[i+1].l)}catch(x){return null}})();if(!q||q.bad)return;
+ const P={on:1,long:0,R,O:JSON.parse(JSON.stringify(R)),G:GHOST,H:MJHL};MJPV=P;P.tm=setTimeout(()=>{P.long=1},350);
+ GHOST={g:leg,rows:P.O};MJHL=null;R.splice(0,R.length,...q.N);try{build3D();T.dirty=true}catch(x){}},true);
+const mjPvEnd=()=>{const P=MJPV;if(!P||!P.on)return;P.on=0;clearTimeout(P.tm);P.R.splice(0,P.R.length,...P.O);GHOST=P.G;MJHL=P.H;if(GHOST)delete GHOST.dd;try{build3D();T.dirty=true}catch(x){}setTimeout(()=>{try{selAct()}catch(x){}},30);setTimeout(()=>{if(MJPV===P)MJPV=null},600)};
+["pointerup","pointercancel"].forEach(ev=>document.addEventListener(ev,mjPvEnd,true));
 function ofsInf(i){const R=LR(),p=R[i-1],r=R[i];if(!p||!(p.a>0&&p.a<90)||(r.o&&r.a))return"";const th=p.a*Math.PI/180;return`<span>${RI("ofs")}差（高さ）<b>${fmt(r.l*Math.sin(th))}</b></span><span>進み<b>${fmt(r.l*Math.cos(th))}</b></span>`}
 function ezUpd(){
  if(APP!=="bend")return;

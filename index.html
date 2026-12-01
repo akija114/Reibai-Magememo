@@ -97,7 +97,7 @@ html.nodet #rows .row .gauge,html.nodet #rows .row .inf{display:none!important}h
 #selAct{position:absolute;left:58px;right:8px;bottom:8px;max-width:420px;margin-left:auto;z-index:3;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:16px;background:#ffffffeb;box-shadow:0 4px 16px #0c4a6e33;border:1px solid #e2e8f0;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}#selAct[hidden]{display:none!important}
 #selAct .saT{font-size:12px;font-weight:800;color:#64748b;padding:0 2px}#selAct .saR{display:flex;gap:6px;align-items:stretch}
 #selAct .sab{flex:1;min-width:0;min-height:42px;margin:0!important;padding:0 6px;border-radius:12px;font-weight:800;font-size:13.5px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:none!important;width:auto!important}
-#selAct .sab.or{background:#f97316!important;color:#fff;border:0}#selAct .sab.bl{background:#2563eb!important;color:#fff;border:0}
+#selAct .sab.or{background:#f97316!important;color:#fff;border:0}#selAct .sab.bl{background:#2563eb!important;color:#fff;border:0}.mj{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #selAct .sab.wt{background:#f1f5f9;color:#0f172a;border:1.5px solid #cbd5e1;font-size:16px}#selAct .sab.wt small{font-size:11px;margin-left:1px}
 #selAct .sab.ic{flex:0 0 40px!important;width:40px!important;padding:0;background:#fff;color:#0f172a;border:1.5px solid #cbd5e1;font-size:19px}
 #selAct .sag{flex:1.15;display:flex;gap:4px;min-width:0}#selAct .sav{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:12px;background:#0f172a;color:#fff;font-weight:900;font-size:15px;white-space:nowrap;line-height:1.1}#selAct .sav.sm{font-size:14px}
@@ -712,7 +712,7 @@ html[data-app="bend"] #calcBtn,html[data-app="bend"]:not([data-mode="easy"]) #mo
 <script>const APP="bend";</script>
 <script src="models.js?v=322"></script>
 <script>/* 詳細の切り替え（2026-11-28 ユーザー）：押すたびに 出す（1）→ 下の部分をしまう（0）→ 数字の欄ごとしまう（2）→ 出す…・pbm_det に覚える・初めは 2（2026-11-28 ユーザー：標準は ▼▼・前に覚えた物も1回だけ 2 に＝pbm_det2） */(function(){const b=document.getElementById("detBtn"),H=document.documentElement;if(!b)return;const set=m=>{H.classList.toggle("nodet",m!=="1");H.classList.toggle("norows",m==="2");b.querySelector(".dti").textContent=m==="1"?"▲":m==="0"?"▼":"▼▼";b.setAttribute("aria-pressed",m==="1"?"false":"true");try{localStorage.setItem("pbm_det",m)}catch(e){}window.dispatchEvent(new Event("resize"))};let m="2";try{m=localStorage.getItem("pbm_det2")?localStorage.getItem("pbm_det")||"2":"2";localStorage.setItem("pbm_det2","1")}catch(e){}if(!/^[012]$/.test(m))m="1";set(m);b.onclick=()=>{m=m==="1"?"0":m==="0"?"2":"1";set(m)}})()</script>
-<script src="core.js?v=387"></script>
+<script src="core.js?v=388"></script>
 <script src="drain.js?v=272"></script>
 <script src="egaku.js?v=24"></script>
 <script src="tanka.js?v=228"></script>

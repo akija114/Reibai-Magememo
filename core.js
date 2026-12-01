@@ -886,7 +886,7 @@ function build3D0(){
  }
 const LG=[];
  {const z=SIZES[st.s],t=trace(RW("m",st.rows),new V(),F0.ex,F0.ey,F0.ez,z[1]);
-  LG.push({id:"m",tag:"",col:0x2563eb,css:"#2563eb",rows:st.rows,z,D:z[1],lim:z[2],par:null,...t});}
+  const mc=bgPipe();LG.push({id:"m",tag:"",col:mc,css:"#"+mc.toString(16).padStart(6,"0"),rows:st.rows,z,D:z[1],lim:z[2],par:null,...t});}
  st.bl.forEach(o=>{
   const par=LG.find(x=>x.id===o.p),z=SIZES[o.s],t=trace(RW(o.id,o.rows),par.pos,par.d,par.u,par.r,z[1]),css=legColor(o.id);
   LG.push({id:o.id,tag:o.id.toUpperCase(),col:parseInt(css.slice(1),16),css,rows:o.rows,z,D:z[1],lim:z[2],par:o.p,...t});
@@ -1520,6 +1520,17 @@ function renderLabSheet(){
 $("#labBtn").onclick=()=>{renderLabSheet();$("#labOv").classList.add("on")};
 [...$("#unitSw").children].forEach(b=>{b.classList.toggle("on",b.dataset.v===UNIT);b.onclick=()=>{if(b.dataset.v!==UNIT)setUnit(b.dataset.v)}});
 $("#closeLab").onclick=()=>$("#labOv").classList.remove("on");
+/* 🎨 3Dの背景の色と配管の色（曲げ共有だけ・2026-12-01 ユーザー：背景を暗く・明るく、それに合わせて配管の色も）。pbm_bg＝背景・pbm_pcol＝配管（""＝背景に合わせる） */
+const BGT=[["sora","☁️ 明るい","#e0f2fe",0x2563eb,"#0f172a"],["shiro","⬜ 白","#ffffff",0x2563eb,"#0f172a"],["kon","🌙 暗い","#1e293b",0x38bdf8,"#f8fafc"],["kuro","⬛ 黒","#05070c",0xe08a4f,"#f8fafc"]];
+const PCOL=[["","背景に合わせる",null],["ao","青",0x2563eb],["mizu","水色",0x38bdf8],["dou","銅色",0xe08a4f],["mido","緑",0x22c55e],["shiro","白",0xe2e8f0],["kuro","黒",0x1f2937]];
+const bgK=()=>{try{return APP==="bend"&&localStorage.getItem("pbm_bg")||"sora"}catch(e){return"sora"}},bgOf=()=>BGT.find(b=>b[0]===bgK())||BGT[0];
+function bgPipe(){if(typeof APP==="undefined"||APP!=="bend")return 0x2563eb;let k="";try{k=localStorage.getItem("pbm_pcol")||""}catch(e){}const c=PCOL.find(x=>x[0]===k);return c&&c[2]!=null?c[2]:bgOf()[3]}
+function bgApply(){const sg=$("#stage");if(!sg||APP!=="bend")return;const b=bgOf();sg.style.background=b[2];sg.dataset.bg=b[0]}
+function bgUI(){const box=$("#bgBox");if(!box)return;let pk="";try{pk=localStorage.getItem("pbm_pcol")||""}catch(e){}const bk=bgK(),B=(on,t)=>`flex:1 1 0;min-width:0;height:40px;border-radius:10px;font-weight:800;font-size:14px;border:2px solid ${on?"#2563eb":"#cbd5e1"};background:${on?"#dbeafe":"#fff"};color:#0f172a;padding:0 4px`;
+ box.innerHTML=`<div style="font-size:13px;font-weight:800;margin:2px 0 4px">🎨 3Dの背景</div><div style="display:flex;gap:6px;margin-bottom:8px">${BGT.map(b=>`<button data-bg="${b[0]}" style="${B(b[0]===bk)}"><span style="display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid #94a3b8;background:${b[2]};vertical-align:-1px;margin-right:3px"></span>${b[1].replace(/^\S+ /,"")}</button>`).join("")}</div>
+  <div style="font-size:13px;font-weight:800;margin:2px 0 4px">🔧 配管の色</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">${PCOL.map(c=>{const col=c[2]!=null?c[2]:bgOf()[3];return`<button data-pc="${c[0]}" style="${B(c[0]===pk)};flex:0 0 auto;padding:0 10px"><span style="display:inline-block;width:14px;height:14px;border-radius:7px;border:1px solid #64748b;background:#${col.toString(16).padStart(6,"0")};vertical-align:-2px;margin-right:4px"></span>${c[1]}</button>`}).join("")}</div>`;
+ box.onclick=e=>{const b=e.target.closest("[data-bg]"),c=e.target.closest("[data-pc]");if(!b&&!c)return;try{if(b)localStorage.setItem("pbm_bg",b.dataset.bg);if(c)localStorage.setItem("pbm_pcol",c.dataset.pc)}catch(x){}bgApply();bgUI();if(T){build3D();T.dirty=true}}}
+if(typeof APP!=="undefined"&&APP==="bend"){bgApply();const lo=$("#labOv .sheet .shead");if(lo&&!$("#bgBox")){const d=document.createElement("div");d.id="bgBox";lo.after(d);const h=lo.querySelector("h3");if(h)h.textContent="🔤 文字と 🎨 色の表示"}const lb0=$("#labBtn").onclick;$("#labBtn").onclick=()=>{bgUI();lb0()}}
 $("#labOv").addEventListener("click",e=>{if(e.target.id==="labOv")$("#labOv").classList.remove("on")});
 $("#labAll").onclick=()=>{LABCATS.forEach(([k])=>LABC[k]=true);applyLabels();renderLabSheet()};
 $("#labDef").onclick=()=>{LABC=LABDEF();applyLabels();renderLabSheet()};

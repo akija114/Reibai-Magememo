@@ -1505,7 +1505,8 @@ let LABOPEN={};try{LABOPEN=JSON.parse(localStorage.getItem("pbm_labopen")||"{}")
 function renderLabSheet(){
  const box=$("#labList");box.innerHTML="";const NM={};LABCATS.forEach(([k,n])=>NM[k]=n[0]==="@"?NI(n.slice(1,n.indexOf("|")))+n.slice(n.indexOf("|")+1):n);
  const used=new Set();LABGRP.forEach(g=>g[2].forEach(sg=>sg[1].forEach(k=>used.add(k))));const rest=LABCATS.map(c=>c[0]).filter(k=>!used.has(k));   // グループに入っていない物は「そのほか」へ
- LABGRP.forEach(([gk,gn,subs])=>{const ks=subs.flatMap(sg=>sg[1]).concat(gk==="etc"?rest:[]).filter(k=>NM[k]),nOn=ks.filter(k=>LABC[k]!==false).length,op=!!LABOPEN[gk];
+ const BND=APP==="bend",GL=BND?[["ac","🔧 冷媒配管",[["",LABGRP[0][2].find(g=>g[0]==="冷媒配管")[1]]]]]:LABGRP;   /* 曲げ共有は冷媒配管だけ出す（2026-12-01 ユーザー：冷媒配管以外は消して） */
+ GL.forEach(([gk,gn,subs])=>{const ks=subs.flatMap(sg=>sg[1]).concat(gk==="etc"?rest:[]).filter(k=>NM[k]),nOn=ks.filter(k=>LABC[k]!==false).length,op=BND||!!LABOPEN[gk];
   const h=document.createElement("div");h.className="labgrp";h.style.cssText="display:flex;align-items:center;gap:8px;margin:10px 0 4px;padding:10px 12px;border-radius:12px;background:#e0f2fe;font-weight:800;font-size:16px";
   h.innerHTML=`<span style="flex:1">${op?"▼":"▶"} ${gn} <small style="font-weight:600;color:#475569">${nOn}/${ks.length}</small></span><button class="lsw${nOn?" on":""}" style="min-width:96px">${nOn?"全部消す":"全部出す"}</button>`;
   h.querySelector("span").onclick=()=>{LABOPEN[gk]=!op;try{localStorage.setItem("pbm_labopen",JSON.stringify(LABOPEN))}catch(e){}renderLabSheet()};
@@ -1532,7 +1533,7 @@ function bgUI(){const box=$("#bgBox");if(!box)return;let pk="";try{pk=localStora
  box.onclick=e=>{const b=e.target.closest("[data-bg]"),c=e.target.closest("[data-pc]");if(!b&&!c)return;try{if(b)localStorage.setItem("pbm_bg",b.dataset.bg);if(c)localStorage.setItem("pbm_pcol",c.dataset.pc)}catch(x){}bgApply();bgUI();if(T){build3D();T.dirty=true}}}
 if(typeof APP!=="undefined"&&APP==="bend"){bgApply();const lo=$("#labOv .sheet .shead");if(lo&&!$("#bgBox")){const d=document.createElement("div");d.id="bgBox";lo.after(d);const h=lo.querySelector("h3");if(h)h.textContent="🔤 文字と 🎨 色の表示"}const lb0=$("#labBtn").onclick;$("#labBtn").onclick=()=>{bgUI();lb0()}}
 $("#labOv").addEventListener("click",e=>{if(e.target.id==="labOv")$("#labOv").classList.remove("on")});
-$("#labAll").onclick=()=>{LABCATS.forEach(([k])=>LABC[k]=true);applyLabels();renderLabSheet()};
+$("#labAll").onclick=()=>{const RK=APP==="bend"?LABGRP[0][2].find(g=>g[0]==="冷媒配管")[1]:null;LABCATS.forEach(([k])=>LABC[k]=RK?RK.includes(k):true);applyLabels();renderLabSheet()};
 $("#labDef").onclick=()=>{LABC=LABDEF();applyLabels();renderLabSheet()};
 $("#labNone").onclick=()=>{LABCATS.forEach(([k])=>LABC[k]=false);applyLabels();renderLabSheet()};
 $("#labBtn").style.opacity=LABCATS.some(([k])=>LABC[k]!==false)?1:.55;

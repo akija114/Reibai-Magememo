@@ -829,7 +829,9 @@ function fixLabels(cam,W,H){
  });
 }
 
-function build3D(){build3D0();if(EZ&&DV)ezDvFilter()}   // かんたん表示の曲げ入力中は、ラベルなどを出し分ける
+function build3D(){build3D0();if(EZ&&DV)ezDvFilter();try{mjTags()}catch(e){}}
+/* ↗ 斜め1本にする2本（赤）の真ん中に番号の札「⑥」「⑦」（2026-12-01 ユーザー：⑥⑦がどれか分からない） */
+function mjTags(){if(!MJHL||EZ||DV||!T||!T.grp)return;const FR=(T.legFr&&T.legFr[MJHL.g])||[],R=LR(),rd=T.mRad||10;[MJHL.i,MJHL.i+1].forEach(k=>{const fr=FR[k],r=R[k];if(!fr||!r||!fr.c||!fr.d)return;const s=label(nm(k),1,"#dc2626f2","#ffffff");s.userData.cat="mj";s.position.copy(fr.c.clone().addScaledVector(fr.d,-r.l/2));pxl(s,26,{t:"up"},rd*3);T.grp.add(s)});T.dirty=true}   // かんたん表示の曲げ入力中は、ラベルなどを出し分ける
 function build3D0(){
  const V=THREE.Vector3,br=brOn();
  const GM=!!(GUIDE&&GUIDE.on);

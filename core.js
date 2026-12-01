@@ -2243,7 +2243,7 @@ function selAct(){if(typeof APP==="undefined"||APP!=="bend")return;if(MJPV&&MJPV
  const R=LR(),i=sel;let A="",B="",C="";
  if(R[i]&&cvCrank(i)&&cvBest(i))A+=`<button class="cv45 sab or" data-cv="${i}">↗ 45°・30°・15°に</button>`;
  const mi=R[i]?(mjOk(i)?i:mjOk(i-1)?i-1:-1):-1,mh=mi>=0?{g:leg,i:mi}:null;   // 次の配管とできない時は前の配管と
- if(mi>=0)A+=`<button class="mj sab bl" data-mj="${mi}">↗ ${nm(mi)}${nm(mi+1)}を斜め1本に</button>`;
+ if(mi>=0)A+=`<button class="mj sab bl" data-mj="${mi}">↗ ${nm(mi)}${nm(mi+1)}を斜め1本に<span style="display:block;font-size:10.5px;font-weight:700;opacity:.85;margin-top:1px">長押しで形を見る（離すともどる）</span></button>`;
  if(JSON.stringify(mh)!==JSON.stringify(MJHL)){MJHL=mh;if(T){T.dirty=true;setTimeout(()=>{try{build3D()}catch(e){}},0)}}
  if(R[i]){B+=`<button class="sab wt" data-sa="len"><span class="sk">長さ</span>${fmt(R[i].l)}<small>${ezU()}</small> ✏️</button>`;
   if(R[i].a>0&&!R[i].o&&R[i+1]){const t=normT(R[i].t),nmT=t%45===0?DIR8[t/45]:t+"°";B+=`<div class="sag"><button class="sab ic" data-sa="l" aria-label="向きを左へ回す">↺</button><span class="sav"><span class="sk">向き</span>${nmT}</span><button class="sab ic" data-sa="r" aria-label="向きを右へ回す">↻</button></div>`}}
@@ -2305,7 +2305,7 @@ function mjOk(i){const R=LR();if(i<1||i>=R.length-2||!R[i].a||!(R[i].l>0)||!(R[i
   /* 曲げと曲げの間に、両方の曲がりの分（R×tan(角度/2)）のまっすぐが無い時もできない（2026-11-28 ユーザー：曲がりが重なって S の字になる） */
   for(let k=Math.max(0,i-1);k<=Math.min(N.length-1,i+1);k++){const need=(k>0?tg(N[k-1].a):0)+(k<N.length-1?tg(N[k].a):0);if(N[k].l+0.5<need)return false}
   return true}catch(e){return false}}
-function mjBtn(i){const R=LR();if(i!==sel||!mjOk(i))return"";return`<button class="cv45 mj" data-mj="${i}" style="background:#2563eb">↗ ${nm(i)}と${nm(i+1)}を斜め1本に</button>`}
+function mjBtn(i){const R=LR();if(i!==sel||!mjOk(i))return"";return`<button class="cv45 mj" data-mj="${i}" style="background:#2563eb">↗ ${nm(i)}と${nm(i+1)}を斜め1本に<span style="display:block;font-size:10.5px;font-weight:700;opacity:.85">長押しで形を見る（離すともどる）</span></button>`}
 function mjAsk(i){const R=LR(),U=ezU(),x0=R[i].l,y0=R[i+1].l;
  const ov=sheetMsg(`<b style="font-size:17px">↗ ${nm(i)}と${nm(i+1)}を斜め1本にする</b>
   <div style="display:flex;gap:10px;margin:8px 0"><label style="flex:1;font-weight:800">${nm(i)}の向きに<input id="mjX" inputmode="numeric" value="${x0}" style="width:100%;height:44px;font-size:19px;font-weight:800;text-align:center;border:2px solid #94a3b8;border-radius:10px"></label><label style="flex:1;font-weight:800">${nm(i+1)}の向きに<input id="mjY" inputmode="numeric" value="${y0}" style="width:100%;height:44px;font-size:19px;font-weight:800;text-align:center;border:2px solid #94a3b8;border-radius:10px"></label></div>

@@ -2,7 +2,8 @@
 <html lang="ja" data-app="bend">
 <head>
 <meta charset="utf-8">
-<script>/* 🏠 アプリを開いた時は入口（home.html）へ。共有リンク（?s= #z= など）で開いた時・入口から来た時・設定でオフの時は、そのまま曲げ共有 */try{if(localStorage.getItem("pbm_home")!=="0"&&!location.search&&!location.hash&&!sessionStorage.getItem("pbm_in"))location.replace("home.html");else sessionStorage.setItem("pbm_in","1")}catch(e){}</script>
+<script>/* 🔧 曲げアプリだけの入口（index.html?app=mage・ホーム画面は mage.webmanifest）：ほかのアプリへのボタンをしまう。開いている間は sessionStorage の pbm_solo で覚える（共有リンクで開き直しても曲げだけ）。2026-12-02 ユーザー：機能をしぼって売る */try{if(/[?&]app=mage\b/.test(location.search))sessionStorage.setItem("pbm_solo","1");if(sessionStorage.getItem("pbm_solo"))document.documentElement.dataset.solo="1"}catch(e){}</script>
+<script>/* 🏠 アプリを開いた時は入口（home.html）へ。共有リンク（?s= #z= など）で開いた時・入口から来た時・設定でオフの時は、そのまま曲げ共有 */try{if(!document.documentElement.dataset.solo&&localStorage.getItem("pbm_home")!=="0"&&!location.search&&!location.hash&&!sessionStorage.getItem("pbm_in"))location.replace("home.html");else sessionStorage.setItem("pbm_in","1")}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>冷媒配管の曲げ共有ver1.00</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -12,6 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="曲げ共有 v1.00">
+<script>/* 曲げアプリだけの入口の時は、ホーム画面に入れる名前・開く所を別に */if(document.documentElement.dataset.solo){document.title="冷媒配管の曲げアプリ";document.querySelector('link[rel="manifest"]').href="mage.webmanifest";document.querySelector('meta[name="apple-mobile-web-app-title"]').content="曲げアプリ"}</script>
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
 --bg:#eef3f7;--card:#fff;--ink:#0f172a;--sub:#5b6b7e;--line:#c9d5e0;--acc:#0369a1;--sel:#dbeafe;--warn:#ea580c;--warnbg:#fff1e6}
@@ -279,6 +281,7 @@ html.nodet #rows .row .gauge,html.nodet #rows .row .inf{display:none!important}h
 
 /* 外国語のとき：文字が長くなるので、ボタンを文字に合わせて伸ばす */
 
+html[data-solo] .apps{display:none!important}
 .apps{flex:none;display:flex;gap:4px;margin:0 0 6px;background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:3px}
 .apps a{flex:1;text-align:center;padding:7px 0;border-radius:9px;font-size:13.5px;font-weight:800;color:var(--sub);text-decoration:none;white-space:nowrap}
 .apps a.on{background:var(--acc);color:#fff}

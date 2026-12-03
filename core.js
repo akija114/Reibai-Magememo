@@ -2250,6 +2250,12 @@ function selAct(){if(typeof APP==="undefined"||APP!=="bend")return;if(MJPV&&MJPV
   el.addEventListener("click",e=>{const b=e.target.closest("[data-gh]");if(!b)return;e.stopPropagation();const k=b.dataset.gh;
    if(k==="t"){try{localStorage.setItem("pbm_ghost",ghostOn()?"0":"1")}catch(e){}toast(ghostOn()?"👻 変える前の形（残像）を出しました":"👻 残像をしまいました")}else{GHOST=null;toast("👻 残像を消しました")}
    selAct();if(T){build3D();T.dirty=true}})}
+ /* 📏 長さ・向きは上の段の 📤 のとなり（#selMini・2026-12-03 ユーザー：保存のボタンの隣に） */
+ let mn=$("#selMini");const lfb=$("#lfBar"),qs=$("#quickShare");if(!mn&&lfb){mn=document.createElement("div");mn.id="selMini";lfb.appendChild(mn)}
+ if(mn&&!EZ&&qs&&qs.parentNode===lfb&&mn.previousElementSibling!==qs)qs.after(mn);
+ if(mn){const R0=LR(),i0=sel,r=R0[i0],ok=!EZ&&r&&qs&&qs.parentNode===lfb;let m="";
+  if(ok){m=`<button class="mL" data-sa="len"><span>${nm(i0)} 長さ✏️</span><b>${fmt(r.l)}</b></button>`;if(r.a>0&&!r.o&&R0[i0+1]){const t=normT(r.t);m+=`<button class="mA" data-sa="l" aria-label="向きを左へ回す">↺</button><span class="mV"><span>向き</span><b>${t%45===0?DIR8[t/45]:t+"°"}</b></span><button class="mA" data-sa="r" aria-label="向きを右へ回す">↻</button>`}}
+  mn.innerHTML=m;mn.hidden=!m}
  if(EZ){el.innerHTML="";el.hidden=true;MJHL=null;return}
  /* 見た目（2026-11-28 ユーザー：表記をきれいに）：白いカード1枚にまとめる。上＝変える（オレンジ・青を横並び）、下＝長さと向き、いちばん下＝残像 */
  const R=LR(),i=sel;let A="",B="",C="";
@@ -2260,6 +2266,7 @@ function selAct(){if(typeof APP==="undefined"||APP!=="bend")return;if(MJPV&&MJPV
  if(R[i]){B+=`<button class="sab wt" data-sa="len"><span class="sk">長さ</span>${fmt(R[i].l)}<small>${ezU()}</small> ✏️</button>`;
   if(R[i].a>0&&!R[i].o&&R[i+1]){const t=normT(R[i].t),nmT=t%45===0?DIR8[t/45]:t+"°";B+=`<div class="sag"><button class="sab ic" data-sa="l" aria-label="向きを左へ回す">↺</button><span class="sav"><span class="sk">向き</span>${nmT}</span><button class="sab ic" data-sa="r" aria-label="向きを右へ回す">↻</button></div>`}}
  if(GHOST&&GHOST.g===leg)C=`<button class="sab gh2${ghostOn()?" on":""}" data-gh="t">👻 残像${ghostOn()?"を隠す":"を出す"}</button>${ghostOn()&&GHOST.dd!=null?`<span class="sav sm"><span class="sk">終わりのずれ</span>${GHOST.dd}mm</span>`:""}<button class="sab ic" data-gh="x" aria-label="残像を消す">✕</button>`;
+ if(mn&&!mn.hidden)B="";
  const h=(A||B||C)?`<div class="saT">${nm(i)} を選んでいます</div>${A?`<div class="saR">${A}</div>`:""}${B?`<div class="saR">${B}</div>`:""}${C?`<div class="saR">${C}</div>`:""}`:"";
  el.innerHTML=h;el.hidden=!h}
 /* ✏️ 選んだ行の長さを3Dから直す */
@@ -2267,7 +2274,7 @@ function saLen(i){const R=LR();if(!R[i])return;const U=ezU();
  const ov=sheetMsg(`<b style="font-size:17px">✏️ ${nm(i)} の長さ</b><input id="saL" inputmode="numeric" pattern="[0-9]*" value="${uVal(R[i].l)}" style="display:block;width:100%;margin-top:10px;min-height:52px;font-size:24px;font-weight:800;text-align:right;padding:0 12px;border-radius:12px;border:2px solid #94a3b8">`,[["決める",()=>{}, "#0b57d0","#fff"],["やめる",null]]);
  const inp=ov.querySelector("#saL"),ok=ov.querySelector(".smb button");ok.onclick=()=>{const v=uParse(inp.value);if(!(v>0)){toast("長さを入れてください");return}ov.remove();R[i].l=v;save();render();if(T){build3D();T.dirty=true}toast(`${nm(i)} を ${fmt(v)}${U} にしました（↩️で戻せます）`)};
  setTimeout(()=>{inp.focus();inp.select()},150)}
-document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("#selAct [data-sa]");if(!b)return;e.stopPropagation();const k=b.dataset.sa,R=LR(),i=sel;if(!R[i])return;
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("#selAct [data-sa],#selMini [data-sa]");if(!b)return;e.stopPropagation();const k=b.dataset.sa,R=LR(),i=sel;if(!R[i])return;
  if(k==="len"){saLen(i);return}
  R[i].t=normT(Math.round((normT(R[i].t)+(k==="r"?45:-45))/45)*45);save();render();if(T){build3D();T.dirty=true}},true);
 function cvAsk(i){

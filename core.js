@@ -3667,6 +3667,15 @@ $("#shCopy").onclick=async()=>{
  catch(e){closeShare();$("#impTxt").value=t;$("#impOv").classList.add("on");$("#impTxt").select();toast("長押しでコピーしてください")}
 };
 $("#shSend").onclick=()=>shareNow();
+/* 曲げ共有：LINEなどで送る前に名前を確かめる（現場名か、同じ形で保存した名前・2026-12-03 ユーザー：現場情報はなし・この名前で送りますか？） */
+if(APP==="bend"){const sendNm=()=>{if(st.info.site)return st.info.site;try{const R=JSON.stringify(st.cut&&Array.isArray(st.cut.f)?st.cut.f:st.rows),a=loadSites().filter(x=>JSON.stringify(x.rows)===R).sort((x,y)=>(y.savedAt||0)-(x.savedAt||0));return a[0]&&a[0].title||""}catch(e){return ""}};
+ const ask=()=>{const n=sendNm();let tm=0;
+  const go=v=>{const o=st.info.site;st.info.site=v;save();renderInfo();shareNow().finally(()=>{if(v===""&&o){st.info.site=o;save();renderInfo()}})};
+  const ov=sheetMsg(`<b style="font-size:17px">📤 LINEなどで送る</b><div style="margin:6px 0 4px">${n?"この名前で送りますか？":"名前を入れてください（現場の名前など）"}</div><input id="snName" maxlength="40" placeholder="例：A様邸" style="width:100%;box-sizing:border-box;height:48px;font-size:17px;border:2px solid #94a3b8;border-radius:10px;padding:0 10px">`,
+   [["📤 この名前で送る",()=>go((ov.querySelector("#snName").value||"").trim().slice(0,40)),"#16a34a","#fff"],["名前なしで送る",()=>go("")],["やめる"]]);
+  const i=ov.querySelector("#snName");i.value=n;i.oninput=()=>{clearTimeout(tm);tm=setTimeout(()=>{const o=st.info.site;st.info.site=i.value.trim().slice(0,40);shareLinkZ().catch(()=>{});st.info.site=o},500)};/* iPhone は押してすぐでないと共有の画面が出ないので、短いリンクを先に作る */
+  if(n)i.oninput();else setTimeout(()=>i.focus(),50)};
+ $("#shSend").onclick=ask;$("#shareLink").onclick=ask}
 $("#shPaste").onclick=()=>{closeShare();$("#impTxt").value="";$("#impOv").classList.add("on")};
 $("#shMore").onclick=()=>{closeShare();$("#cloudBtn").click()};
 /* 寸法計算 */
@@ -3867,7 +3876,7 @@ $("#doImp").onclick=async()=>{
  if(await importTextZ($("#impTxt").value)){$("#impOv").classList.remove("on");toast("読み込みました")}
  else toast("読み込めませんでした。テキストを確認してください");
 };
-$("#shareLink").onclick=shareNow;
+if(APP!=="bend")$("#shareLink").onclick=shareNow;
 const IS_APP=(()=>{try{return window.navigator.standalone===true||matchMedia("(display-mode: standalone)").matches}catch(e){return false}})();
 function sheetMsg(html,btns){const ov=document.createElement("div");ov.style.cssText="position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.55);display:flex;align-items:flex-end;justify-content:center";
  ov.innerHTML=`<div style="background:#fff;color:#0f172a;width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:16px 16px calc(env(safe-area-inset-bottom,0px) + 16px);font-size:14.5px;line-height:1.6">${html}<div class="smb" style="display:flex;flex-direction:column;gap:8px;margin-top:12px"></div></div>`;

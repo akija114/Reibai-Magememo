@@ -284,6 +284,7 @@ html.nodet #rows .row .gauge,html.nodet #rows .row .inf{display:none!important}h
 
 html[data-solo] .apps{display:none!important}
 /* 曲げアプリだけの入口では、ふだん使わない物をしまう：支持の表示（#supBtn・#supPill）・チームに送る・見た人を確認（team.js の .tmSend・.tmStat）・図面の配管の一覧（pipes.js の #mpBar）。2026-12-02 ユーザー */
+html[data-app="bend"] #chip,html[data-app="bend"] #supPill{display:none!important}
 html[data-solo] #supBtn,html[data-solo] #supPill,html[data-solo] .tmSend,html[data-solo] .tmStat,html[data-solo] #mpBar{display:none!important}
 .apps{flex:none;display:flex;gap:4px;margin:0 0 6px;background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:3px}
 .apps a{flex:1;text-align:center;padding:7px 0;border-radius:9px;font-size:13.5px;font-weight:800;color:var(--sub);text-decoration:none;white-space:nowrap}
@@ -730,14 +731,14 @@ html[data-app="bend"].norows .stage{flex:none}
 <script>const APP="bend";</script>
 <script src="models.js?v=322"></script>
 <script>/* 詳細の切り替え（2026-11-28 ユーザー）：押すたびに 出す（1）→ 下の部分をしまう（0）→ 数字の欄ごとしまう（2）→ 出す…・pbm_det に覚える・初めは 2（2026-11-28 ユーザー：標準は ▼▼・前に覚えた物も1回だけ 2 に＝pbm_det2） */(function(){const b=document.getElementById("detBtn"),H=document.documentElement;if(!b)return;const set=m=>{H.classList.toggle("nodet",m!=="1");H.classList.toggle("norows",m==="2");b.querySelector(".dti").textContent=m==="1"?"▲":m==="0"?"▼":"▼▼";b.setAttribute("aria-pressed",m==="1"?"false":"true");try{localStorage.setItem("pbm_det",m)}catch(e){}window.dispatchEvent(new Event("resize"))};let m="2";try{m=localStorage.getItem("pbm_det2")?localStorage.getItem("pbm_det")||"2":"2";localStorage.setItem("pbm_det2","1")}catch(e){}if(!/^[012]$/.test(m))m="1";set(m);b.onclick=()=>{m=m==="1"?"0":m==="0"?"2":"1";set(m)}})()</script>
-<script src="core.js?v=395"></script>
+<script src="core.js?v=396"></script>
 <script src="drain.js?v=272"></script>
 <script src="egaku.js?v=25"></script>
 <script src="tanka.js?v=228"></script>
 <script src="mitsumori.js?v=294"></script>
 <script src="team.js?v=258"></script>
 <script src="pipes.js?v=7"></script>
-<script src="kiru.js?v=8"></script>
+<script src="kiru.js?v=9"></script>
 <script>/* 曲げアプリだけの入口：支持のボタンをしまうので、はじめの1回だけ支持の表示を消しておく（pbm_solo_sup） */try{if(document.documentElement.dataset.solo&&!localStorage.getItem("pbm_solo_sup")){localStorage.setItem("pbm_solo_sup","1");if(st.sup&&st.sup.on){st.sup.on=false;save();upd()}}}catch(e){}</script>
 <script>/* 📱 縦・横を変えた時に画面が上へずれたままにならないように、いちばん上へもどす（2026-12-01 ユーザー：縦に戻すと上にスクロールして見にくい） */(function(){var t=function(){[60,300,700].forEach(function(d){setTimeout(function(){try{window.scrollTo(0,0);document.documentElement.scrollTop=0;document.body.scrollTop=0}catch(e){}},d)})};window.addEventListener("orientationchange",t);try{screen.orientation&&screen.orientation.addEventListener("change",t)}catch(e){}var w=innerWidth>innerHeight;addEventListener("resize",function(){var n=innerWidth>innerHeight;if(n!==w){w=n;t()}})})()</script>
 <script>/* 描いて曲げ・曲げ手順を下の段（曲げを追加｜描いて曲げ｜曲げ手順）、📤 送るは上の段へ（くわしい表示だけ・2026-12-03 ユーザー：全部下の欄に・送るは上）。描いて曲げの絵は img で（iPhone でボタンの背景の絵が出なかった） */(function(){var eg=document.getElementById("egOpen"),o3=document.getElementById("open3"),lf=document.getElementById("lfBar"),dk=document.querySelector(".dock"),qs=document.getElementById("quickShare"),lo=document.getElementById("lfOpen");if(!eg||!o3||!lf||!dk||!qs||!lo)return;

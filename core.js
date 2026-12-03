@@ -2746,6 +2746,8 @@ function renderSupSheet(){
  supCnt();showSupTab();
 }
 $("#supBtn").onclick=()=>{st.sup.on=!st.sup.on;save();upd();toast(st.sup.on?"🔩 支持を表示":"🔩 支持を隠す")};
+/* 曲げ共有：右の吊りバンドのボタンは、押す＝支持の設定・長押し＝表示／非表示（左上の支持の札はしまった・2026-12-03 ユーザー） */
+if(APP==="bend"){const b=$("#supBtn");let tm=0,lp=0;b.addEventListener("pointerdown",()=>{lp=0;clearTimeout(tm);tm=setTimeout(()=>{lp=1;st.sup.on=!st.sup.on;save();upd();toast(st.sup.on?"🔩 支持を表示（長押しで消す）":"🔩 支持を隠す（長押しで出す）");try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}},500)});["pointerup","pointercancel","pointerleave"].forEach(v=>b.addEventListener(v,()=>clearTimeout(tm)));b.addEventListener("contextmenu",e=>e.preventDefault());b.setAttribute("aria-label","支持の設定（長押しで表示／非表示）");b.onclick=e=>{if(lp){lp=0;return}if(document.body.classList.contains("drmode")&&typeof drSpOpen==="function"){drSpOpen();return}renderSupSheet();$("#supOv").classList.add("on")}}
 $("#supPill").onclick=()=>{if(document.body.classList.contains("drmode")&&typeof drSpOpen==="function"){drSpOpen();return}renderSupSheet();$("#supOv").classList.add("on")};
 $("#closeSup").onclick=()=>$("#supOv").classList.remove("on");
 $("#supOv").addEventListener("click",e=>{if(e.target.id==="supOv")$("#supOv").classList.remove("on")});

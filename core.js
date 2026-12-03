@@ -2198,7 +2198,9 @@ $("#tutSkip").onclick=()=>closeTut(EZ);
 if($("#tutNever"))$("#tutNever").onclick=()=>{closeTut();toast("次からは出しません。上の ❓ でいつでも見られます")};
 $("#helpBtn").onclick=openTut;
 /* 曲げ共有は上の段の寸法計算・かんたんを ❓ の中へ（2026-11-12 ユーザー：描いて曲げが楽なので要らないかも・ボタンが多い） */
-if(APP==="bend")$("#helpBtn").onclick=()=>{if(EZ){openTut();return}sheetMsg('<b style="font-size:17px">❓ 使い方・そのほか</b>',[["❓ 使い方を見る",openTut,"#2563eb","#fff"],["🧮 寸法計算（45°・30°など）",()=>$("#calcBtn").click()],["🔰 かんたん表示にする",()=>$("#modeBtn").click()],["✕ 閉じる",null]])};
+/* ❓ は使い方の動画だけ（2026-12-03 ユーザー：中身を全部消して動画・番号を振って題名と動画）。動画を足す時は HV に1行足す */
+const HV=[["描いて曲げ〜曲げ手順","video/tsukaikata1.mp4","37秒"],["作った曲げをLINEで送る","video/tsukaikata2.mp4","13秒"]];
+if(APP==="bend")$("#helpBtn").onclick=()=>{if(EZ){openTut();return}const ov=sheetMsg('<b style="font-size:17px">❓ 使い方の動画</b>'+HV.map((v,i)=>`<div style="margin-top:12px"><div style="font-size:16px;font-weight:900;margin-bottom:6px"><span style="display:inline-block;min-width:26px;height:26px;line-height:26px;border-radius:13px;background:#2563eb;color:#fff;text-align:center;margin-right:6px">${i+1}</span>${v[0]}<small style="color:#64748b;font-weight:700;margin-left:6px">${v[2]}</small></div><video src="${v[1]}#t=0.1" controls playsinline preload="metadata" style="display:block;margin:0 auto;max-width:100%;max-height:56vh;border-radius:12px;background:#0f172a"></video></div>`).join(""),[["✕ 閉じる",null]]);const sh=ov.firstElementChild;sh.style.maxHeight="88vh";sh.style.overflowY="auto"};
 (function(){let sx=null,sy=0;const el=$("#tutCard");
  el.addEventListener("touchstart",e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
  el.addEventListener("touchend",e=>{if(sx===null)return;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;sx=null;

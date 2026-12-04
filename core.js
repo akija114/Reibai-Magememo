@@ -1416,7 +1416,7 @@ LG.filter(L=>!GM&&hasKid(L)&&!HIDX.has(L.id)).forEach(P0=>{
     const a1=Pw.clone().add(upv),b1=Cw.clone().add(upv),dm=new THREE.MeshBasicMaterial({color:0x0c4a6e});
     const ln=new THREE.Mesh(new THREE.CylinderGeometry(Dl*0.12,Dl*0.12,a1.distanceTo(b1),6),dm);ln.position.copy(a1).add(b1).multiplyScalar(.5);ln.quaternion.setFromUnitVectors(Y,b1.clone().sub(a1).normalize());T.bgrp.add(ln);
     [[Pw,a1],[Cw,b1]].forEach(([p,q])=>{const tk=new THREE.Mesh(new THREE.CylinderGeometry(Dl*0.1,Dl*0.1,p.distanceTo(q),6),dm);tk.position.copy(p).add(q).multiplyScalar(.5);tk.quaternion.setFromUnitVectors(Y,q.clone().sub(p).normalize());T.bgrp.add(tk)});
-    const bk=R*row.a/90,s1=LEV3?label("曲げ寸法 "+fmt(row.l)+"mm",R*0.6,"#ffffffee","#0c4a6e"):label2([["曲げ寸法 "+fmt(row.l)+"mm","#0c4a6e"],[rev?"前に出した寸法 "+fmt(row.l+bk/2)+"mm":"バックした寸法 "+fmt(row.l-bk)+"mm",rev?"#c2410c":"#b91c1c"]],R*1.15,"#ffffffee");s1.position.copy(a1).add(b1).multiplyScalar(.5);pxl(s1,LEV3?24:44,{t:"perp",a:a1,b:b1},Dl*0.2);T.bgrp.add(s1);   // 曲げ寸法の下にバックした寸法（曲げ寸法−バック）
+    const bk=R*row.a/90,s1=LEV3?label("曲げ寸法 "+fmt(row.l)+"mm",R*0.6,"#ffffffee","#0c4a6e"):label2([["曲げ寸法 "+fmt(row.l)+"mm","#0c4a6e"],[rev?"前に出した寸法 "+fmt(row.l+bk/2)+"mm":"バックした寸法 "+fmt(row.l-bk)+"mm",rev?"#c2410c":"#b91c1c"]],R*1.15,"#ffffffee");s1.position.copy(b1).addScaledVector(a1.clone().sub(b1).normalize(),Math.min(a1.distanceTo(b1)/2,R*3));pxl(s1,LEV3?24:44,{t:"perp",a:a1,b:b1},Dl*0.2);T.bgrp.add(s1);   // 曲げ寸法の下にバックした寸法（曲げ寸法−バック）
     const s2=LEV3?label("印（赤い輪）を "+(MK3.c&&row.a===45?MK3.c:rev?MK3.b:MK3.f)+" に合わせる",R*0.6,rev?"#ea580cf2":"#dc2626f2","#ffffff"):label(rev?"赤いラインから 前に出す "+fmt(bk/2)+"mm":"赤いラインから バック "+fmt(bk)+"mm",R*0.6,rev?"#ea580cf2":"#dc2626f2","#ffffff");
     s2.position.set(-Tn,0,0);pxl(s2,24,{t:"up",dn:true},R*0.5);T.bgrp.add(s2);
    }catch(e){(T.bgrp||T.grp).add(bg)}
@@ -2217,7 +2217,7 @@ const TUT_EZ=[
 <div class="tbox" style="text-align:left">1. まっすぐの長さ（mm）<br>2. 曲げる角度（よく使うのは 90°）<br>3. 曲げる向き（矢印をタップ）<br>4. 確認して「これで作る」</div>`},
 {i:"view",t:"③ 3Dで確認する",h:`<ul><li>☝️ <b>1本指</b>で回転、🤏 <b>2本指</b>で拡大</li>
 <li>作った後は「<b>＋ 次の曲げを追加</b>」「✏️ 修正」「💾 保存する」</li>
-<li>支持・地面と天井・ルートおまかせなどは、上の「<b>くわしく</b>」から</li></ul>
+<li>45°の計算・配管を切って分ける などは、上の「<b>くわしく</b>」から</li></ul>
 <div class="tbox" style="text-align:left">⚠️ 計算と3Dは<b>目安</b>です。曲げる前に<b>必ず寸法を確かめて</b>ください。</div>
 <p class="tsub">この説明は、上の ❓ でいつでも見られます。</p>`}];
 /* upd() から最初の画面を出す時にも呼ばれるので、ここは function で書く（const だと定義前に呼べない） */
@@ -2353,7 +2353,7 @@ function ofsInf(i){const R=LR(),p=R[i-1],r=R[i];if(!p||!(p.a>0&&p.a<90)||(r.o&&r
 function ezUpd(){
  if(APP!=="bend")return;
  const rows=LR(),nb=rows.filter(r=>r.a).length,si=legSize(leg);
- $("#ezSzT").textContent=ezSzName(si);
+ $("#ezSzT").innerHTML=szShort(si)+"<small style=\"font-size:12px;font-weight:700;color:var(--sub)\">（"+SIZES[si][1]+"mm）</small>";
  $("#modeBtn").textContent=EZ?"⚙️ くわしく":"🔰 かんたん";
  const ab=$("#add");if(!ab.dataset.t0)ab.dataset.t0=ab.textContent;   // くわしい表示の元の文字
  ab.textContent=EZ?(nb?"＋ 次の曲げを追加":"＋ 曲げを作る"):ab.dataset.t0;
@@ -2369,7 +2369,7 @@ function ezUpd(){
 }
 function ezTop(){
  const n=DV.ez||1;
- return n===1?`${nm(DV.i)} の曲げ　<span style="color:#fde047">黄色</span>＝入力中の長さ`:n===2?`${nm(DV.i)} の曲げ　<span style="color:#fca5a5">赤</span>＝曲げた後（仮）`:n===3?`${nm(DV.i)} の曲げ　下は進む方向を向いて見た図`:`完成形　☝️回転　🤏拡大`;
+ return n===1?`${nm(DV.i)} の曲げ　<span style="color:#fde047">黄色</span>＝入力中の長さ`:n===2?`${nm(DV.i)} の曲げ　<span style="color:#fca5a5">赤</span>＝曲げた後（仮）`:n===3?(document.documentElement.dataset.solo?`${nm(DV.i)} の曲げ　どっちへ曲げる？`:`${nm(DV.i)} の曲げ　下は進む方向を向いて見た図`):`完成形　☝️回転　🤏拡大`;
 }
 /* ===== STEP 3 の全体図（全体＋拡大）。くわしい表示の向きを決める画面でも同じ物を出す =====
    新しい3D画面は作らない。同じ renderer・同じ3D（T.grp）を、全体図用のカメラで画面上側の枠にもう1回描くだけ。
@@ -2522,7 +2522,7 @@ function ezStep(n){
  if(n!==3)ezOvOff();
  build3D();   // 段ごとの色（STEP 2 の仮配管）とラベルの出し分け
  const rows=LR(),i=DV.i,r=rows[i],nx=rows[i+1],U=ezU();
- const Q=[null,["長さを入れる","曲げる前と後の長さを入力してください"],["曲げる角度を選ぶ","赤＝曲げた後の配管（向きは次のSTEPで決めます。今は仮に「"+dirName(DV.t)+"」）"],["曲げる向きを選ぶ","矢印をタップ。ななめは画面の赤い丸を指で回す"],["確認する","上の3Dは指で回して見られます"]][n];
+ const Q=[null,["長さを入れる","曲げる前と後の長さを入力してください"],["曲げる角度を選ぶ","赤＝曲げた後の配管（向きは次のSTEPで決めます。今は仮に「"+dirName(DV.t)+"」）"],["曲げる向きを選ぶ",document.documentElement.dataset.solo?"下の矢印をタップ。上の小さい図で形を確かめる":"矢印をタップ。ななめは画面の赤い丸を指で回す"],["確認する","上の3Dは指で回して見られます"]][n];
  $("#ezQ").innerHTML=`<small>STEP ${n} / 4</small><b>${Q[0]}</b><span>${Q[1]}</span>`;
  $("#ezBack").textContent=n===1?"✕ やめる":"◀ 戻る";
  $("#ezNext").textContent=n<4?"次へ ▶":(DV.add?"✅ これで作る":"✅ これで決定");

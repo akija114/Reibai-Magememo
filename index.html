@@ -731,7 +731,7 @@ html[data-app="bend"].norows .stage{flex:none}
 <script>const APP="bend";</script>
 <script src="models.js?v=322"></script>
 <script>/* 詳細の切り替え（2026-11-28 ユーザー）：押すたびに 出す（1）→ 下の部分をしまう（0）→ 数字の欄ごとしまう（2）→ 出す…・pbm_det に覚える・初めは 2（2026-11-28 ユーザー：標準は ▼▼・前に覚えた物も1回だけ 2 に＝pbm_det2） */(function(){const b=document.getElementById("detBtn"),H=document.documentElement;if(!b)return;const set=m=>{H.classList.toggle("nodet",m!=="1");H.classList.toggle("norows",m==="2");b.querySelector(".dti").textContent=m==="1"?"▲":m==="0"?"▼":"▼▼";b.setAttribute("aria-pressed",m==="1"?"false":"true");try{localStorage.setItem("pbm_det",m)}catch(e){}window.dispatchEvent(new Event("resize"))};let m="2";try{m=localStorage.getItem("pbm_det2")?localStorage.getItem("pbm_det")||"2":"2";localStorage.setItem("pbm_det2","1")}catch(e){}if(!/^[012]$/.test(m))m="1";set(m);b.onclick=()=>{m=m==="1"?"0":m==="0"?"2":"1";set(m)}})()</script>
-<script src="core.js?v=403"></script>
+<script src="core.js?v=404"></script>
 <script src="drain.js?v=272"></script>
 <script src="egaku.js?v=26"></script>
 <script src="tanka.js?v=228"></script>

@@ -290,7 +290,7 @@ html[data-solo] #egOpen .rec,html[data-solo] #ezView,html[data-solo] .ezovroom,h
 html[data-solo] #lfBar #egOpen{background:var(--card);color:var(--acc);border:1.5px solid var(--line);box-shadow:none;font-size:15px}
 #ezStart{display:none}html[data-solo][data-mode="easy"] #ezStart.on{display:block;position:absolute;left:50%;top:21%;transform:translateX(-50%);z-index:2;background:#ffffffee;border:2px solid var(--acc);border-radius:14px;padding:7px 12px;font-size:14px;font-weight:800;color:#0c4a6e;text-align:center;line-height:1.5;pointer-events:none;box-shadow:0 2px 10px #0c4a6e33;width:max-content;max-width:80%}
 html[data-app="bend"] #chip,html[data-app="bend"] #supPill,html[data-app="bend"] #infoBtn{display:none!important}
-html[data-solo] #supBtn,html[data-solo] #supPill,html[data-solo] .tmSend,html[data-solo] .tmStat,html[data-solo] #mpBar{display:none!important}
+html[data-solo] #lfBar #egOpen,html[data-solo] #supBtn,html[data-solo] #supPill,html[data-solo] .tmSend,html[data-solo] .tmStat,html[data-solo] #mpBar{display:none!important}
 .apps{flex:none;display:flex;gap:4px;margin:0 0 6px;background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:3px}
 .apps a{flex:1;text-align:center;padding:7px 0;border-radius:9px;font-size:13.5px;font-weight:800;color:var(--sub);text-decoration:none;white-space:nowrap}
 .apps a.on{background:var(--acc);color:#fff}
@@ -737,7 +737,7 @@ html[data-app="bend"].norows .stage{flex:none}
 <script>const APP="bend";</script>
 <script src="models.js?v=322"></script>
 <script>/* 詳細の切り替え（2026-11-28 ユーザー）：押すたびに 出す（1）→ 下の部分をしまう（0）→ 数字の欄ごとしまう（2）→ 出す…・pbm_det に覚える・初めは 2（2026-11-28 ユーザー：標準は ▼▼・前に覚えた物も1回だけ 2 に＝pbm_det2） */(function(){const b=document.getElementById("detBtn"),H=document.documentElement;if(!b)return;const set=m=>{H.classList.toggle("nodet",m!=="1");H.classList.toggle("norows",m==="2");b.querySelector(".dti").textContent=m==="1"?"▲":m==="0"?"▼":"▼▼";b.setAttribute("aria-pressed",m==="1"?"false":"true");try{localStorage.setItem("pbm_det",m)}catch(e){}window.dispatchEvent(new Event("resize"))};let m="2";try{m=localStorage.getItem("pbm_det2")?localStorage.getItem("pbm_det")||"2":"2";localStorage.setItem("pbm_det2","1")}catch(e){}if(!/^[012]$/.test(m))m="1";set(m);b.onclick=()=>{m=m==="1"?"0":m==="0"?"2":"1";set(m)}})()</script>
-<script src="core.js?v=405"></script>
+<script src="core.js?v=406"></script>
 <script src="drain.js?v=272"></script>
 <script src="egaku.js?v=26"></script>
 <script src="tanka.js?v=228"></script>

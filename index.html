@@ -25,7 +25,7 @@ body{margin:0;height:100%;display:flex;flex-direction:column;overflow:hidden;pad
 button,input,select{font:inherit;color:inherit}
 button{border:0;background:none;cursor:pointer;touch-action:manipulation}
 .top{flex:none;display:flex;gap:6px;align-items:center;margin-bottom:6px}
-#psz[hidden]{display:none}html[data-app="bend"] .top #psz{flex:0 0 74px;padding:0 4px;font-size:14px;color:#b91c1c}html[data-app="bend"] .top #sz{padding:0 4px}
+#psz[hidden]{display:none}html[data-app="bend"] .top #psz{flex:0 0 74px;padding:0 4px;font-size:14px;color:#b91c1c}html[data-app="bend"] .top #sz{padding:0 4px;font-size:14px}
 .top select{flex:1;min-width:0;height:40px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);padding:0 8px;font-size:15px;font-weight:600}
 .iconbtn{flex:none;width:40px;height:40px;border-radius:12px;background:var(--card);border:1.5px solid var(--line);font-size:19px}
 .tot{flex:none;font-size:12.5px;color:var(--sub);text-align:right;line-height:1.2;white-space:nowrap}
@@ -739,7 +739,7 @@ html[data-app="bend"].norows .stage{flex:none}
 <script>const APP="bend";</script>
 <script src="models.js?v=322"></script>
 <script>/* 詳細の切り替え（2026-11-28 ユーザー）：押すたびに 出す（1）→ 下の部分をしまう（0）→ 数字の欄ごとしまう（2）→ 出す…・pbm_det に覚える・初めは 2（2026-11-28 ユーザー：標準は ▼▼・前に覚えた物も1回だけ 2 に＝pbm_det2） */(function(){const b=document.getElementById("detBtn"),H=document.documentElement;if(!b)return;const set=m=>{H.classList.toggle("nodet",m!=="1");H.classList.toggle("norows",m==="2");b.querySelector(".dti").textContent=m==="1"?"▲":m==="0"?"▼":"▼▼";b.setAttribute("aria-pressed",m==="1"?"false":"true");try{localStorage.setItem("pbm_det",m)}catch(e){}window.dispatchEvent(new Event("resize"))};let m="2";try{m=localStorage.getItem("pbm_det2")?localStorage.getItem("pbm_det")||"2":"2";localStorage.setItem("pbm_det2","1")}catch(e){}if(!/^[012]$/.test(m))m="1";set(m);b.onclick=()=>{m=m==="1"?"0":m==="0"?"2":"1";set(m)}})()</script>
-<script src="core.js?v=408"></script>
+<script src="core.js?v=409"></script>
 <script src="drain.js?v=272"></script>
 <script src="egaku.js?v=26"></script>
 <script src="tanka.js?v=228"></script>

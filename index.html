@@ -738,7 +738,7 @@ html[data-app="bend"].norows .stage{flex:none}
 <script src="mitsumori.js?v=294"></script>
 <script src="team.js?v=258"></script>
 <script src="pipes.js?v=7"></script>
-<script src="kiru.js?v=9"></script>
+<script src="kiru.js?v=10"></script>
 <script>/* 曲げアプリだけの入口：支持のボタンをしまうので、はじめの1回だけ支持の表示を消しておく（pbm_solo_sup） */try{if(document.documentElement.dataset.solo&&!localStorage.getItem("pbm_solo_sup")){localStorage.setItem("pbm_solo_sup","1");if(st.sup&&st.sup.on){st.sup.on=false;save();upd()}}}catch(e){}</script>
 <script>/* 📱 縦・横を変えた時に画面が上へずれたままにならないように、いちばん上へもどす（2026-12-01 ユーザー：縦に戻すと上にスクロールして見にくい） */(function(){var t=function(){[60,300,700].forEach(function(d){setTimeout(function(){try{window.scrollTo(0,0);document.documentElement.scrollTop=0;document.body.scrollTop=0}catch(e){}},d)})};window.addEventListener("orientationchange",t);try{screen.orientation&&screen.orientation.addEventListener("change",t)}catch(e){}var w=innerWidth>innerHeight;addEventListener("resize",function(){var n=innerWidth>innerHeight;if(n!==w){w=n;t()}})})()</script>
 <script>/* 描いて曲げ・曲げ手順を下の段（曲げを追加｜描いて曲げ｜曲げ手順）、📤 送るは上の段へ（くわしい表示だけ・2026-12-03 ユーザー：全部下の欄に・送るは上）。描いて曲げの絵は img で（iPhone でボタンの背景の絵が出なかった） */(function(){var eg=document.getElementById("egOpen"),o3=document.getElementById("open3"),lf=document.getElementById("lfBar"),dk=document.querySelector(".dock"),qs=document.getElementById("quickShare"),lo=document.getElementById("lfOpen");if(!eg||!o3||!lf||!dk||!qs||!lo)return;

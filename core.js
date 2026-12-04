@@ -76,7 +76,7 @@ st.info=normInfo(st.info);
 st.ps=SIZES[st.ps]?st.ps:null;
 /* 表示モード（曲げ共有だけ）：easy＝かんたん表示（初心者）／pro＝くわしい表示（今までの画面）。曲げのデータは同じ st を使う */
 let EZ=false;
-try{if(APP==="bend"){let m=localStorage.getItem("pbm_mode");if(m!=="easy"&&m!=="pro"){m=(localStorage.getItem("pbm1")||localStorage.getItem("pbm_tut"))?"pro":"easy";localStorage.setItem("pbm_mode",m)}EZ=m==="easy"}}catch(e){}
+try{if(APP==="bend"){let m=localStorage.getItem("pbm_mode");if(m!=="easy"&&m!=="pro"){m=(localStorage.getItem("pbm1")||localStorage.getItem("pbm_tut"))?"pro":"easy";localStorage.setItem("pbm_mode",m)}EZ=false;localStorage.setItem("pbm_mode","pro")}}catch(e){}   /* かんたん表示はやめた（2026-12-04 ユーザー：かんたんの表示を無くして） */
 if(APP==="bend")document.documentElement.dataset.mode=EZ?"easy":"pro";
 const normGoal=g=>Math.max(0,Math.round(+g||0));
 st.goal=normGoal(st.goal);
@@ -461,7 +461,7 @@ function addBend(){
 }
 /* 曲げ共有（くわしい表示）：「曲げを追加」で「曲げを1つ足す／長さだけ先にメモ」を選ぶ（2026-11-16 ユーザー：長さだけ先にメモのボタンはいらない・曲げ追加で選べるように） */
 $("#add").onclick=()=>{if(APP==="bend"&&!EZ&&$("#lfOpen")){const n=T?LR().slice(0,-1).filter(r=>!r.a).length:0;   /* まっすぐの所の角度を決める（前の「角度」のボタン）もここで選ぶ（2026-11-17 ユーザー：角度と曲げの追加は一緒の機能） */
- sheetMsg('<b style="font-size:16px">曲げを追加</b>',[["曲げを1つ足す（向きを決める）",addBend,"#0b67c2","#fff"],...(n?[["角度を決める（まっすぐの所 "+n+"か所）",()=>$("#lfAng").click(),"#0b67c2","#fff"]]:[]),["長さだけ先にメモ（角度はあとで決める）",()=>$("#lfOpen").click()],...(window.egOpen?[["✏️ 描いて曲げ（指でなぞって形を作る）",()=>egOpen()]]:[]),["やめる"]])}
+ sheetMsg('<b style="font-size:16px">曲げを追加</b>',[["曲げを1つ足す（向きを決める）",addBend,"#0b67c2","#fff"],...(window.egOpen?[["✏️ 描いて曲げ（指でなぞって形を作る）",()=>egOpen(),"#0b67c2","#fff"]]:[]),...(n?[["角度を決める（まっすぐの所 "+n+"か所）",()=>$("#lfAng").click(),"#0b67c2","#fff"]]:[]),["長さだけ先にメモ（角度はあとで決める）",()=>$("#lfOpen").click()],["やめる"]])}
  else if(APP==="bend"&&EZ&&document.documentElement.dataset.solo&&window.egOpen)sheetMsg('<b style="font-size:16px">どうやって曲げを作る？</b>',[["🔢 数字で入れる（1つずつ）",addBend,"#0b67c2","#fff"],["✏️ 絵を描いて入れる（指でなぞる）",()=>egOpen()],["やめる"]]);   /* 曲げアプリの入口：描いて曲げは「＋ 曲げを作る」の中（2026-12-04 ユーザー：曲げ追加の中に描いて曲げを入れた方がシンプル） */
  else addBend()};
 
@@ -2592,7 +2592,7 @@ function kindSeg(box,after){
 }
 function renderTable(){
  const box=$("#tblBody");box.innerHTML="";try{if(typeof mtBtn==="function")mtBtn()}catch(e){}
- kindSeg(box,renderTable);
+ if(APP!=="bend")kindSeg(box,renderTable);   // 曲げ共有は「曲げているのは液管／ガス管」を出さない（2026-12-04 ユーザー：曲げるのはほぼガス管）
  const t=document.createElement("table");t.className="tbl";
  t.innerHTML="<tr><th>配管</th><th style='text-align:right'>長さ</th><th>💧 液管</th><th>💨 ガス管</th></tr>";
  let tot=0;const byL={},byG={};
@@ -3447,10 +3447,13 @@ else{$("#stage").style.display="none";$("#open3").style.display="none";render()}
 /* ---------- クラウド保存・共有 ---------- */
 let DB=null,plans=[];
 function sizeLabel(i){return SIZES[i]?SIZES[i][0]:"?"}
+/* ガス管・液管のサイズ（s＝曲げている管・ps＝もう片方・k＝曲げている管の種類。ps が無い時は defPartner と同じ2つちがい） */
+function glTxt(s,ps,k){if(!SIZES[s])return "";const L=k==="液",q=SIZES[ps]?ps:(L?Math.min(SIZES.length-1,s+2):Math.max(0,s-2));return "ガス管 "+szShort(L?q:s)+"・液管 "+szShort(L?s:q)}
 function planMeta(p){
  const total=(p.rows||[]).reduce((s,r)=>s+(r.l||0),0);
  const d=p.savedAt?new Date(p.savedAt):null,dl=d?(d.getMonth()+1)+"/"+d.getDate()+"（"+"日月火水木金土"[d.getDay()]+"）"+d.getHours()+":"+String(d.getMinutes()).padStart(2,"0"):(p.dateLabel||"");   // 保存した日付と時間（2026-11-12 ユーザー）
- return `${dl}　${sizeLabel(p.s)}　全長${fmt(total)}mm${p.gps?"　📍":""}`;
+ let gl="";if(APP==="bend")try{const d=p.data?JSON.parse(p.data):p;gl=glTxt(p.s,d.ps,(d.info||{}).kind)}catch(e){}
+ return `${dl}　${gl||sizeLabel(p.s)}　全長${fmt(total)}mm${p.gps?"　📍":""}`;
 }
 /* 保存の一覧に形の小さな絵・同じ形の保存は違う長さを強調（2026-11-12 ユーザー：何が保存されているか分からない） */
 function planSig(R){return(R||[]).map((r,i)=>i<R.length-1?Math.round(r.a||0)+"/"+Math.round(effT(i,R)||0):"e").join(",")}
@@ -3820,11 +3823,11 @@ const shareData=()=>{const d={s:st.s,ps:st.ps,rows:st.rows,bl:st.bl,gnd:st.gnd,s
 async function shareLinkZ(){return APP_URL+"#z="+await encZ(shareData())}
 function shareSummary(){
  const i=st.info,kind=i.kind==="液"?"液管":i.kind==="ガス"?"ガス管":"";
- const head=[i.site,i.line,kind,brOn()?"分岐あり":SIZES[st.s][0]].filter(Boolean).join(" / ");
+ const head=(APP==="bend"?[i.site,i.line,brOn()?"分岐あり":glTxt(st.s,st.ps,i.kind)]:[i.site,i.line,kind,brOn()?"分岐あり":SIZES[st.s][0]]).filter(Boolean).join(" / ");   // 曲げ共有はガス管・液管のサイズ（2026-12-04 ユーザー：保存・送る時は液管とガス管のサイズを知りたい）
  const ar={0:"⬆️",90:"➡️",180:"⬇️",270:"⬅️"};let n=0;const MAX=30;
  const legText=g=>{const c=calc(g),rows=legRows(g);
   const ls=rows.map((r,k)=>`${nm(k)} ${fmt(r.l)}mm ${r.a?r.a+"°"+(ar[effT(k,rows)]||dirShort(effT(k,rows))):"直管"} シュー${fmt(c.out[k].shoe)}`).filter(()=>++n<=MAX);
-  return (brOn()?`■${legName(g)} ${SIZES[legSize(g)][0]}\n`:"")+ls.join("\n")};
+  return (brOn()?`■${legName(g)} ${APP==="bend"?glTxt(legSize(g),g==="m"?st.ps:(legObj(g)||{}).ps,i.kind):SIZES[legSize(g)][0]}\n`:"")+ls.join("\n")};
  const tot=legIds().reduce((a,g)=>a+legRows(g).length,0);
  return `📐曲げ共有 ${head}\n${legIds().map(legText).filter(Boolean).join("\n")}${tot>MAX?"\n…ほか"+(tot-MAX)+"本":""}${bldSummary()}`}
 function bldSummary(){const B=st.bld||[];if(!B.length)return "";
@@ -3840,12 +3843,12 @@ async function exportTextZ(){return "🕒 "+nowStr()+" にコピー\n"+shareSumm
 function exportText(){
  const i=st.info;
  const kind=i.kind==="液"?"液管":i.kind==="ガス"?"ガス管":"";
- const head=[i.site,i.line,kind,brOn()?"分岐あり":SIZES[st.s][0]].filter(Boolean).join(" / ");
+ const head=(APP==="bend"?[i.site,i.line,brOn()?"分岐あり":glTxt(st.s,st.ps,i.kind)]:[i.site,i.line,kind,brOn()?"分岐あり":SIZES[st.s][0]]).filter(Boolean).join(" / ");   // 曲げ共有はガス管・液管のサイズ（2026-12-04 ユーザー：保存・送る時は液管とガス管のサイズを知りたい）
  const ar={0:"⬆️",90:"➡️",180:"⬇️",270:"⬅️"};
  const legText=g=>{
   const c=calc(g),rows=legRows(g);
   const ls=rows.map((r,k)=>`${nm(k)} ${fmt(r.l)}mm ${r.a?r.a+"°"+(ar[effT(k,rows)]||dirShort(effT(k,rows))):"直管"} シュー${fmt(c.out[k].shoe)} 累計${fmt(c.out[k].cum)}`);
-  return (brOn()?`■${legName(g)} ${SIZES[legSize(g)][0]}\n`:"")+ls.join("\n");
+  return (brOn()?`■${legName(g)} ${APP==="bend"?glTxt(legSize(g),g==="m"?st.ps:(legObj(g)||{}).ps,i.kind):SIZES[legSize(g)][0]}\n`:"")+ls.join("\n");
  };
  const body=legIds().map(legText).join("\n");
  const supLine=st.sup.on?"🔩支持 "+supSummary()+"\n":"";

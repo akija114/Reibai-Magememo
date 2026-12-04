@@ -183,13 +183,13 @@ function motSet(){const cur=motSen(),dg=motDg(),go=(k,v)=>()=>{try{localStorage.
   MSEN.map(([n],i)=>[(i===cur?"✓ ":"")+n,go("pbm_motsen",i),i===cur?"#2563eb":"",i===cur?"#fff":""]).concat([[dg?"↗ 斜め45°を入れない":"↗ 斜め45°を入れる",go("pbm_motdg",dg?0:1)],["とじる",null]]))}
 /* 斜め：大きい2つの向きが近い（小さい方が大きい方の0.6倍以上＝約31〜59°）時、前の線がそのどちらかなら、もう片方へ45°（s.k）。ほかはいちばん大きい向き */
 function motPick(v){const ax=i=>i===0?(v[0]>0?5:4):i===1?(v[1]>0?2:3):(v[2]<0?1:0),a=v.map(Math.abs),o=[0,1,2].sort((x,y)=>a[y]-a[x]),d1=ax(o[0]),d2=ax(o[1]),L=EG.segs[EG.segs.length-1];
- if(motDg()&&L&&!L.k&&a[o[1]]>=a[o[0]]*0.6){if(L.d===d1)return{d:d2,k:45};if(L.d===d2)return{d:d1,k:45}}return{d:d1}}
+ if(motDg()&&L&&!L.k&&a[o[1]]>=a[o[0]]*0.6){if(L.d===d1)return{d:d2,k:45,w:d1};if(L.d===d2)return{d:d1,k:45,w:d2}}return{d:d1}}
 function motAxis(v){const a=v.map(Math.abs),i=a.indexOf(Math.max(...a));return i===0?(v[0]>0?5:4):i===1?(v[1]>0?2:3):(v[2]<0?1:0)}
 async function motOpen(){
  try{if(typeof DeviceMotionEvent!=="undefined"&&typeof DeviceMotionEvent.requestPermission==="function"){const p=await DeviceMotionEvent.requestPermission();if(p!=="granted"){toast("動きのセンサーが許可されませんでした");return}}}catch(e){toast("動きのセンサーが使えませんでした");return}
  if(MO.on){motClose();return}
  if(EG.segs.length){if(!confirm("今の絵を消して、スマホを動かして描き直しますか？"))return;EG.undo.push(JSON.stringify(EG.segs));EG.segs=[];EG.O=null;list();draw()}
- Object.assign(MO,{on:true,st:0,cool:0,last:0,g:null,pause:false,got:0});
+ Object.assign(MO,{on:true,st:0,cool:0,last:0,g:null,pause:false,got:0,rdy:0,tq:0});
  const el=document.createElement("div");el.id="egMo";el.style.cssText="position:absolute;left:8px;right:8px;top:8px;z-index:5;background:#0f172add;color:#fff;border-radius:14px;padding:10px;font-weight:800";
  el.innerHTML=`<div id="egMoT" style="font-size:13px;line-height:1.4"></div><div style="display:flex;align-items:center;gap:6px;margin:4px 0 6px"><div id="egMoD" style="flex:1;font-size:20px;text-align:center">-</div><button id="egMoR" style="flex:none;border:1px solid #94a3b8;border-radius:10px;background:transparent;color:#e2e8f0;font-size:12px;font-weight:800;padding:5px 8px;line-height:1.2">🔄 逆に<br>出る時</button><button id="egMoS" style="flex:none;border:1px solid #94a3b8;border-radius:10px;background:transparent;color:#e2e8f0;font-size:12px;font-weight:800;padding:5px 8px;line-height:1.2">🎚<br>感度</button></div>
   <div style="display:flex;gap:6px"><button id="egMoX" style="flex:1;min-height:44px;border:0;border-radius:12px;background:#16a34a;color:#fff;font-weight:800;font-size:15px">✅ おわり</button><button id="egMoU" style="flex:1;min-height:44px;border:0;border-radius:12px;background:#475569;color:#fff;font-weight:800;font-size:15px">↩ 1本戻す</button><button id="egMoP" style="flex:1;min-height:44px;border:0;border-radius:12px;background:#64748b;color:#fff;font-weight:800;font-size:15px">⏸ 止める</button></div>`;
@@ -201,24 +201,29 @@ async function motOpen(){
  el.querySelector("#egMoU").onclick=()=>{if(EG.segs.length){EG.undo.push(JSON.stringify(EG.segs));EG.segs.pop();EG.O=null;list();draw()}MO.cool=performance.now()+600;motUi("")};
  el.querySelector("#egMoP").onclick=()=>{MO.pause=!MO.pause;MO.st=0;el.querySelector("#egMoP").textContent=MO.pause?"▶ 続ける":"⏸ 止める";motUi("")};
  MO.h=motEv;addEventListener("devicemotion",MO.h);
- motUi("");toast("右・左・上・下・向こう（前へ押す）・手前。寸法はあとで下の欄に・45°は「90° ▸45°」");setTimeout(()=>{if(MO.on&&!MO.got)toast("動きのセンサーが動いていません（パソコンでは使えません）")},2500)}
+ motUi("⏳ センサーの準備中…");toast("右・左・上・下・向こう（前へ押す）・手前。寸法はあとで下の欄に・45°は「90° ▸45°」");setTimeout(()=>{if(MO.on&&!MO.got)toast("動きのセンサーが動いていません（パソコンでは使えません）")},2500)}
 function motUi(msg){if(!MO.el)return;const t=MO.el.querySelector("#egMoT"),d=MO.el.querySelector("#egMoD");
- t.innerHTML=MO.pause?"⏸ 止めています（動かしても入りません）":`📱 スマホを<b>自分に向けて</b>持ち、<b>配管の通りに動かす</b>（1本ごとに止める${motDg()?"・斜めに動かすと45°":""}）・線 ${EG.segs.length}本・感度 ${MSEN[motSen()][0]}`;
+ t.innerHTML=MO.pause?"⏸ 止めています（動かしても入りません）":`📱 スマホを<b>自分に向けて</b>持ち、<b>配管の通りに動かす</b>（1本ごとに止める${motDg()?"・前の線の向きと次の向きの間を斜めに動かすと45°":""}）・線 ${EG.segs.length}本・感度 ${MSEN[motSen()][0]}`;
  if(msg!=null)d.textContent=msg||"…"}
 function motEv(e){MO.got=1;if(MO.pause)return;const now=performance.now(),dt=MO.tq?Math.min(0.1,(now-MO.tq)/1000):0.016;MO.tq=now;
  let a=e.acceleration&&e.acceleration.x!=null?[e.acceleration.x,e.acceleration.y,e.acceleration.z]:null;
  if(!a){const g=e.accelerationIncludingGravity;if(!g||g.x==null)return;const G=[g.x,g.y,g.z];MO.g=MO.g?MO.g.map((z,j)=>z*0.9+G[j]*0.1):G;a=G.map((z,j)=>z-MO.g[j])}   // 重さを除いた加速が無い時は、ゆっくり変わる分を重さとして引く
  const m=Math.hypot(...a);
  const f=MSEN[motSen()][1];
+ if(!MO.rdy){MO.rdy=1;motUi("▶ 動かしてOK")}   // センサーが動き始めた（iPhone は開いてすぐは来ない）
+ if(MO.st===2){if(m<0.5)MO.still+=dt;else MO.still=0;if(MO.still>0.12||now-MO.t0>1200){MO.st=0;MO.cool=now+150}return}   // 入れた後：止まる時のゆれ・はね返りを読まない
  if(MO.st===0){if(now<MO.cool||m<1.2*f)return;MO.st=1;MO.v=[0,0,0];MO.pk=[0,0,0];MO.t0=now;MO.still=0}
- MO.v=MO.v.map((z,j)=>z+a[j]*dt);if(Math.hypot(...MO.v)>Math.hypot(...MO.pk))MO.pk=MO.v.slice();
- if(m<0.4*Math.max(0.6,f))MO.still+=dt;else MO.still=0;
- if(MO.still>0.2||now-MO.t0>2500){MO.st=0;MO.cool=now+400;const dur=(now-MO.t0)/1000;if(Math.hypot(...MO.pk)<0.12*f||dur<0.15)return;motAdd(motPick(motRev()?MO.pk.map(z=>-z):MO.pk))}}
+ MO.v=MO.v.map((z,j)=>z+a[j]*dt);const sv=Math.hypot(...MO.v),sp=Math.hypot(...MO.pk);if(sv>sp)MO.pk=MO.v.slice();
+ if(m<0.5)MO.still+=dt;else MO.still=0;
+ const dur=(now-MO.t0)/1000,big=Math.hypot(...MO.pk)>=0.12*f&&dur>=0.12;
+ /* 2026-12-02 ユーザー：反応が遅い → 止まるのを待たず、速さがいちばん速い時の半分以下に落ちた（ブレーキをかけた）所で入れる */
+ if(big&&sv<0.5*Math.hypot(...MO.pk)){MO.st=2;MO.t0=now;MO.still=0;motAdd(motPick(motRev()?MO.pk.map(z=>-z):MO.pk));return}
+ if(MO.still>0.2||now-MO.t0>2500){MO.st=0;MO.cool=now+300;if(big)motAdd(motPick(motRev()?MO.pk.map(z=>-z):MO.pk))}}
 function motAdd(o){if(typeof o==="number")o={d:o};const k=o.d,L=EG.segs[EG.segs.length-1],same=L&&L.d===k&&(L.k||0)===(o.k||0);
  if(L&&k===OPP[L.d]){motUi("↩ 戻す動き（入れない）");return}
  if(L&&L.k&&L.d===k&&!o.k){EG.undo.push(JSON.stringify(EG.segs));EG.segs.push({d:k,n:3,l:0});}   // 斜めの後に同じ向きのまっすぐ（斜めをのばさない）
  else{EG.undo.push(JSON.stringify(EG.segs));if(same)L.n++;else{const q={d:k,n:3,l:0};if(o.k)q.k=o.k;EG.segs.push(q)}}
- EG.O=null;list();draw();motUi((o.k?"↗ 45° ":"")+MDN[k]+(same?"（のばす）":""));try{navigator.vibrate&&navigator.vibrate(40)}catch(e){}}
+ EG.O=null;list();draw();motUi((o.k?"↗ 45° ":"")+MDN[k]+(same?"（のばす）":""));if(o.k&&o.w!=null&&MO.el)MO.el.querySelector("#egMoD").innerHTML+=`<div style="font-size:12px;font-weight:700;color:#cbd5e1">${MDN[o.w].replace(/^\S+ /,"").replace(/へ.*$/,"")}と${MDN[k].replace(/^\S+ /,"").replace(/へ.*$/,"")}の間（斜め）に動いたので45°</div>`;try{navigator.vibrate&&navigator.vibrate(40)}catch(e){}}
 function motClose(){MO.on=false;if(MO.h)removeEventListener("devicemotion",MO.h);MO.h=null;if(MO.el)MO.el.remove();MO.el=null;try{ov.querySelector("#egList").parentElement.style.display="";EG.O=null;setTimeout(draw,30)}catch(e){}
  if(EG.segs.length>1)toast("向きが決まりました。下の欄に寸法を入れてください（「⋯ ほか」の ✍️ で指で書いても入れられます）。45°にする線は「90° ▸45°」")}
 /* 📷 写真：選ぶ → たての線・横の線・奥へ行く横の線をなぞる → その3つの向きに吸い付いて描ける（長さは自分で入れる。写真1枚では奥行きが分からない） */
@@ -316,7 +321,7 @@ function shpList(){const M=shpMine(),card=(q,i,mine)=>`<div style="border:1.5px 
   <div style="font-weight:800;margin:4px 2px">⭐ 自分の形</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${M.map((q,i)=>card(q,i,1)).join("")||'<div style="grid-column:1/3;font-size:13px;color:#94a3b8;padding:8px">まだありません。よく使う形を描いて「🏷 形を登録」</div>'}</div>
   <div style="font-weight:800;margin:12px 2px 4px">📐 基本の形</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${SHP0.map((q,i)=>card(q,i,0)).join("")}</div>
   <div style="font-weight:800;margin:14px 2px 4px">📐 45°・30°で曲げる</div><div id="spQ45" class="spq45"></div>
-  <div style="font-weight:800;margin:14px 2px 4px">🎯 合計を合わせる</div><div id="spGoal" class="spq45"></div></div>`;
+  <div style="font-weight:800;margin:14px 2px 4px">📏 残りの配管の長さで合わせる</div><div id="spGoal" class="spq45"></div></div>`;
  shp.querySelector("#spX").onclick=shpClose;
  {const q=document.getElementById("q45"),h=shp.querySelector("#spQ45");if(q&&h&&typeof q45Draw==="function"){h.appendChild(q);q45Draw();const g=q.querySelector("#q45Go");if(g)g.onclick=()=>{const rl=()=>JSON.stringify(typeof LR==="function"?LR():st.rows),a=rl();q45Apply();if(rl()!==a){shpClose();close()}}}else if(h)h.previousElementSibling.remove()}
  {const gb=document.getElementById("goalBox"),h=shp.querySelector("#spGoal"),ga=document.getElementById("goalApply"),gi=document.getElementById("goalIn");if(gb&&h&&ga&&typeof renderCalc==="function"){h.appendChild(gb);if(gi)gi.value=st.goal?uVal(st.goal):"";renderCalc();if(!ga._o)ga._o=ga.onclick;ga.onclick=()=>{const rl=()=>JSON.stringify(typeof LR==="function"?LR():st.rows),a=rl();ga._o();if(rl()!==a){shpClose();close()}}}else if(h)h.previousElementSibling.remove()} /* 寸法計算の「合計を合わせる」もここに（2026-11-26 ユーザー） */ /* 寸法計算の 45°・30° をここにも（2026-11-26 ユーザー：形から選ぶと合体・入れたら曲げの画面へ） */

@@ -1,7 +1,7 @@
 /* 冷媒配管の曲げ共有：core.js（3つのアプリの共通部分） */
 const SIZES=[
  ["2分 (1/4)",6.35,20000],["3分 (3/8)",9.52,20000],["4分 (1/2)",12.7,20000],["5分 (5/8)",15.88,20000],["6分 (3/4)",19.05,20000],
- ["7分 (7/8)",22.22,4000],["1インチ (8分)",25.4,4000],["28 (1-1/8)",28.58,4000],["31 (1-1/4)",31.75,4000],["38 (1-1/2)",38.1,4000],["44 (1-3/4)",44.45,4000]];
+ ["7分 (7/8)",22.22,4000],["8分 (1)",25.4,4000],["28 (1-1/8)",28.58,4000],["31 (1-1/4)",31.75,4000],["38 (1-1/2)",38.1,4000],["44 (1-3/4)",44.45,4000]];
 const ANG=[0,15,30,45,90,180];
 const ANGC={15:"#16a34a",30:"#0891b2",45:"#7c3aed",90:"#dc2626",180:"#db2777"};
 const TW=[[0,"⬆️"],[90,"➡️"],[180,"⬇️"],[270,"⬅️"]];
@@ -2198,7 +2198,9 @@ $("#tutSkip").onclick=()=>closeTut(EZ);
 if($("#tutNever"))$("#tutNever").onclick=()=>{closeTut();toast("次からは出しません。上の ❓ でいつでも見られます")};
 $("#helpBtn").onclick=openTut;
 /* 曲げ共有は上の段の寸法計算・かんたんを ❓ の中へ（2026-11-12 ユーザー：描いて曲げが楽なので要らないかも・ボタンが多い） */
-if(APP==="bend")$("#helpBtn").onclick=()=>{if(EZ){openTut();return}sheetMsg('<b style="font-size:17px">❓ 使い方・そのほか</b>',[["❓ 使い方を見る",openTut,"#2563eb","#fff"],["🧮 寸法計算（45°・30°など）",()=>$("#calcBtn").click()],["🔰 かんたん表示にする",()=>$("#modeBtn").click()],["✕ 閉じる",null]])};
+/* ❓ は使い方の動画だけ（2026-12-03 ユーザー：中身を全部消して動画・番号を振って題名と動画）。動画を足す時は HV に1行足す */
+/* ❓ 使い方の動画（2026-12-04 ユーザー：機能ごとに全部。表紙は同じ名前の .jpg・押した時だけ読む） */const HV=[["描いて曲げ〜曲げ手順","video/tsukaikata1.mp4","37秒"],["曲げを1つずつ足す","video/v_add.mp4","38秒"],["長さだけ先にメモ","video/v_memo.mp4","30秒"],["形から選ぶ（クランク・コの字など）","video/v_shape.mp4","30秒"],["長さの欄で計算（600+250 など）","video/v_calc.mp4","27秒"],["45°・30°で曲げる","video/v_q45.mp4","27秒"],["短いクランクを45°に変える","video/v_cvk.mp4","20秒"],["2本を斜め1本にまとめる","video/v_mj.mp4","24秒"],["残りの配管の長さで合わせる","video/v_goal.mp4?3","32秒"],["4m超えは切って分ける","video/v_cut.mp4","27秒"],["3Dの見方（回す・大きく・色）","video/v_view.mp4?2","38秒"],["サイズ・新規・戻す","video/v_basic.mp4","27秒"],["保存して開く","video/v_save.mp4","27秒"],["作った曲げをLINEで送る","video/tsukaikata2.mp4","13秒"]];
+if(APP==="bend")$("#helpBtn").onclick=()=>{if(EZ){openTut();return}const ov=sheetMsg('<b style="font-size:17px">❓ 使い方の動画</b>'+HV.map((v,i)=>`<div style="margin-top:12px"><div style="font-size:16px;font-weight:900;margin-bottom:6px"><span style="display:inline-block;min-width:26px;height:26px;line-height:26px;border-radius:13px;background:#2563eb;color:#fff;text-align:center;margin-right:6px">${i+1}</span>${v[0]}<small style="color:#64748b;font-weight:700;margin-left:6px">${v[2]}</small></div><video src="${v[1]}" poster="${v[1].replace(".mp4",".jpg")}" controls playsinline preload="none" style="aspect-ratio:9/16;display:block;margin:0 auto;max-width:100%;max-height:56vh;border-radius:12px;background:#0f172a"></video></div>`).join(""),[["✕ 閉じる",null]]);const sh=ov.firstElementChild;sh.style.maxHeight="88vh";sh.style.overflowY="auto"};
 (function(){let sx=null,sy=0;const el=$("#tutCard");
  el.addEventListener("touchstart",e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
  el.addEventListener("touchend",e=>{if(sx===null)return;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;sx=null;
@@ -2250,6 +2252,12 @@ function selAct(){if(typeof APP==="undefined"||APP!=="bend")return;if(MJPV&&MJPV
   el.addEventListener("click",e=>{const b=e.target.closest("[data-gh]");if(!b)return;e.stopPropagation();const k=b.dataset.gh;
    if(k==="t"){try{localStorage.setItem("pbm_ghost",ghostOn()?"0":"1")}catch(e){}toast(ghostOn()?"👻 変える前の形（残像）を出しました":"👻 残像をしまいました")}else{GHOST=null;toast("👻 残像を消しました")}
    selAct();if(T){build3D();T.dirty=true}})}
+ /* 📏 長さ・向きは上の段の 📤 のとなり（#selMini・2026-12-03 ユーザー：保存のボタンの隣に） */
+ let mn=$("#selMini");const lfb=$("#lfBar"),qs=$("#quickShare");if(!mn&&lfb){mn=document.createElement("div");mn.id="selMini";lfb.appendChild(mn)}
+ if(mn&&!EZ&&qs&&qs.parentNode===lfb&&mn.previousElementSibling!==qs)qs.after(mn);
+ if(mn){const R0=LR(),i0=sel,r=R0[i0],ok=!EZ&&r&&qs&&qs.parentNode===lfb;let m="";
+  if(ok){m=`<button class="mL" data-sa="len"><span>${nm(i0)} 長さ✏️</span><b>${fmt(r.l)}</b></button>`;if(r.a>0&&!r.o&&R0[i0+1]){const t=normT(r.t);m+=`<button class="mA" data-sa="l" aria-label="向きを左へ回す">↺</button><span class="mV"><span>向き</span><b>${t%45===0?DIR8[t/45]:t+"°"}</b></span><button class="mA" data-sa="r" aria-label="向きを右へ回す">↻</button>`}}
+  mn.innerHTML=m;mn.hidden=!m}
  if(EZ){el.innerHTML="";el.hidden=true;MJHL=null;return}
  /* 見た目（2026-11-28 ユーザー：表記をきれいに）：白いカード1枚にまとめる。上＝変える（オレンジ・青を横並び）、下＝長さと向き、いちばん下＝残像 */
  const R=LR(),i=sel;let A="",B="",C="";
@@ -2260,6 +2268,7 @@ function selAct(){if(typeof APP==="undefined"||APP!=="bend")return;if(MJPV&&MJPV
  if(R[i]){B+=`<button class="sab wt" data-sa="len"><span class="sk">長さ</span>${fmt(R[i].l)}<small>${ezU()}</small> ✏️</button>`;
   if(R[i].a>0&&!R[i].o&&R[i+1]){const t=normT(R[i].t),nmT=t%45===0?DIR8[t/45]:t+"°";B+=`<div class="sag"><button class="sab ic" data-sa="l" aria-label="向きを左へ回す">↺</button><span class="sav"><span class="sk">向き</span>${nmT}</span><button class="sab ic" data-sa="r" aria-label="向きを右へ回す">↻</button></div>`}}
  if(GHOST&&GHOST.g===leg)C=`<button class="sab gh2${ghostOn()?" on":""}" data-gh="t">👻 残像${ghostOn()?"を隠す":"を出す"}</button>${ghostOn()&&GHOST.dd!=null?`<span class="sav sm"><span class="sk">終わりのずれ</span>${GHOST.dd}mm</span>`:""}<button class="sab ic" data-gh="x" aria-label="残像を消す">✕</button>`;
+ if(mn&&!mn.hidden)B="";
  const h=(A||B||C)?`<div class="saT">${nm(i)} を選んでいます</div>${A?`<div class="saR">${A}</div>`:""}${B?`<div class="saR">${B}</div>`:""}${C?`<div class="saR">${C}</div>`:""}`:"";
  el.innerHTML=h;el.hidden=!h}
 /* ✏️ 選んだ行の長さを3Dから直す */
@@ -2267,7 +2276,7 @@ function saLen(i){const R=LR();if(!R[i])return;const U=ezU();
  const ov=sheetMsg(`<b style="font-size:17px">✏️ ${nm(i)} の長さ</b><input id="saL" inputmode="numeric" pattern="[0-9]*" value="${uVal(R[i].l)}" style="display:block;width:100%;margin-top:10px;min-height:52px;font-size:24px;font-weight:800;text-align:right;padding:0 12px;border-radius:12px;border:2px solid #94a3b8">`,[["決める",()=>{}, "#0b57d0","#fff"],["やめる",null]]);
  const inp=ov.querySelector("#saL"),ok=ov.querySelector(".smb button");ok.onclick=()=>{const v=uParse(inp.value);if(!(v>0)){toast("長さを入れてください");return}ov.remove();R[i].l=v;save();render();if(T){build3D();T.dirty=true}toast(`${nm(i)} を ${fmt(v)}${U} にしました（↩️で戻せます）`)};
  setTimeout(()=>{inp.focus();inp.select()},150)}
-document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("#selAct [data-sa]");if(!b)return;e.stopPropagation();const k=b.dataset.sa,R=LR(),i=sel;if(!R[i])return;
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("#selAct [data-sa],#selMini [data-sa]");if(!b)return;e.stopPropagation();const k=b.dataset.sa,R=LR(),i=sel;if(!R[i])return;
  if(k==="len"){saLen(i);return}
  R[i].t=normT(Math.round((normT(R[i].t)+(k==="r"?45:-45))/45)*45);save();render();if(T){build3D();T.dirty=true}},true);
 function cvAsk(i){
@@ -2746,6 +2755,8 @@ function renderSupSheet(){
  supCnt();showSupTab();
 }
 $("#supBtn").onclick=()=>{st.sup.on=!st.sup.on;save();upd();toast(st.sup.on?"🔩 支持を表示":"🔩 支持を隠す")};
+/* 曲げ共有：右の吊りバンドのボタンは、押す＝支持の設定・長押し＝表示／非表示（左上の支持の札はしまった・2026-12-03 ユーザー） */
+if(APP==="bend"){const b=$("#supBtn");let tm=0,lp=0;b.addEventListener("pointerdown",()=>{lp=0;clearTimeout(tm);tm=setTimeout(()=>{lp=1;st.sup.on=!st.sup.on;save();upd();toast(st.sup.on?"🔩 支持を表示（長押しで消す）":"🔩 支持を隠す（長押しで出す）");try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}},500)});["pointerup","pointercancel","pointerleave"].forEach(v=>b.addEventListener(v,()=>clearTimeout(tm)));b.addEventListener("contextmenu",e=>e.preventDefault());b.setAttribute("aria-label","支持の設定（長押しで表示／非表示）");b.onclick=e=>{if(lp){lp=0;return}if(document.body.classList.contains("drmode")&&typeof drSpOpen==="function"){drSpOpen();return}renderSupSheet();$("#supOv").classList.add("on")}}
 $("#supPill").onclick=()=>{if(document.body.classList.contains("drmode")&&typeof drSpOpen==="function"){drSpOpen();return}renderSupSheet();$("#supOv").classList.add("on")};
 $("#closeSup").onclick=()=>$("#supOv").classList.remove("on");
 $("#supOv").addEventListener("click",e=>{if(e.target.id==="supOv")$("#supOv").classList.remove("on")});
@@ -3658,6 +3669,15 @@ $("#shCopy").onclick=async()=>{
  catch(e){closeShare();$("#impTxt").value=t;$("#impOv").classList.add("on");$("#impTxt").select();toast("長押しでコピーしてください")}
 };
 $("#shSend").onclick=()=>shareNow();
+/* 曲げ共有：LINEなどで送る前に名前を確かめる（現場名か、同じ形で保存した名前・2026-12-03 ユーザー：現場情報はなし・この名前で送りますか？） */
+if(APP==="bend"){const sendNm=()=>{if(st.info.site)return st.info.site;try{const R=JSON.stringify(st.cut&&Array.isArray(st.cut.f)?st.cut.f:st.rows),a=loadSites().filter(x=>JSON.stringify(x.rows)===R).sort((x,y)=>(y.savedAt||0)-(x.savedAt||0));return a[0]&&a[0].title||""}catch(e){return ""}};
+ const ask=()=>{const n=sendNm();let tm=0;
+  const go=v=>{const o=st.info.site;st.info.site=v;save();renderInfo();shareNow().finally(()=>{if(v===""&&o){st.info.site=o;save();renderInfo()}})};
+  const ov=sheetMsg(`<b style="font-size:17px">📤 LINEなどで送る</b><div style="margin:6px 0 4px">${n?"この名前で送りますか？":"名前を入れてください（現場の名前など）"}</div><input id="snName" maxlength="40" placeholder="例：A様邸" style="width:100%;box-sizing:border-box;height:48px;font-size:17px;border:2px solid #94a3b8;border-radius:10px;padding:0 10px">`,
+   [["📤 この名前で送る",()=>go((ov.querySelector("#snName").value||"").trim().slice(0,40)),"#16a34a","#fff"],["名前なしで送る",()=>go("")],["やめる"]]);
+  const i=ov.querySelector("#snName");i.value=n;i.oninput=()=>{clearTimeout(tm);tm=setTimeout(()=>{const o=st.info.site;st.info.site=i.value.trim().slice(0,40);shareLinkZ().catch(()=>{});st.info.site=o},500)};/* iPhone は押してすぐでないと共有の画面が出ないので、短いリンクを先に作る */
+  if(n)i.oninput();else setTimeout(()=>i.focus(),50)};
+ $("#shSend").onclick=ask;$("#shareLink").onclick=ask}
 $("#shPaste").onclick=()=>{closeShare();$("#impTxt").value="";$("#impOv").classList.add("on")};
 $("#shMore").onclick=()=>{closeShare();$("#cloudBtn").click()};
 /* 寸法計算 */
@@ -3747,10 +3767,10 @@ function renderCalc(){
  });
  $("#ofsNote").innerHTML=TI("tap")+(ofsMode==="add"?"角度をタップすると、最後に「曲げ→斜め→曲げ戻し→直管」を追加します":(k<1?"2行目以降の行を選んでから使います":`タップで ${nm(k-1)} の曲げと ${nm(k)} の斜めに入れます（${nm(k)}は反対向きで戻す）`));
  const g=st.goal||0,c=calc(),rest=c.tot-LR()[k].l,need=g-rest,gr=$("#goalRes"),ga=$("#goalApply");
- if(!g){gr.textContent="目標の合計を入れると、選んだ行の長さを自動で出します";ga.style.display="none";return}
+ if(!g){gr.textContent="配管の残りの長さを入れると、選んだ行を何mmにすれば使い切れるか出します";ga.style.display="none";return}
  ga.style.display="block";
- if(need<0){gr.textContent=`⚠️ ${nm(k)}以外だけで ${fmt(rest)}mm あり、目標を超えています`;ga.disabled=true;ga.textContent="入れられません"}
- else{gr.innerHTML=`今の合計 <b>${fmt(c.tot)}</b> → ${nm(k)} を <b>${fmt(need)}mm</b> にすると <b>${fmt(g)}</b> に合います`;ga.disabled=false;ga.textContent=`✅ ${nm(k)} を ${fmt(need)}mm にする`}
+ if(need<0){gr.textContent=`⚠️ ${nm(k)}以外だけで ${fmt(rest)}mm あり、残りの長さを超えています`;ga.disabled=true;ga.textContent="入れられません"}
+ else{gr.innerHTML=`今 <b>${fmt(c.tot)}</b>mm 使っています → ${nm(k)} を <b>${fmt(need)}mm</b> にすると <b>${fmt(g)}</b>mm ぴったり使い切れます`;ga.disabled=false;ga.textContent=`✅ ${nm(k)} を ${fmt(need)}mm にする`}
 }
 function applyOffset(deg){
  const {d,t}=ofsVal();
@@ -3858,7 +3878,7 @@ $("#doImp").onclick=async()=>{
  if(await importTextZ($("#impTxt").value)){$("#impOv").classList.remove("on");toast("読み込みました")}
  else toast("読み込めませんでした。テキストを確認してください");
 };
-$("#shareLink").onclick=shareNow;
+if(APP!=="bend")$("#shareLink").onclick=shareNow;
 const IS_APP=(()=>{try{return window.navigator.standalone===true||matchMedia("(display-mode: standalone)").matches}catch(e){return false}})();
 function sheetMsg(html,btns){const ov=document.createElement("div");ov.style.cssText="position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.55);display:flex;align-items:flex-end;justify-content:center";
  ov.innerHTML=`<div style="background:#fff;color:#0f172a;width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:16px 16px calc(env(safe-area-inset-bottom,0px) + 16px);font-size:14.5px;line-height:1.6">${html}<div class="smb" style="display:flex;flex-direction:column;gap:8px;margin-top:12px"></div></div>`;

@@ -2199,7 +2199,7 @@ if($("#tutNever"))$("#tutNever").onclick=()=>{closeTut();toast("次からは出�
 $("#helpBtn").onclick=openTut;
 /* 曲げ共有は上の段の寸法計算・かんたんを ❓ の中へ（2026-11-12 ユーザー：描いて曲げが楽なので要らないかも・ボタンが多い） */
 /* ❓ は使い方の動画だけ（2026-12-03 ユーザー：中身を全部消して動画・番号を振って題名と動画）。動画を足す時は HV に1行足す */
-/* ❓ 使い方の動画（2026-12-04 ユーザー：機能ごとに全部。表紙は同じ名前の .jpg・押した時だけ読む） */const HV=[["描いて曲げ〜曲げ手順","video/tsukaikata1.mp4","37秒"],["曲げを1つずつ足す","video/v_add.mp4","38秒"],["長さだけ先にメモ","video/v_memo.mp4","30秒"],["形から選ぶ（クランク・コの字など）","video/v_shape.mp4","30秒"],["長さの欄で計算（600+250 など）","video/v_calc.mp4","27秒"],["45°・30°で曲げる","video/v_q45.mp4","27秒"],["短いクランクを45°に変える","video/v_cvk.mp4","20秒"],["2本を斜め1本にまとめる","video/v_mj.mp4","24秒"],["合計の長さを合わせる（最後の1本の長さを出す）","video/v_goal.mp4?2","32秒"],["4m超えは切って分ける","video/v_cut.mp4","27秒"],["3Dの見方（回す・大きく・色）","video/v_view.mp4?2","38秒"],["サイズ・新規・戻す","video/v_basic.mp4","27秒"],["保存して開く","video/v_save.mp4","27秒"],["作った曲げをLINEで送る","video/tsukaikata2.mp4","13秒"]];
+/* ❓ 使い方の動画（2026-12-04 ユーザー：機能ごとに全部。表紙は同じ名前の .jpg・押した時だけ読む） */const HV=[["描いて曲げ〜曲げ手順","video/tsukaikata1.mp4","37秒"],["曲げを1つずつ足す","video/v_add.mp4","38秒"],["長さだけ先にメモ","video/v_memo.mp4","30秒"],["形から選ぶ（クランク・コの字など）","video/v_shape.mp4","30秒"],["長さの欄で計算（600+250 など）","video/v_calc.mp4","27秒"],["45°・30°で曲げる","video/v_q45.mp4","27秒"],["短いクランクを45°に変える","video/v_cvk.mp4","20秒"],["2本を斜め1本にまとめる","video/v_mj.mp4","24秒"],["残りの配管の長さで合わせる","video/v_goal.mp4?3","32秒"],["4m超えは切って分ける","video/v_cut.mp4","27秒"],["3Dの見方（回す・大きく・色）","video/v_view.mp4?2","38秒"],["サイズ・新規・戻す","video/v_basic.mp4","27秒"],["保存して開く","video/v_save.mp4","27秒"],["作った曲げをLINEで送る","video/tsukaikata2.mp4","13秒"]];
 if(APP==="bend")$("#helpBtn").onclick=()=>{if(EZ){openTut();return}const ov=sheetMsg('<b style="font-size:17px">❓ 使い方の動画</b>'+HV.map((v,i)=>`<div style="margin-top:12px"><div style="font-size:16px;font-weight:900;margin-bottom:6px"><span style="display:inline-block;min-width:26px;height:26px;line-height:26px;border-radius:13px;background:#2563eb;color:#fff;text-align:center;margin-right:6px">${i+1}</span>${v[0]}<small style="color:#64748b;font-weight:700;margin-left:6px">${v[2]}</small></div><video src="${v[1]}" poster="${v[1].replace(".mp4",".jpg")}" controls playsinline preload="none" style="aspect-ratio:9/16;display:block;margin:0 auto;max-width:100%;max-height:56vh;border-radius:12px;background:#0f172a"></video></div>`).join(""),[["✕ 閉じる",null]]);const sh=ov.firstElementChild;sh.style.maxHeight="88vh";sh.style.overflowY="auto"};
 (function(){let sx=null,sy=0;const el=$("#tutCard");
  el.addEventListener("touchstart",e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
@@ -3767,10 +3767,10 @@ function renderCalc(){
  });
  $("#ofsNote").innerHTML=TI("tap")+(ofsMode==="add"?"角度をタップすると、最後に「曲げ→斜め→曲げ戻し→直管」を追加します":(k<1?"2行目以降の行を選んでから使います":`タップで ${nm(k-1)} の曲げと ${nm(k)} の斜めに入れます（${nm(k)}は反対向きで戻す）`));
  const g=st.goal||0,c=calc(),rest=c.tot-LR()[k].l,need=g-rest,gr=$("#goalRes"),ga=$("#goalApply");
- if(!g){gr.textContent="目標の合計を入れると、選んだ行の長さを自動で出します";ga.style.display="none";return}
+ if(!g){gr.textContent="配管の残りの長さを入れると、選んだ行を何mmにすれば使い切れるか出します";ga.style.display="none";return}
  ga.style.display="block";
- if(need<0){gr.textContent=`⚠️ ${nm(k)}以外だけで ${fmt(rest)}mm あり、目標を超えています`;ga.disabled=true;ga.textContent="入れられません"}
- else{gr.innerHTML=`今の合計 <b>${fmt(c.tot)}</b> → ${nm(k)} を <b>${fmt(need)}mm</b> にすると <b>${fmt(g)}</b> に合います`;ga.disabled=false;ga.textContent=`✅ ${nm(k)} を ${fmt(need)}mm にする`}
+ if(need<0){gr.textContent=`⚠️ ${nm(k)}以外だけで ${fmt(rest)}mm あり、残りの長さを超えています`;ga.disabled=true;ga.textContent="入れられません"}
+ else{gr.innerHTML=`今 <b>${fmt(c.tot)}</b>mm 使っています → ${nm(k)} を <b>${fmt(need)}mm</b> にすると <b>${fmt(g)}</b>mm ぴったり使い切れます`;ga.disabled=false;ga.textContent=`✅ ${nm(k)} を ${fmt(need)}mm にする`}
 }
 function applyOffset(deg){
  const {d,t}=ofsVal();

@@ -432,7 +432,10 @@ function insertRow(i){
  sel=i;save();render();if(T)T.dirty=true;
  toast(nm(i)+" に曲げを入れました（前後の長さは半分ずつ）");
 }
-function upd(){
+/* 曲げ共有：液管のサイズを上の配管サイズのとなりで選ぶ（2026-12-04 ユーザー：液管のサイズは残して・送る時に分かる方がいい・どこで変えるの？）。ガス管＝#sz、液管＝#psz（今の配管 leg の相手のサイズ） */
+function pszSync(){const e=$("#psz");if(!e||APP!=="bend")return;if(!e.options.length){e.innerHTML=SIZES.map((z,i)=>`<option value="${i}">液 ${szShort(i)}</option>`).join("");e.onchange=()=>{setLegKind(leg,drawnKind()==="液"?"ガス":"液",+e.value);save();upd();toast("液管 "+szShort(+e.value)+" にしました（送る時に一緒に出ます）")};e.hidden=false}
+ const z=legLG(leg),v=drawnKind()==="液"?z.gas:z.liq;e.value=v;[...e.options].forEach((o,i)=>o.textContent=(drawnKind()==="液"?"ガス ":"液 ")+szShort(i))}
+function upd(){try{pszSync()}catch(e){}
  const c=calc(),DS=st.sup.on?(legDirs()[leg]||[]):[];
  [...$("#rows").children].forEach((el,i)=>{
   const o=c.out[i],r=LR()[i];

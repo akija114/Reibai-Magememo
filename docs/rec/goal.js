@@ -1,0 +1,27 @@
+const {start}=require('./lib.js');
+(async()=>{const R=await start({name:'v_goal',rows:[{l:600,a:90,t:0},{l:400,a:90,t:90},{l:800,a:0,t:0}]});const p=R.p;
+ await R.card('📏','残りの配管の長さで合わせる','配管の残りをぴったり使い切る<br>最後の1本の長さを自動で出す');await R.cap(2500);await R.card();
+ await R.cap(800);
+ await R.top('どんな時に使う？','配管が残り2.5mの時<br>最後の1本を何mmにすれば<br>ぴったり使い切れるか知りたい時');await R.cap(3200);
+ await R.top('今は 1800mm 使っている','右上の数字');await R.cap(1400);
+ const t=await p.$('.stat, #tot, .tot');
+ await R.dot(305,65);await R.cap(1200);await R.dot();
+ await R.top('長さを変えたい配管を選ぶ','例：最後の③');await R.cap(1000);
+ const [x,y]=await R.seg(2);await R.tapXY(x,y,800);await R.cap(1200);
+ await R.top('「曲げを追加」→「描いて曲げ」');await R.cap(900);
+ await R.tap('#add',700);await R.cap(700);
+ const eg=await p.$('text=描いて曲げ（指でなぞって形を作る）');await R.tap(eg,700);await p.waitForTimeout(600);await R.cap(900);
+ await R.top('「形から選ぶ」');await R.cap(700);
+ await R.tap('#egShp',700);await p.waitForTimeout(500);await R.cap(1000);
+ await R.top();await R.bot('いちばん下の','「残りの配管の長さで合わせる」');await R.cap(800);
+ await p.evaluate(()=>document.getElementById('goalBox').scrollIntoView({block:'end'}));await p.waitForTimeout(400);await R.cap(1600);
+ await R.bot();await R.top('残りの配管の長さを入れる','例：残り2.5m → 2500');
+ await R.tap('#goalIn',800);
+ for(const s of ['2','25','250','2500']){await p.fill('#goalIn',s);await p.dispatchEvent('#goalIn','input');await R.cap(300)}
+ await p.evaluate(()=>{const e=document.activeElement;e&&e.blur&&e.blur()});await p.waitForTimeout(300);
+ await R.top('③を何mmにすればいいか出ます','下に答えが出ます');await R.cap(2800);
+ await R.tap('#goalApply',800);await p.waitForTimeout(700);
+ await p.evaluate(()=>{window.scrollTo(0,0);document.scrollingElement.scrollLeft=0;fitT()});await p.waitForTimeout(400);await R.cap(1000);
+ await R.top('③が1500mmになり<br>残りの2500mmをぴったり使い切る','ほかの長さはそのまま');await R.cap(3500);
+ await R.top();await R.card('📱','曲げアプリ','残りの配管の長さで合わせる','❓ からいつでも見られます');await R.cap(2500);
+ await R.end()})();

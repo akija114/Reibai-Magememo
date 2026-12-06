@@ -837,6 +837,35 @@ function fixLabels(cam,W,H){
 function build3D(){build3D0();if(EZ&&DV)ezDvFilter();try{mjTags()}catch(e){}}
 /* ↗ 斜め1本にする2本（赤）の真ん中に番号の札「⑥」「⑦」（2026-12-01 ユーザー：⑥⑦がどれか分からない） */
 function mjTags(){if(!MJHL||EZ||DV||!T||!T.grp)return;const FR=(T.legFr&&T.legFr[MJHL.g])||[],R=LR(),rd=T.mRad||10;[MJHL.i,MJHL.i+1].forEach(k=>{const fr=FR[k],r=R[k];if(!fr||!r||!fr.c||!fr.d)return;const s=label(nm(k),1,"#dc2626f2","#ffffff");s.userData.cat="mj";s.position.copy(fr.c.clone().addScaledVector(fr.d,-r.l/2));pxl(s,26,{t:"up"},rd*3);T.grp.add(s)});T.dirty=true}   // かんたん表示の曲げ入力中は、ラベルなどを出し分ける
+/* 💧 液管を沿わせて出す（曲げ共有・2026-12-06 ユーザー：ふつうはガス管が下・液管が上。縦はなりで落とし、次に上げ下げする所で位置を変える。天井裏が低い時はガス管の横）。st.lq＝""（出さない）／"up"（上）／"r"・"l"（進む向きの右・左）。曲げているのが液管の時は、もう片方のガス管を下に。見るだけ（T.segs に入れない＝タップで選ばない） */
+const LQK=["up","r","l"],lqOn=()=>typeof APP!=="undefined"&&APP==="bend"&&LQK.includes(st.lq);
+function liqDraw(L,rd){
+ const V3=THREE.Vector3,UP=new V3(0,1,0),Pp=L.P.filter(p=>p.a.distanceTo(p.b)>1e-6),n=Pp.length;if(!n)return;
+ const liq=drawnKind()!=="液",ps=legPS(L.id),Dp=(SIZES[ps]||SIZES[st.s])[1],rl=Math.max(rd*0.45,Math.min(rd*1.4,rd*Math.pow(Dp/L.D,0.9))),k=rd+rl+rd*0.25;
+ const D=Pp.map(p=>p.b.clone().sub(p.a).normalize()),hz=i=>Pp[i].arc<0&&Math.abs(D[i].y)<0.75;
+ const prj=(o,d)=>{o=o.clone().addScaledVector(d,-o.dot(d));if(o.length()<1e-6){o=Math.abs(d.y)<0.9?UP.clone():new V3(1,0,0);o.addScaledVector(d,-o.dot(d))}return o.normalize()};
+ const want=i=>{const d=D[i];if(st.lq==="up")return prj(liq?UP:UP.clone().negate(),d);const s=d.clone().cross(UP);return prj(st.lq==="r"?s:s.negate(),d)};
+ const rot=(o,a,b)=>prj(o.clone().applyQuaternion(new THREE.Quaternion().setFromUnitVectors(a,b)),b);
+ const back=(j,i)=>{let t=want(j);for(let m=j;m>i;m--)t=rot(t,D[m],D[m-1]);return t};   // j 本目の向きから i 本目へ「なり」でもどす
+ const j0=Pp.findIndex((p,i)=>hz(i));let o=j0>=0?back(j0,0):prj(UP,D[0]);
+ const pts=[Pp[0].a.clone().addScaledVector(o,k)];
+ for(let i=0;i<n;i++){
+  if(i>0)o=rot(o,D[i-1],D[i]);
+  const p=Pp[i];
+  if(hz(i)){o=want(i);if(i===0)pts[0]=p.a.clone().addScaledVector(o,k)}
+  else if(p.arc<0){let j=-1;for(let m=i+1;m<n;m++)if(hz(m)){j=m;break}
+   if(j>=0){const e=back(j,i),ang=Math.atan2(o.clone().cross(e).dot(D[i]),o.dot(e));
+    if(Math.abs(ang)>0.09){const len=p.a.distanceTo(p.b),M=8;   // 縦の真ん中で、ガス管のまわりを回って位置を変える
+     pts.push(p.a.clone().addScaledVector(D[i],len*0.3).addScaledVector(o,k));
+     for(let q=1;q<=M;q++){const w=o.clone().applyAxisAngle(D[i],ang*q/M);pts.push(p.a.clone().addScaledVector(D[i],len*(0.3+0.4*q/M)).addScaledVector(w,k))}
+     o=e}}}
+  pts.push(p.b.clone().addScaledVector(o,k));
+ }
+ const mt=new THREE.MeshStandardMaterial({color:liq?0xdc2626:0x60a5fa,metalness:0.3,roughness:0.4}),Y=new V3(0,1,0);
+ for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],len=a.distanceTo(b);if(len<1e-6)continue;
+  const m=new THREE.Mesh(new THREE.CylinderGeometry(rl,rl,len,12,1),mt);m.position.copy(a).add(b).multiplyScalar(0.5);m.quaternion.setFromUnitVectors(Y,b.clone().sub(a).normalize());T.grp.add(m);
+  if(i<pts.length-1){const s=new THREE.Mesh(new THREE.SphereGeometry(rl,10,8),mt);s.position.copy(b);T.grp.add(s)}}
+}
 function build3D0(){
  const V=THREE.Vector3,br=brOn();
  const GM=!!(GUIDE&&GUIDE.on);
@@ -1006,6 +1035,7 @@ const LG=[];
    }else cyl(p.a,p.b,mat,sph,ri);
    acc+=len;
   });
+  if(lqOn()&&!GM&&!DV&&!EZ)try{liqDraw(L,rd)}catch(e){console.warn("liq",e)}   // 💧 液管を沿わせる
   const cs=L.id===leg;
   L.dims.forEach(dm=>{
    const on=cs&&dm.i===HLR;
@@ -1534,8 +1564,9 @@ function bgPipe(){if(typeof APP==="undefined"||APP!=="bend")return 0x2563eb;let 
 function bgApply(){const sg=$("#stage");if(!sg||APP!=="bend")return;const b=bgOf();sg.style.background=b[2];sg.dataset.bg=b[0]}
 function bgUI(){const box=$("#bgBox");if(!box)return;let pk="";try{pk=localStorage.getItem("pbm_pcol")||""}catch(e){}const bk=bgK(),B=(on,t)=>`flex:1 1 0;min-width:0;height:40px;border-radius:10px;font-weight:800;font-size:14px;border:2px solid ${on?"#2563eb":"#cbd5e1"};background:${on?"#dbeafe":"#fff"};color:#0f172a;padding:0 4px`;
  box.innerHTML=`<div style="font-size:13px;font-weight:800;margin:2px 0 4px">🎨 3Dの背景</div><div style="display:flex;gap:6px;margin-bottom:8px">${BGT.map(b=>`<button data-bg="${b[0]}" style="${B(b[0]===bk)}"><span style="display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid #94a3b8;background:${b[2]};vertical-align:-1px;margin-right:3px"></span>${b[1].replace(/^\S+ /,"")}</button>`).join("")}</div>
-  <div style="font-size:13px;font-weight:800;margin:2px 0 4px">🔧 配管の色</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">${PCOL.map(c=>{const col=c[2]!=null?c[2]:bgOf()[3];return`<button data-pc="${c[0]}" style="${B(c[0]===pk)};flex:0 0 auto;padding:0 10px"><span style="display:inline-block;width:14px;height:14px;border-radius:7px;border:1px solid #64748b;background:#${col.toString(16).padStart(6,"0")};vertical-align:-2px;margin-right:4px"></span>${c[1]}</button>`}).join("")}</div>`;
- box.onclick=e=>{const b=e.target.closest("[data-bg]"),c=e.target.closest("[data-pc]");if(!b&&!c)return;try{if(b)localStorage.setItem("pbm_bg",b.dataset.bg);if(c)localStorage.setItem("pbm_pcol",c.dataset.pc)}catch(x){}bgApply();bgUI();if(T){build3D();T.dirty=true}}}
+  <div style="font-size:13px;font-weight:800;margin:2px 0 4px">🔧 配管の色</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">${PCOL.map(c=>{const col=c[2]!=null?c[2]:bgOf()[3];return`<button data-pc="${c[0]}" style="${B(c[0]===pk)};flex:0 0 auto;padding:0 10px"><span style="display:inline-block;width:14px;height:14px;border-radius:7px;border:1px solid #64748b;background:#${col.toString(16).padStart(6,"0")};vertical-align:-2px;margin-right:4px"></span>${c[1]}</button>`}).join("")}</div>
+  <div style="font-size:13px;font-weight:800;margin:2px 0 4px">💧 液管も一緒に出す</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px">${[["","出さない"],["up","上"],["r","横（右）"],["l","横（左）"]].map(q=>`<button data-lq="${q[0]}" style="${B((st.lq||"")===q[0])}">${q[1]}</button>`).join("")}</div><div style="font-size:12px;color:#475569;margin-bottom:10px">ふつうはガス管の上。縦はそのまま落とし、次に上げ下げする所で上へもどします。天井裏が低い時は横に。</div>`;
+ box.onclick=e=>{const b=e.target.closest("[data-bg]"),c=e.target.closest("[data-pc]"),lq=e.target.closest("[data-lq]");if(lq){st.lq=lq.dataset.lq;save();bgUI();if(T){build3D();T.dirty=true}return}if(!b&&!c)return;try{if(b)localStorage.setItem("pbm_bg",b.dataset.bg);if(c)localStorage.setItem("pbm_pcol",c.dataset.pc)}catch(x){}bgApply();bgUI();if(T){build3D();T.dirty=true}}}
 if(typeof APP!=="undefined"&&APP==="bend"){bgApply();const lo=$("#labOv .sheet .shead");if(lo&&!$("#bgBox")){const d=document.createElement("div");d.id="bgBox";lo.after(d);const h=lo.querySelector("h3");if(h)h.textContent="🔤 文字と 🎨 色の表示"}const lb0=$("#labBtn").onclick;$("#labBtn").onclick=()=>{bgUI();lb0()}}
 $("#labOv").addEventListener("click",e=>{if(e.target.id==="labOv")$("#labOv").classList.remove("on")});
 $("#labAll").onclick=()=>{const RK=APP==="bend"?LABGRP[0][2].find(g=>g[0]==="冷媒配管")[1]:null;LABCATS.forEach(([k])=>LABC[k]=RK?RK.includes(k):true);applyLabels();renderLabSheet()};
@@ -2219,6 +2250,7 @@ const ASK=[
  {t:"📏 残りの配管の長さで合わせる",k:["残り","のこり","メーター","定尺","ていじゃく","合わせ","4m","４ｍ","余り","あまり"],d:"描いて曲げ →「📚 形から選ぶ」の下の「📏 残りの配管の長さで合わせる」。",go:()=>{if(window.egOpen){egOpen();setTimeout(()=>window.egShp&&egShp(),300)}},v:8},
  {t:"✂ 長い配管を切って分ける",k:["切","きる","きって","きり","カット","分け","わけ","20m","２０ｍ","長すぎ","超え","こえ"],d:"4mをこえると3Dの左上に「✂ ○mごとに分ける」が出ます。好きな所で切る時は、曲げの行を選んでから3Dのその所をもう1回タップ。",v:9},
  {t:"🧊 3Dの見方（回す・大きく・色）",k:["3D","３Ｄ","回","まわ","ぐるぐる","大きく","拡大","かくだい","見にく","色","いろ","背景","暗","明る"],d:"1本指で回す・2本指で大きく。文字・背景・配管の色は右の「abc」のボタン。",go:()=>$("#labBtn")&&$("#labBtn").click(),v:10},
+ {t:"💧 液管をガス管に沿わせて3Dに出す",k:["液管","えきかん","沿わせ","そわせ","共巻","ともまき","一緒","2本","上","横","天井裏","低い"],d:"3Dの「abc」→「💧 液管も一緒に出す」で「上」（ふつう：ガス管の下に液管が上）か「横（右／左）」（天井裏が低い時）を選びます。縦はそのまま落とし、次に上げ下げする所で上へもどります。",go:()=>{$("#labBtn").click();setTimeout(()=>{const e=$("[data-lq]");if(e){e.scrollIntoView({block:"center"});e.parentNode.style.outline="4px solid #f59e0b";setTimeout(()=>e.parentNode.style.outline="",2500)}},300)}},
  {t:"🔧 ガス管・液管のサイズ",k:["サイズ","さいず","太さ","ふとさ","液","えき","ガス","がす","分","インチ","2分","3分","4分","5分"],d:"上の青い欄「ガス ○分」でガス管、となりの赤い欄「液 ○分」で液管のサイズを選びます。送る時に両方出ます。",go:()=>{const e=$("#psz")||$("#sz");e.scrollIntoView({block:"center"});e.style.outline="4px solid #f59e0b";setTimeout(()=>e.style.outline="",2500);try{e.focus()}catch(x){}},v:11},
  {t:"🆕 新しく作る・↩ 戻す",k:["新規","しんき","新し","あたらし","最初から","消","けし","戻","もど","まちが","間違"],d:"下の段の「新規」で1から。「戻す」「進む」で1つ前・後へ。",go:()=>openNew(),v:11},
  {t:"💾 保存して開く",k:["保存","ほぞん","のこす","残す","セーブ","開く","ひらく","前の","しまう","とっておく"],d:"上の 💾 を押して名前を入れて保存。一覧から前の曲げを開けます。",go:()=>$("#cloudBtn").click(),v:12},
@@ -3528,7 +3560,7 @@ let LOCAL=false;const SITES_KEY="pbm_sites";
 function loadSites(){try{const a=JSON.parse(localStorage.getItem(SITES_KEY));return Array.isArray(a)?a:[]}catch(e){return[]}}
 function storeSites(a){localStorage.setItem(SITES_KEY,JSON.stringify(a))}
 function restoreSt(o){
- st={s:SIZES[o.s]?o.s:2,rows:normRows(o.rows,[{l:500,a:90,t:0,o:false}]),ps:SIZES[o.ps]?o.ps:null,bl:normBL(o.bl),sup:normSup(o.sup),gnd:normGnd(o.gnd),info:normInfo(o.info),goal:normGoal(o.goal),units:normUnits(o.units),bld:normBld(o.bld),bldXf:o.bldXf||null,bldKey:o.bldKey||"",bldHide:!!o.bldHide,bldHideB:o.bldHideB===false?false:undefined,nopipe:!!o.nopipe,scan:o.scan||st.scan,drain:o.drain,rj:o.rj||null,kabe:Array.isArray(o.kabe)?o.kabe:[],dln:o.dln&&typeof o.dln==="object"?o.dln:null,dlOn:o.dlOn&&typeof o.dlOn==="object"?o.dlOn:null,bhid:o.bhid&&typeof o.bhid==="object"?o.bhid:null,cut:normCut(o.cut)};
+ st={s:SIZES[o.s]?o.s:2,rows:normRows(o.rows,[{l:500,a:90,t:0,o:false}]),ps:SIZES[o.ps]?o.ps:null,bl:normBL(o.bl),sup:normSup(o.sup),gnd:normGnd(o.gnd),info:normInfo(o.info),goal:normGoal(o.goal),units:normUnits(o.units),bld:normBld(o.bld),bldXf:o.bldXf||null,bldKey:o.bldKey||"",bldHide:!!o.bldHide,bldHideB:o.bldHideB===false?false:undefined,nopipe:!!o.nopipe,scan:o.scan||st.scan,drain:o.drain,rj:o.rj||null,kabe:Array.isArray(o.kabe)?o.kabe:[],dln:o.dln&&typeof o.dln==="object"?o.dln:null,dlOn:o.dlOn&&typeof o.dlOn==="object"?o.dlOn:null,bhid:o.bhid&&typeof o.bhid==="object"?o.bhid:null,cut:normCut(o.cut),lq:LQK.includes(o.lq)?o.lq:""};
  leg="m";sel=0;save();$("#sz").value=st.s;render();if(T)fitT(true);
 }
 function openPlan(p){
@@ -3863,7 +3895,7 @@ async function encZ(o){const raw=new TextEncoder().encode(JSON.stringify(o));
 async function decZ(s2){const t=s2[0],u=ub64(s2.slice(1));let bytes=u;
  if(t==="z"){const ds=new Blob([u]).stream().pipeThrough(new DecompressionStream("deflate-raw"));bytes=new Uint8Array(await new Response(ds).arrayBuffer())}
  return JSON.parse(new TextDecoder().decode(bytes))}
-const shareData=()=>{const d={s:st.s,ps:st.ps,rows:st.rows,bl:st.bl,gnd:st.gnd,sup:st.sup,info:st.info,goal:st.goal,units:st.units};if(st.bld&&st.bld.length)d.bld=st.bld;if(st.drain&&st.drain.rows&&st.drain.rows.length)d.drain=st.drain;if(window.cutSync)try{cutSync()}catch(e){}if(st.cut)d.cut=st.cut;return d};
+const shareData=()=>{const d={s:st.s,ps:st.ps,rows:st.rows,bl:st.bl,gnd:st.gnd,sup:st.sup,info:st.info,goal:st.goal,units:st.units};if(st.bld&&st.bld.length)d.bld=st.bld;if(st.drain&&st.drain.rows&&st.drain.rows.length)d.drain=st.drain;if(window.cutSync)try{cutSync()}catch(e){}if(st.cut)d.cut=st.cut;if(st.lq)d.lq=st.lq;return d};
 async function shareLinkZ(){return APP_URL+"#z="+await encZ(shareData())}
 function shareSummary(){
  const i=st.info,kind=i.kind==="液"?"液管":i.kind==="ガス"?"ガス管":"";
@@ -3896,12 +3928,12 @@ function exportText(){
  };
  const body=legIds().map(legText).join("\n");
  const supLine=st.sup.on?"🔩支持 "+supSummary()+"\n":"";
- return `📐曲げ共有 ${head}\n${body}\n${supLine}（アプリの「📥貼り付けて読込」に、この下の行ごと貼り付け）\n#PBM:${enc({s:st.s,ps:st.ps,rows:st.rows,bl:st.bl,gnd:st.gnd,sup:st.sup,info:st.info,goal:st.goal,units:st.units,bld:st.bld})}`;
+ return `📐曲げ共有 ${head}\n${body}\n${supLine}（アプリの「📥貼り付けて読込」に、この下の行ごと貼り付け）\n#PBM:${enc({s:st.s,ps:st.ps,rows:st.rows,bl:st.bl,gnd:st.gnd,sup:st.sup,info:st.info,goal:st.goal,units:st.units,bld:st.bld,lq:st.lq||undefined})}`;
 }
 function applyData(d){
  if(!d||!SIZES[d.s]||!Array.isArray(d.rows)||!d.rows.length)return false;
  migrateLegacy(d);
- st={s:d.s,rows:d.rows.slice(0,60).map(r=>({l:Math.max(0,+r.l||0),a:ANG.includes(+r.a)?+r.a:0,t:normT(r.t),o:!!r.o})),info:normInfo(d.info),goal:normGoal(d.goal),units:normUnits(d.units),ps:SIZES[d.ps]?d.ps:null,bl:normBL(d.bl),sup:d.sup?normSup(d.sup):st.sup,gnd:d.gnd?normGnd(d.gnd):st.gnd,bld:normBld(d.bld),scan:st.scan,drain:d.drain,cut:normCut(d.cut)};
+ st={s:d.s,rows:d.rows.slice(0,60).map(r=>({l:Math.max(0,+r.l||0),a:ANG.includes(+r.a)?+r.a:0,t:normT(r.t),o:!!r.o})),info:normInfo(d.info),goal:normGoal(d.goal),units:normUnits(d.units),ps:SIZES[d.ps]?d.ps:null,bl:normBL(d.bl),sup:d.sup?normSup(d.sup):st.sup,gnd:d.gnd?normGnd(d.gnd):st.gnd,bld:normBld(d.bld),scan:st.scan,drain:d.drain,cut:normCut(d.cut),lq:LQK.includes(d.lq)?d.lq:""};
  leg="m";sel=0;save();$("#sz").value=st.s;render();if(T)fitT();return true;
 }
 async function importTextZ(txt){const m=txt.match(/[#&]z=([jz][A-Za-z0-9_\-]+)/);if(m){try{return applyData(await decZ(m[1]))}catch(e){return false}}return importText(txt)}

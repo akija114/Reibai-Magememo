@@ -284,7 +284,7 @@ html.nodet #rows .row .gauge,html.nodet #rows .row .inf{display:none!important}h
 /* 外国語のとき：文字が長くなるので、ボタンを文字に合わせて伸ばす */
 
 html[data-solo] .apps{display:none!important}
-/* 曲げ共有は上のアプリの段をしまい、🏠 を 💾 のとなりに（2026-12-06 ユーザー：上のボタンいらない・ホームだけあればいい） */html[data-app="bend"] .apps{display:none!important}#homeBtn{display:none}html[data-app="bend"]:not([data-solo]) #homeBtn{display:flex;align-items:center;justify-content:center;font-size:22px;text-decoration:none;padding:0}html[data-app="bend"] .top{gap:4px}html[data-app="bend"] .top .iconbtn{width:35px}html[data-app="bend"] .top #psz{flex-basis:66px}@media (orientation:portrait){html[data-app="bend"] .top .tot{font-size:11.5px;letter-spacing:-.3px}}
+/* 曲げ共有は上のアプリの段をしまい、🏠 を 💾 のとなりに（2026-12-06 ユーザー：上のボタンいらない・ホームだけあればいい） */html[data-app="bend"] .apps{display:none!important}#homeBtn{display:none}html[data-app="bend"]:not([data-solo]) #homeBtn{display:flex;align-items:center;justify-content:center;font-size:22px;text-decoration:none;padding:0}html[data-app="bend"] .top{gap:4px}html[data-app="bend"] .top .iconbtn{width:35px}html[data-app="bend"] .top #psz{flex-basis:66px}@media (orientation:portrait){html[data-app="bend"] .top .tot{font-size:11.5px;letter-spacing:-.3px}html[data-app="bend"] body{padding-top:22px}}/* iPhone は画面のいちばん上（時計の下）をぼかすので、上の段を少し下げる（2026-12-06 ユーザー：上がボヤけて見にくい） */
 html[data-app="bend"] .toast{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 130px)}
 /* 曲げアプリだけの入口では、ふだん使わない物をしまう：支持の表示（#supBtn・#supPill）・チームに送る・見た人を確認（team.js の .tmSend・.tmStat）・図面の配管の一覧（pipes.js の #mpBar）。2026-12-02 ユーザー */
 /* 曲げアプリだけの入口（2026-12-04 ユーザー：初めての人が迷う所）：⭐おすすめは出さず「＋ 曲げを作る」を主に・向きの画面の切り替えと天井・床の札をしまう・描いて曲げの「ほか・スマホを動かす・形を登録」をしまう */

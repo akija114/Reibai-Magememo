@@ -1573,6 +1573,11 @@ $("#labAll").onclick=()=>{const RK=APP==="bend"?LABGRP[0][2].find(g=>g[0]==="冷
 $("#labDef").onclick=()=>{LABC=LABDEF();applyLabels();renderLabSheet()};
 $("#labNone").onclick=()=>{LABCATS.forEach(([k])=>LABC[k]=false);applyLabels();renderLabSheet()};
 $("#labBtn").style.opacity=LABCATS.some(([k])=>LABC[k]!==false)?1:.55;
+/* abc の長押し＝文字をぜんぶ消す／消す前の表示にもどす（2026-12-07 ユーザー：支持と同じに長押しで非表示・前の表示を覚えてもどす）。前の表示は pbm_labprev */
+{const b=$("#labBtn");let tm=0,lp=0;const PK=LABKEY+"_prev";b.addEventListener("pointerdown",()=>{lp=0;clearTimeout(tm);tm=setTimeout(()=>{lp=1;const any=LABCATS.some(([k])=>LABC[k]!==false);
+ if(any){try{localStorage.setItem(PK,JSON.stringify(LABC))}catch(e){}LABCATS.forEach(([k])=>LABC[k]=false)}else{let v=null;try{v=JSON.parse(localStorage.getItem(PK)||"null")}catch(e){}LABC=Object.assign(LABDEF(),v||{})}
+ applyLabels();try{renderLabSheet()}catch(e){}toast(any?"🔤 文字を隠しました（長押しで前の表示にもどす）":"🔤 前の表示にもどしました（長押しで隠す）");try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}},500)});
+ ["pointerup","pointercancel","pointerleave"].forEach(v=>b.addEventListener(v,()=>clearTimeout(tm)));b.addEventListener("contextmenu",e=>e.preventDefault());const oc=b.onclick;b.onclick=e=>{if(lp){lp=0;return}if(oc)oc.call(b,e)};b.style.webkitUserSelect="none";b.style.webkitTouchCallout="none"}
 /* 機器の模型 */
 const UNIT_LIST=[["","なし","u_none"],["out","室外機","u_out"],["cas","4方向","u_cas"],["cas2","2方向","u_cas2"],["ceil","天吊","u_ceil"],["wall","壁掛け","u_wall"],["flr","床置き","u_flr"]];
 function unitRefresh(){if(T){build3D();fitT(true)}}
@@ -2250,6 +2255,7 @@ const ASK=[
  {t:"📏 残りの配管の長さで合わせる",k:["残り","のこり","メーター","定尺","ていじゃく","合わせ","4m","４ｍ","余り","あまり"],d:"描いて曲げ →「📚 形から選ぶ」の下の「📏 残りの配管の長さで合わせる」。",go:()=>{if(window.egOpen){egOpen();setTimeout(()=>window.egShp&&egShp(),300)}},v:8},
  {t:"✂ 長い配管を切って分ける",k:["切","きる","きって","きり","カット","分け","わけ","20m","２０ｍ","長すぎ","超え","こえ"],d:"4mをこえると3Dの左上に「✂ ○mごとに分ける」が出ます。好きな所で切る時は、曲げの行を選んでから3Dのその所をもう1回タップ。",v:9},
  {t:"🧊 3Dの見方（回す・大きく・色）",k:["3D","３Ｄ","回","まわ","ぐるぐる","大きく","拡大","かくだい","見にく","色","いろ","背景","暗","明る"],d:"1本指で回す・2本指で大きく。文字・背景・配管の色は右の「abc」のボタン。",go:()=>$("#labBtn")&&$("#labBtn").click(),v:10},
+ {t:"🔤 3Dの文字をまとめて隠す",k:["文字","もじ","寸法","すんぽう","隠す","かくす","消す","非表示","abc","長押し"],d:"3Dの右の「abc」を長押しすると文字をぜんぶ隠します。もう一度長押しすると、隠す前の表示にもどります。押すだけなら文字の種類を選べます。",go:()=>$("#labBtn")&&$("#labBtn").click()},
  {t:"💧 液管をガス管に沿わせて3Dに出す",k:["液管","えきかん","沿わせ","そわせ","共巻","ともまき","一緒","2本","上","横","天井裏","低い"],d:"3Dの「abc」→「💧 液管も一緒に出す」で「上」（ふつう：ガス管の下に液管が上）か「横（右／左）」（天井裏が低い時）を選びます。縦はそのまま落とし、次に上げ下げする所で上へもどります。",go:()=>{$("#labBtn").click();setTimeout(()=>{const e=$("[data-lq]");if(e){e.scrollIntoView({block:"center"});e.parentNode.style.outline="4px solid #f59e0b";setTimeout(()=>e.parentNode.style.outline="",2500)}},300)}},
  {t:"🔧 ガス管・液管のサイズ",k:["サイズ","さいず","太さ","ふとさ","液","えき","ガス","がす","分","インチ","2分","3分","4分","5分"],d:"上の青い欄「ガス ○分」でガス管、となりの赤い欄「液 ○分」で液管のサイズを選びます。送る時に両方出ます。",go:()=>{const e=$("#psz")||$("#sz");e.scrollIntoView({block:"center"});e.style.outline="4px solid #f59e0b";setTimeout(()=>e.style.outline="",2500);try{e.focus()}catch(x){}},v:11},
  {t:"🆕 新しく作る・↩ 戻す",k:["新規","しんき","新し","あたらし","最初から","消","けし","戻","もど","まちが","間違"],d:"下の段の「新規」で1から。「戻す」「進む」で1つ前・後へ。",go:()=>openNew(),v:11},

@@ -842,7 +842,7 @@ function labDeclut(cam,W,H,kpx,sc){
  const hitSeg=(c,w,h,q)=>{const x0=c[0]-w/2-q[4],x1=c[0]+w/2+q[4],y0=c[1]-h/2-q[4],y1=c[1]+h/2+q[4];let t0=0,t1=1;const dx=q[2]-q[0],dy=q[3]-q[1];const cl=(p,v)=>{if(Math.abs(p)<1e-9)return v>=0;const t=v/p;if(p<0){if(t>t1)return false;if(t>t0)t0=t}else{if(t<t0)return false;if(t<t1)t1=t}return true};
   if(!(cl(-dx,q[0]-x0)&&cl(dx,x1-q[0])&&cl(-dy,q[1]-y0)&&cl(dy,y1-q[1])))return 0;return (t1-t0)*Math.hypot(dx,dy)};
  const put=[],ov=(c,w,h,R)=>{const ox=Math.min(c[0]+w/2,R[0]+R[2]/2)-Math.max(c[0]-w/2,R[0]-R[2]/2),oy=Math.min(c[1]+h/2,R[1]+R[3]/2)-Math.max(c[1]-h/2,R[1]-R[3]/2);return ox>-3&&oy>-3?(ox+3)*(oy+3):0};
- const OB=[];try{const cv=T.rd.domElement.getBoundingClientRect();document.querySelectorAll("#stage button,#tools > *").forEach(e=>{const q=e.getBoundingClientRect();if(q.width&&q.height&&e.offsetParent)OB.push([q.left+q.width/2-cv.left-W/2,H/2-(q.top+q.height/2-cv.top),q.width,q.height])})}catch(e){}if(T._gz)OB.push(T._gz.map(v=>v));   // 右のボタン・向きの矢印の下に隠れないように
+ const OB=[];try{const cv=T.rd.domElement.getBoundingClientRect();document.querySelectorAll("#stage button,#tools > *,#dimList:not([hidden])").forEach(e=>{const q=e.getBoundingClientRect();if(q.width&&q.height&&e.offsetParent)OB.push([q.left+q.width/2-cv.left-W/2,H/2-(q.top+q.height/2-cv.top),q.width,q.height])})}catch(e){}if(T._gz)OB.push(T._gz.map(v=>v));   // 右のボタン・向きの矢印の下に隠れないように
  L.sort((a,b)=>(b.userData.px||0)-(a.userData.px||0));
  L.forEach(o=>{
   const u=o.userData,dist=Math.max(1e-3,cam.position.distanceTo(o.position)),wpp=kpx*dist,w=u.px*(u.ar||3),h=u.px,p=sc(o.position);
@@ -865,7 +865,16 @@ function labDeclut(cam,W,H,kpx,sc){
  });
 }
 
-function build3D(){build3D0();if(EZ&&DV)ezDvFilter();try{mjTags()}catch(e){}}
+function build3D(){build3D0();if(EZ&&DV)ezDvFilter();try{mjTags()}catch(e){}try{dimList()}catch(e){}}
+/* 📏 寸法の出し方の切り替え（曲げ共有・3Dの右の「①」・2026-12-07 ユーザー：数字の順番が分かりにくい）。押すたびに 0 今まで（①2,500mm）→ 1 配管に番号だけ＋左に「① 2,500」の一覧 → 2 番号だけ → 3 出さない → 0。pbm_dimv に覚える */
+const DIMVN=["寸法を配管に出す","番号＋左に寸法の一覧","番号だけ","寸法を出さない"];
+let DIMV0=0;try{DIMV0=+localStorage.getItem("pbm_dimv")||0}catch(e){}
+const DIMV=()=>typeof APP!=="undefined"&&APP==="bend"&&!EZ&&!DV&&!GUIDE?DIMV0:0;
+function dimList(){let b=$("#dimList");if(!b){const sg=$("#stage");if(!sg)return;b=document.createElement("div");b.id="dimList";sg.appendChild(b)}
+ if(DIMV()!==1||LABC.dim===false||!T||!T.LG){b.hidden=true;return}
+ const H=[];T.LG.forEach(L=>{const tg=L.tag||"";(L.dims||[]).forEach(dm=>H.push('<div'+(L.id===leg&&dm.i===sel?' class="on"':'')+'><b>'+tg+nm(dm.i)+'</b> '+fmt(dm.l)+'</div>'))});
+ b.innerHTML=H.join("");b.hidden=!H.length}
+
 /* ↗ 斜め1本にする2本（赤）の真ん中に番号の札「⑥」「⑦」（2026-12-01 ユーザー：⑥⑦がどれか分からない） */
 function mjTags(){if(!MJHL||EZ||DV||!T||!T.grp)return;const FR=(T.legFr&&T.legFr[MJHL.g])||[],R=LR(),rd=T.mRad||10;[MJHL.i,MJHL.i+1].forEach(k=>{const fr=FR[k],r=R[k];if(!fr||!r||!fr.c||!fr.d)return;const s=label(nm(k),1,"#dc2626f2","#ffffff");s.userData.cat="mj";s.position.copy(fr.c.clone().addScaledVector(fr.d,-r.l/2));pxl(s,26,{t:"up"},rd*3);T.grp.add(s)});T.dirty=true}   // かんたん表示の曲げ入力中は、ラベルなどを出し分ける
 /* 💧 液管を沿わせて出す（曲げ共有・2026-12-06 ユーザー：ふつうはガス管が下・液管が上。縦はなりで落とし、次に上げ下げする所で位置を変える。天井裏が低い時はガス管の横）。st.lq＝""（出さない）／"up"（上）／"r"・"l"（進む向きの右・左）。曲げているのが液管の時は、もう片方のガス管を下に。見るだけ（T.segs に入れない＝タップで選ばない） */
@@ -961,7 +970,7 @@ const LG=[];
   LG.push({id:o.id,tag:o.id.toUpperCase(),col:parseInt(css.slice(1),16),css,rows:o.rows,z,D:z[1],lim:z[2],par:o.p,...t});
  });
  T.segs=[];
- T.legFr={};LG.forEach(L=>{T.legFr[L.id]=L.frames});
+ T.legFr={};LG.forEach(L=>{T.legFr[L.id]=L.frames});T.LG=LG;
  T.legBox={};LG.forEach(L=>{const b=new THREE.Box3();L.P.forEach(p=>{b.expandByPoint(p.a);b.expandByPoint(p.b)});b.expandByPoint(L.pos);T.legBox[L.id]=b});
  const hasKid=L=>LG.some(x=>x.par===L.id),LEAF=LG.filter(L=>!hasKid(L));
  LG.forEach(L=>{L.sum=L.rows.reduce((s,x)=>s+x.l,0);L.over=L.sum>L.lim});
@@ -1072,9 +1081,9 @@ const LG=[];
   });
   if(lqOn()&&!GM&&!DV&&!EZ)try{liqDraw(L,rd)}catch(e){console.warn("liq",e)}   // 💧 液管を沿わせる
   const cs=L.id===leg;
-  L.dims.forEach(dm=>{
+  if(DIMV()<3)L.dims.forEach(dm=>{   // 📏 寸法の出し方（DIMV：0 今まで・1 番号だけ＋左に一覧・2 番号だけ・3 出さない）
    const on=cs&&dm.i===HLR;
-   const s=label(tg+nm(dm.i)+" "+fmt(dm.l)+"mm",ext*0.042,on?"#fef3c7f2":"#ffffffee","#0c4a6e");
+   const s=label(DIMV()?tg+nm(dm.i):tg+nm(dm.i)+" "+fmt(dm.l)+"mm",ext*0.042,on?"#fef3c7f2":"#ffffffee","#0c4a6e");
    s.position.copy(dm.a).add(dm.b).multiplyScalar(0.5);
    s.userData.cat="dim";s.userData.ri=dm.i;s.userData.g=L.id;pxl(s,on?24:20,{t:"perp",a:dm.a,b:dm.b},rd);
    T.grp.add(s);
@@ -1609,6 +1618,7 @@ $("#labAll").onclick=()=>{const RK=APP==="bend"?LABGRP[0][2].find(g=>g[0]==="冷
 $("#labDef").onclick=()=>{LABC=LABDEF();applyLabels();renderLabSheet()};
 $("#labNone").onclick=()=>{LABCATS.forEach(([k])=>LABC[k]=false);applyLabels();renderLabSheet()};
 $("#labBtn").style.opacity=LABCATS.some(([k])=>LABC[k]!==false)?1:.55;
+try{const b=$("#dimBtn");if(b){if(APP!=="bend")b.remove();else{const sh=()=>{b.textContent=["①mm","①…","①","—"][DIMV0]};sh();b.onclick=()=>{DIMV0=(DIMV0+1)%4;try{localStorage.setItem("pbm_dimv",DIMV0)}catch(e){}sh();build3D();T.dirty=true;toast("📏 "+DIMVN[DIMV0])}}}}catch(e){}
 /* abc の長押し＝文字をぜんぶ消す／消す前の表示にもどす（2026-12-07 ユーザー：支持と同じに長押しで非表示・前の表示を覚えてもどす）。前の表示は pbm_labprev */
 {const b=$("#labBtn");let tm=0,lp=0;const PK=LABKEY+"_prev";b.addEventListener("pointerdown",()=>{lp=0;clearTimeout(tm);tm=setTimeout(()=>{lp=1;const any=LABCATS.some(([k])=>LABC[k]!==false);
  if(any){try{localStorage.setItem(PK,JSON.stringify(LABC))}catch(e){}LABCATS.forEach(([k])=>LABC[k]=false)}else{let v=null;try{v=JSON.parse(localStorage.getItem(PK)||"null")}catch(e){}LABC=Object.assign(LABDEF(),v||{})}
@@ -2296,6 +2306,7 @@ const ASK=[
  {t:"📏 残りの配管の長さで合わせる",k:["残り","のこり","メーター","定尺","ていじゃく","合わせ","4m","４ｍ","余り","あまり"],d:"描いて曲げ →「📚 形から選ぶ」の下の「📏 残りの配管の長さで合わせる」。",go:()=>{if(window.egOpen){egOpen();setTimeout(()=>window.egShp&&egShp(),300)}},v:8},
  {t:"✂ 長い配管を切って分ける",k:["切","きる","きって","きり","カット","分け","わけ","20m","２０ｍ","長すぎ","超え","こえ"],d:"4mをこえると3Dの左上に「✂ ○mごとに分ける」が出ます。好きな所で切る時は、曲げの行を選んでから3Dのその所をもう1回タップ。",v:9},
  {t:"🧊 3Dの見方（回す・大きく・色）",k:["3D","３Ｄ","回","まわ","ぐるぐる","大きく","拡大","かくだい","見にく","色","いろ","背景","暗","明る"],d:"1本指で回す・2本指で大きく。文字・背景・配管の色は右の「abc」のボタン。",go:()=>$("#labBtn")&&$("#labBtn").click(),v:10},
+ {t:"📏 寸法の出し方を変える（番号と一覧）",k:["寸法","すんぽう","番号","順番","一覧","丸数字","切り替え","見にくい"],d:"3Dの右の「①」を押すたびに、寸法を配管に出す → 配管に番号だけ＋左に「① 2,500」の一覧 → 番号だけ → 出さない、と変わります。"},
  {t:"🔤 3Dの文字をまとめて隠す",k:["文字","もじ","寸法","すんぽう","隠す","かくす","消す","非表示","abc","長押し"],d:"3Dの右の「abc」を長押しすると文字をぜんぶ隠します。もう一度長押しすると、隠す前の表示にもどります。押すだけなら文字の種類を選べます。",go:()=>$("#labBtn")&&$("#labBtn").click()},
  {t:"💧 液管をガス管に沿わせて3Dに出す",k:["液管","えきかん","沿わせ","そわせ","共巻","ともまき","一緒","2本","上","横","天井裏","低い"],d:"3Dの「abc」→「💧 液管も一緒に出す」で「上」（ふつう：ガス管の下に液管が上）か「横（右／左）」（天井裏が低い時）を選びます。縦はそのまま落とし、次に上げ下げする所で上へもどります。",go:()=>{$("#labBtn").click();setTimeout(()=>{const e=$("[data-lq]");if(e){e.scrollIntoView({block:"center"});e.parentNode.style.outline="4px solid #f59e0b";setTimeout(()=>e.parentNode.style.outline="",2500)}},300)}},
  {t:"🔧 ガス管・液管のサイズ",k:["サイズ","さいず","太さ","ふとさ","液","えき","ガス","がす","分","インチ","2分","3分","4分","5分"],d:"上の青い欄「ガス ○分」でガス管、となりの赤い欄「液 ○分」で液管のサイズを選びます。送る時に両方出ます。",go:()=>{const e=$("#psz")||$("#sz");e.scrollIntoView({block:"center"});e.style.outline="4px solid #f59e0b";setTimeout(()=>e.style.outline="",2500);try{e.focus()}catch(x){}},v:11},

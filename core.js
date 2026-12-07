@@ -830,7 +830,38 @@ function fixLabels(cam,W,H){
   }
   if(f.dn)n=[-n[0],-n[1]];
   const off=(u.rad||0)/wpp+7+Math.abs(n[0])*wpx/2+Math.abs(n[1])*hpx/2;
-  o.center.set(0.5-n[0]*off/wpx,0.5-n[1]*off/hpx);
+  o.center.set(0.5-n[0]*off/wpx,0.5-n[1]*off/hpx);u._n=n;u._r=(u.rad||0)/wpp;
+ });
+ if(typeof APP!=="undefined"&&APP==="bend")try{labDeclut(cam,W,H,kpx,sc)}catch(e){}
+}
+/* 吹き出しどうし・配管と重ならないように、画面の上でずらす（曲げ共有・2026-12-07 ユーザー：文字が被って見えない・3Dの配管とも被らないように）。
+   札ごとに「今の所・反対側・配管に沿って左右」を少しずつ遠くまで試して、先に置いた札・配管（太さこみ）にいちばん重ならない所へ */
+function labDeclut(cam,W,H,kpx,sc){
+ const L=[];[T.grp,T.bgrp].forEach(g=>{if(g)g.traverseVisible(o=>{const u=o.userData;if(u&&u.px&&u.lab&&o.center&&o.material&&o.material.opacity>0.05)L.push(o)})});if(!L.length)return;
+ const PS=[];(T.segs||[]).forEach(s=>{const a=s.a.clone().project(cam),b=s.b.clone().project(cam);if(a.z>1||b.z>1)return;const m=s.a.clone().add(s.b).multiplyScalar(0.5),r=(T.mRad||10)/(kpx*Math.max(1e-3,cam.position.distanceTo(m)));PS.push([a.x*W/2,a.y*H/2,b.x*W/2,b.y*H/2,r+3])});
+ const hitSeg=(c,w,h,q)=>{const x0=c[0]-w/2-q[4],x1=c[0]+w/2+q[4],y0=c[1]-h/2-q[4],y1=c[1]+h/2+q[4];let t0=0,t1=1;const dx=q[2]-q[0],dy=q[3]-q[1];const cl=(p,v)=>{if(Math.abs(p)<1e-9)return v>=0;const t=v/p;if(p<0){if(t>t1)return false;if(t>t0)t0=t}else{if(t<t0)return false;if(t<t1)t1=t}return true};
+  if(!(cl(-dx,q[0]-x0)&&cl(dx,x1-q[0])&&cl(-dy,q[1]-y0)&&cl(dy,y1-q[1])))return 0;return (t1-t0)*Math.hypot(dx,dy)};
+ const put=[],ov=(c,w,h,R)=>{const ox=Math.min(c[0]+w/2,R[0]+R[2]/2)-Math.max(c[0]-w/2,R[0]-R[2]/2),oy=Math.min(c[1]+h/2,R[1]+R[3]/2)-Math.max(c[1]-h/2,R[1]-R[3]/2);return ox>-3&&oy>-3?(ox+3)*(oy+3):0};
+ const OB=[];try{const cv=T.rd.domElement.getBoundingClientRect();document.querySelectorAll("#stage button,#tools > *").forEach(e=>{const q=e.getBoundingClientRect();if(q.width&&q.height&&e.offsetParent)OB.push([q.left+q.width/2-cv.left-W/2,H/2-(q.top+q.height/2-cv.top),q.width,q.height])})}catch(e){}if(T._gz)OB.push(T._gz.map(v=>v));   // 右のボタン・向きの矢印の下に隠れないように
+ L.sort((a,b)=>(b.userData.px||0)-(a.userData.px||0));
+ L.forEach(o=>{
+  const u=o.userData,dist=Math.max(1e-3,cam.position.distanceTo(o.position)),wpp=kpx*dist,w=u.px*(u.ar||3),h=u.px,p=sc(o.position);
+  const c0=[p[0]+(0.5-o.center.x)*w,p[1]+(0.5-o.center.y)*h],n=u._n||[0,1],r=u._r||0,pp=[-n[1],n[0]],f=u.off;
+  let lat=h*1.2;if(f&&f.t==="perp"){const A=sc(f.a),B=sc(f.b);lat=Math.max(0,Math.hypot(B[0]-A[0],B[1]-A[1])/2-w*0.3)}   // 寸法は自分の配管の長さの中だけ横へ（どの配管の札か分かるように）
+  const sp=h*0.7+3,C=[[c0,0]];
+  for(let k=1;k<=6;k++){C.push([[c0[0]+n[0]*sp*k,c0[1]+n[1]*sp*k],k*k*6+k*4])}
+  const bo=r+7+Math.abs(n[0])*w/2+Math.abs(n[1])*h/2;for(let k=0;k<=4;k++)C.push([[p[0]-n[0]*(bo+sp*k),p[1]-n[1]*(bo+sp*k)],18+k*k*8]);
+  for(let q=1;q<=4;q++){const d=lat*q/4;if(d<4)continue;[1,-1].forEach(sg=>{for(let k=-1;k<=2;k++)C.push([[c0[0]+pp[0]*d*sg+n[0]*sp*k,c0[1]+pp[1]*d*sg+n[1]*sp*k],6+q*4+Math.abs(k)*10])})}
+  let best=null,bc=1e18;const lo=u._lo;if(lo&&Math.hypot(lo[0]-c0[0]+p[0],lo[1]-c0[1]+p[1])<sp*7+lat)C.unshift([[p[0]+lo[0],p[1]+lo[1]],0]);
+  for(const [c,pen] of C){let cost=pen;for(const R of put){cost+=ov(c,w,h,R)*30;if(cost>=bc)break}if(cost>=bc)continue;
+   for(const q of PS){cost+=hitSeg(c,w,h,q)*h*1.5;if(cost>=bc)break}
+   for(const R of OB)cost+=ov(c,w,h,R)*8;
+   if(lo&&Math.hypot(c[0]-p[0]-lo[0],c[1]-p[1]-lo[1])<3)cost-=150;   // 前のこまと同じ所を少し優先（回す時にぱたぱた動かない）
+   const ex=Math.max(0,Math.abs(c[0])+w/2-W/2+4),ey=Math.max(0,Math.abs(c[1])+h/2-H/2+4);if(ex||ey)cost+=(Math.min(w,ex)*h+Math.min(h,ey)*w)*6;   // 画面の外に切れないように
+   if(cost<bc){bc=cost;best=c;if(cost<=-150)break}}
+  if(!best)best=c0;put.push([best[0],best[1],w,h]);u._lo=[best[0]-p[0],best[1]-p[1]];
+  let q=u._lo;if(u._cu){const dx=q[0]-u._cu[0],dy=q[1]-u._cu[1];if(Math.hypot(dx,dy)>1.5){q=[u._cu[0]+dx*0.3,u._cu[1]+dy*0.3];T.dirty=true}}u._cu=q;   // 動く時はすっと動かす（ぱっと飛ばない）
+  o.center.set(0.5-q[0]/w,0.5-q[1]/h);
  });
 }
 
@@ -1505,6 +1536,7 @@ function loop(){
   cam.updateMatrixWorld();fixLabels(cam,W,H);
   rd.setScissorTest(false);rd.setViewport(0,0,W,H);rd.render(T.sc,cam);
   const g=Math.round(Math.min(104,Math.min(W,H)*0.34)),gx=W-g-4-(T.full?0:(()=>{const t=$("#tools");return t.classList.contains("hide")?0:t.offsetWidth+6})()),gy=4;
+  T._gz=[gx+g/2-W/2,gy+g/2-H/2,g,g];   // 向きの矢印の所（吹き出しをよける・labDeclut）
   T.gcam.position.copy(cam.position).sub(tg).normalize().multiplyScalar(5.6);   // 4.4 だと矢印の文字が枠で切れた（2026-11-17 ユーザー）
   T.gcam.up.copy(cam.up);T.gcam.lookAt(0,0,0);
   rd.setViewport(gx,gy,g,g);rd.setScissor(gx,gy,g,g);rd.setScissorTest(true);

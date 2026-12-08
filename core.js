@@ -844,6 +844,7 @@ function labDeclut(cam,W,H,kpx,sc){
   if(!(cl(-dx,q[0]-x0)&&cl(dx,x1-q[0])&&cl(-dy,q[1]-y0)&&cl(dy,y1-q[1])))return 0;return (t1-t0)*Math.hypot(dx,dy)};
  const put=[],ov=(c,w,h,R)=>{const ox=Math.min(c[0]+w/2,R[0]+R[2]/2)-Math.max(c[0]-w/2,R[0]-R[2]/2),oy=Math.min(c[1]+h/2,R[1]+R[3]/2)-Math.max(c[1]-h/2,R[1]-R[3]/2);return ox>-3&&oy>-3?(ox+3)*(oy+3):0};
  const OB=[];try{const cv=T.rd.domElement.getBoundingClientRect();document.querySelectorAll("#stage button,#tools > *,#dimList:not([hidden])").forEach(e=>{const q=e.getBoundingClientRect();if(q.width&&q.height&&e.offsetParent)OB.push([q.left+q.width/2-cv.left-W/2,H/2-(q.top+q.height/2-cv.top),q.width,q.height])})}catch(e){}if(DV&&DV.R&&DV.sx!=null){const d=2*DV.R+90;OB.push([DV.sx-W/2,H/2-DV.sy,d,d])}   // 向きを決める画面：丸い目盛りの上に札を重ねない（2026-12-08）
+ if(typeof GUIDE!=="undefined"&&GUIDE&&GUIDE.obR&&T.bgrp){const R=GUIDE.obR,xs=[],ys=[];[-1.6,1.6].forEach(x=>[-0.6,0.9].forEach(y=>[-1.6,1.6].forEach(z=>{const p=sc(T.bgrp.localToWorld(new THREE.Vector3(x*R,y*R,z*R)));xs.push(p[0]);ys.push(p[1])})));const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);OB.push([(x0+x1)/2,(y0+y1)/2,x1-x0,y1-y0])}   // 曲げ手順：ベンダーの上に札を重ねない（2026-12-08 ユーザー）
  if(T._gz)OB.push(T._gz.map(v=>v));   // 右のボタン・向きの矢印の下に隠れないように
  L.sort((a,b)=>(b.userData.px||0)-(a.userData.px||0));
  L.forEach(o=>{
@@ -1513,6 +1514,8 @@ LG.filter(L=>!GM&&hasKid(L)&&!HIDX.has(L.id)).forEach(P0=>{
     const bk=R*row.a/90,s1=LEV3?label("曲げ寸法 "+fmt(row.l)+"mm",R*0.6,"#ffffffee","#0c4a6e"):label2([["曲げ寸法 "+fmt(row.l)+"mm","#0c4a6e"],[rev?"前に出した寸法 "+fmt(row.l+bk/2)+"mm":"バックした寸法 "+fmt(row.l-bk)+"mm",rev?"#c2410c":"#b91c1c"]],R*1.15,"#ffffffee");s1.position.copy(b1).addScaledVector(a1.clone().sub(b1).normalize(),Math.min(a1.distanceTo(b1)/2,R*3));pxl(s1,LEV3?24:44,{t:"perp",a:a1,b:b1},Dl*0.2);T.bgrp.add(s1);   // 曲げ寸法の下にバックした寸法（曲げ寸法−バック）
     const s2=LEV3?label("印（赤い輪）を "+(MK3.c&&row.a===45?MK3.c:rev?MK3.b:MK3.f)+" に合わせる",R*0.6,rev?"#ea580cf2":"#dc2626f2","#ffffff"):label(rev?"赤いラインから 前に出す "+fmt(bk/2)+"mm":"赤いラインから バック "+fmt(bk)+"mm",R*0.6,rev?"#ea580cf2":"#dc2626f2","#ffffff");
     s2.position.set(-Tn,0,0);pxl(s2,24,{t:"up",dn:true},R*0.5);T.bgrp.add(s2);
+    if(GD_SW&&GUIDE.ph===1){s1.visible=false;s2.visible=false}   /* 切替の ② 角度：文字は出さない（2026-12-08 ユーザー：角度の確認だから文字は邪魔） */
+    GUIDE.obR=R;
    }catch(e){(T.bgrp||T.grp).add(bg)}
    // 前の曲げ（もう曲げた配管）が、配管の後ろから見てどっちを向くか
    let j=-1;for(let k=i-1;k>=0;k--){if(rows[k].a){j=k;break}}
@@ -1921,9 +1924,9 @@ function openGuide(){
 function showGuideStep(){
  if(!GUIDE)return;
  GUIDE.i=GUIDE.steps[GUIDE.k];sel=GUIDE.i;
+ if(GUIDE.phK!==GUIDE.k){GUIDE.phK=GUIDE.k;GUIDE.ph=0}
  build3D();
  const G=GUIDE.geo||{R:50,Tn:0,D:10,a:90,prev:null},R=G.R;
- if(GUIDE.phK!==GUIDE.k){GUIDE.phK=GUIDE.k;GUIDE.ph=0}
  gdDiag();
  T.cam.near=Math.max(1,R*0.03);T.cam.far=Math.max(T.ext*60,R*400);T.cam.updateProjectionMatrix();T.dirty=true;gdCam();gdCtl();gdAng(-1);
  const rows=LR(),i=GUIDE.i,c=calc(GUIDE.g).out[i],N=GUIDE.steps.length;
@@ -2003,15 +2006,15 @@ function drawGuideFront(){
 let GD_VIEW=0,GD_SPD=0;try{GD_VIEW=+localStorage.getItem("pbm_gdview")||0;GD_SPD=+localStorage.getItem("pbm_gdspd")||0}catch(e){}
 const GDV=["👀 斜め","👀 正面","👀 真上"],GDS=["▶ ふつう","⏩ はやい","⏭ とばす"];
 /* 🔁 切替（2026-12-08 ユーザー）：オンの時は1つの曲げを ① 寸法（真上から）→「角度の確認」② 角度（真横から）→「曲げる」③ 斜めから曲げる動き → 次の曲げの ① …をくり返す（GUIDE.ph・pbm_gdsw） */
-let GD_SW=0;try{GD_SW=+localStorage.getItem("pbm_gdsw")||0}catch(e){}
+let GD_SW=0,GD_TH0=0;try{GD_SW=+localStorage.getItem("pbm_gdsw")||0}catch(e){}
 function gdDiag(){const G=GUIDE.geo||{R:50,Tn:0},R=G.R;T.custom=null;T.tg.set(-G.Tn*0.5,-R*0.3,R*0.6*(dieR()?-1:1));T.th=dieR()?-1.95:-1.2;T.ph=0.95;T.dist=R*45;T.dirty=true}
 function gdSwCam(){const G=GUIDE.geo||{R:50},R=G.R,l=(LR()[GUIDE.i]||{l:0}).l||0,ph=GUIDE.ph||0;T.custom=null;
- if(ph===0){const L=Math.min(l,R*20);T.th=-Math.PI/2;T.ph=0.06;T.tg.set(-L*0.3,0,R*0.3*(dieR()?-1:1));T.dist=Math.max(R*30,L*1.9)}   /* ① 寸法：真上から・曲げる所と手前の管 */
- else if(ph===1){T.th=-Math.PI/2;T.ph=Math.PI/2;T.tg.set(0,0,0);T.dist=Math.max(R*30,Math.min(l,R*10)+R*14)}   /* ② 角度：真横（目の高さ）から */
+ if(ph===0){const L=Math.min(l,R*20);T.th=GD_TH0;T.ph=0.06;T.tg.set(-L*0.2,0,R*0.3*(dieR()?-1:1));T.dist=Math.max(R*38,L*2.1)}   /* ① 寸法：真上から・曲げる所と手前の管 */
+ else if(ph===1){T.th=-Math.PI/2;T.ph=Math.PI/2;T.tg.set(-Math.min(l,R*10)*0.3,0,0);T.dist=Math.max(R*38,Math.min(l,R*10)*1.3+R*16)}   /* ② 角度：真横（目の高さ）から */
  else gdDiag();   /* ③ 曲げ：斜めから */
  T.dirty=true}
 function gdSwBtn(){if(!GUIDE||!GD_SW||gdBusy)return;const ph=GUIDE.ph||0,n=$("#gdNext");if(ph===0)n.textContent="角度の確認 ▶";else if(ph===1)n.textContent="曲げる ▶";$("#gdPrev").disabled=GUIDE.k===0&&ph===0}
-function gdSwSet(ph){GUIDE.ph=ph;gdSwCam();gdSwBtn();toast(["① 寸法を見ます（真上から）","② 角度を見ます（真横から）","③ 曲げます（斜めから）"][ph])}
+function gdSwSet(ph){GUIDE.ph=ph;build3D();gdSwCam();gdSwBtn();toast(["① 寸法を見ます（真上から）","② 角度を見ます（真横から）","③ 曲げます（斜めから）"][ph])}
 function gdCam(){if(GUIDE&&GD_SW){gdSwCam();return}if(!GUIDE||!GD_VIEW)return;T.custom=null;T.th=-Math.PI/2;T.ph=GD_VIEW===1?Math.PI/2:0.06;
  if(GD_VIEW===1){const G=GUIDE.geo||{R:50},l=(LR()[GUIDE.i]||{l:0}).l||0;T.tg.set(0,0,0);T.dist=Math.max(G.R*45,l+500)}   /* 正面：曲げる所を真横（目の高さ）から・手前の管の先より外から（2026-11-14 ユーザー：真正面に見たい） */
  T.dirty=true}

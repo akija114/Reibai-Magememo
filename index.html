@@ -431,6 +431,9 @@ html[data-app="bend"] #lfBar{grid-column:2;grid-row:5;flex-wrap:wrap}html[data-a
 html[data-app="bend"] #rows{grid-column:2;grid-row:6;padding-top:6px}
 html[data-app="bend"] .dock{grid-column:2;grid-row:7;padding:6px 0 max(6px,env(safe-area-inset-bottom,0px))}
 html[data-app="bend"].norows .stage{flex:none}
+/* 右の列を2段に（2026-12-08 ユーザー：横にすると右側が見にくい）：上＝新規・戻す・進む・詳細・📤 を横いっぱいに、下＝長さ・向きを広く */
+html[data-app="bend"] #lfBar{align-items:stretch;row-gap:6px}html[data-app="bend"] #lfBar #legbar{flex:3 1 0;gap:4px}html[data-app="bend"] #lfBar .legundo{flex:1 1 0;width:auto!important}html[data-app="bend"] #lfBar #quickShare{flex:1 1 0;width:auto;margin-bottom:0}
+html[data-app="bend"] #selMini{flex:1 1 100%;order:9;height:54px;gap:6px;margin-bottom:0}html[data-app="bend"] #selMini .mL b{font-size:20px}html[data-app="bend"] #selMini span{font-size:11px}html[data-app="bend"] #selMini .mA{width:48px;font-size:22px}html[data-app="bend"] #selMini .mV b{font-size:19px}
 }
 </style>
 </head>

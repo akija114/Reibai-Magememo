@@ -31,11 +31,12 @@ const uParse=v=>{v=String(v).replace(/[０-９．]/g,c=>String.fromCharCode(c.ch
 /* ＋−×÷ の計算（2026-11-24 ユーザー：長さの欄で足し算・引き算・掛け算・割り算・次へ行ったら合計・式はうすく残す）：calcExpr＝式なら答え（式でない時は null）。calcAttach＝欄に付ける（キーボードの上に ＋ − × ÷ の段 #calcBar・離れた時に答えにして、式は欄の下にうすく .calcEx） */
 function calcExpr(v){const t=String(v).normalize("NFKC").replace(/[×xX＊]/g,"*").replace(/[÷／]/g,"/").replace(/[−ー–]/g,"-").replace(/\s|,/g,"");if(!/^\d+(\.\d+)?([+\-*/]\d+(\.\d+)?)+$/.test(t))return null;const k=t.match(/\d+(?:\.\d+)?|[+\-*/]/g);let a=[+k[0]],o=[];for(let i=1;i<k.length;i+=2){const op=k[i],n=+k[i+1];if(op==="*")a[a.length-1]*=n;else if(op==="/")a[a.length-1]=n?a[a.length-1]/n:NaN;else{a.push(op==="-"?-n:n)}}return a.reduce((x,y)=>x+y,0)}
 function calcBar(){let b=document.getElementById("calcBar");if(b)return b;b=document.createElement("div");b.id="calcBar";b.style.cssText="position:fixed;left:6px;right:6px;z-index:9999;display:none;gap:6px;align-items:center;padding:4px;background:#e2e8f0;border-radius:12px;box-shadow:0 2px 8px #0003";
- b.innerHTML=["+","-","×","÷"].map(o=>`<button type="button" data-op="${o}" style="flex:1;height:40px;border:0;border-radius:9px;background:#fff;font-size:22px;font-weight:800;color:#1e3a8a">${o==="-"?"−":o==="+"?"＋":o}</button>`).join("")+'<button type="button" data-op="rem" style="flex:1.3;height:40px;border:0;border-radius:9px;background:#fef3c7;font-size:15px;font-weight:800;color:#92400e;white-space:nowrap">残り</button><span id="calcRes" style="flex:1.4;text-align:center;font-weight:800;font-size:15px;color:#334155"></span>';
+ b.innerHTML=["+","-","×","÷"].map(o=>`<button type="button" data-op="${o}" style="flex:1;height:40px;border:0;border-radius:9px;background:#fff;font-size:22px;font-weight:800;color:#1e3a8a">${o==="-"?"−":o==="+"?"＋":o}</button>`).join("")+'<button type="button" data-op="rem" style="flex:1.3;height:40px;border:0;border-radius:9px;background:#fef3c7;font-size:15px;font-weight:800;color:#92400e;white-space:nowrap">残り</button><span id="calcRes" style="flex:1.4;text-align:center;font-weight:800;font-size:15px;color:#334155"></span><button type="button" data-op="ok" style="flex:1.6;height:40px;border:0;border-radius:9px;background:#2563eb;font-size:15px;font-weight:800;color:#fff;white-space:nowrap;display:none">✅ 決める</button>';
  b.addEventListener("pointerdown",e=>e.preventDefault());b.addEventListener("mousedown",e=>e.preventDefault());
- b.addEventListener("click",e=>{const x=e.target.closest("[data-op]"),inp=calcBar.cur;if(!x||!inp)return;if(x.dataset.op==="rem"){const q=inp._cr&&inp._cr();if(!q){toast("残りを出せません（定尺を使い切っています）");return}inp.value=q;inp.setSelectionRange(q.length,q.length);inp.dispatchEvent(new Event("input",{bubbles:true}));calcShow(inp);return}const p0=inp.selectionStart??inp.value.length,p1=inp.selectionEnd??p0;let v=inp.value;if(p0===0&&p1===v.length&&v)v=v+x.dataset.op,inp.value=v,inp.setSelectionRange(v.length,v.length);else{inp.setRangeText(x.dataset.op,p0,p1,"end")}inp.dispatchEvent(new Event("input",{bubbles:true}));calcShow(inp)});
+ b.addEventListener("click",e=>{const x=e.target.closest("[data-op]"),inp=calcBar.cur;if(!x||!inp)return;if(x.dataset.op==="ok"){inp.blur();setTimeout(()=>{const k=document.getElementById("dirOk");if(k)k.click()},120);return}   /* 向きを決める画面：キーボードを出したまま決める（帯・キーボードで「この向きにする」が隠れる・2026-12-08） */
+ if(x.dataset.op==="rem"){const q=inp._cr&&inp._cr();if(!q){toast("残りを出せません（定尺を使い切っています）");return}inp.value=q;inp.setSelectionRange(q.length,q.length);inp.dispatchEvent(new Event("input",{bubbles:true}));calcShow(inp);return}const p0=inp.selectionStart??inp.value.length,p1=inp.selectionEnd??p0;let v=inp.value;if(p0===0&&p1===v.length&&v)v=v+x.dataset.op,inp.value=v,inp.setSelectionRange(v.length,v.length);else{inp.setRangeText(x.dataset.op,p0,p1,"end")}inp.dispatchEvent(new Event("input",{bubbles:true}));calcShow(inp)});
  document.body.appendChild(b);const vv=window.visualViewport,pos=()=>{if(b.style.display==="none")return;const h=vv?vv.offsetTop+vv.height:innerHeight;b.style.top=Math.max(0,h-52)+"px"};if(vv){vv.addEventListener("resize",pos);vv.addEventListener("scroll",pos)}addEventListener("resize",pos);b.pos=pos;return b}
-function calcShow(inp){const b=calcBar(),r=document.getElementById("calcRes");b.querySelector('[data-op="rem"]').style.display=inp._cr?"":"none";const x=calcExpr(inp.value);r.textContent=x!=null&&isFinite(x)?"＝ "+Math.round(x):"";}
+function calcShow(inp){const b=calcBar(),r=document.getElementById("calcRes");b.querySelector('[data-op="rem"]').style.display=inp._cr?"":"none";b.querySelector('[data-op="ok"]').style.display=typeof APP!=="undefined"&&APP==="bend"&&(inp.id==="dirL1"||inp.id==="dirL2")?"":"none";const x=calcExpr(inp.value);r.textContent=x!=null&&isFinite(x)?"＝ "+Math.round(x):"";}
 /* 定尺の残り（＋−×÷ の帯の「残り」・2026-11-24 ユーザー）：前の行までの合計の長さ（上の「合計／定尺」と同じ数え方＝定尺超えにならない）から、定尺の残り */
 function calcRem(prev,back){const {lim}=cur();if(!(lim>0))return null;const T=(Math.floor(Math.max(0,Math.round(prev))/lim)+1)*lim,u=Math.round(prev),k=Math.round(back||0);return T+(u?"-"+u:"")+(k?"+"+k:"")}
 function calcAttach(inp,getEx,setEx,rem,host){if(!inp)return;inp._cg=getEx;inp._cs=setEx;inp._cr=rem;let sp=inp._cx;if(!sp){sp=document.createElement("span");sp.className="calcEx";sp.style.cssText="display:none;font-size:11px;font-weight:700;color:#94a3b8;line-height:1.2;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%";if(host)host.appendChild(sp);else inp.insertAdjacentElement("afterend",sp);inp._cx=sp}
@@ -842,7 +843,8 @@ function labDeclut(cam,W,H,kpx,sc){
  const hitSeg=(c,w,h,q)=>{const x0=c[0]-w/2-q[4],x1=c[0]+w/2+q[4],y0=c[1]-h/2-q[4],y1=c[1]+h/2+q[4];let t0=0,t1=1;const dx=q[2]-q[0],dy=q[3]-q[1];const cl=(p,v)=>{if(Math.abs(p)<1e-9)return v>=0;const t=v/p;if(p<0){if(t>t1)return false;if(t>t0)t0=t}else{if(t<t0)return false;if(t<t1)t1=t}return true};
   if(!(cl(-dx,q[0]-x0)&&cl(dx,x1-q[0])&&cl(-dy,q[1]-y0)&&cl(dy,y1-q[1])))return 0;return (t1-t0)*Math.hypot(dx,dy)};
  const put=[],ov=(c,w,h,R)=>{const ox=Math.min(c[0]+w/2,R[0]+R[2]/2)-Math.max(c[0]-w/2,R[0]-R[2]/2),oy=Math.min(c[1]+h/2,R[1]+R[3]/2)-Math.max(c[1]-h/2,R[1]-R[3]/2);return ox>-3&&oy>-3?(ox+3)*(oy+3):0};
- const OB=[];try{const cv=T.rd.domElement.getBoundingClientRect();document.querySelectorAll("#stage button,#tools > *,#dimList:not([hidden])").forEach(e=>{const q=e.getBoundingClientRect();if(q.width&&q.height&&e.offsetParent)OB.push([q.left+q.width/2-cv.left-W/2,H/2-(q.top+q.height/2-cv.top),q.width,q.height])})}catch(e){}if(T._gz)OB.push(T._gz.map(v=>v));   // 右のボタン・向きの矢印の下に隠れないように
+ const OB=[];try{const cv=T.rd.domElement.getBoundingClientRect();document.querySelectorAll("#stage button,#tools > *,#dimList:not([hidden])").forEach(e=>{const q=e.getBoundingClientRect();if(q.width&&q.height&&e.offsetParent)OB.push([q.left+q.width/2-cv.left-W/2,H/2-(q.top+q.height/2-cv.top),q.width,q.height])})}catch(e){}if(DV&&DV.R&&DV.sx!=null){const d=2*DV.R+90;OB.push([DV.sx-W/2,H/2-DV.sy,d,d])}   // 向きを決める画面：丸い目盛りの上に札を重ねない（2026-12-08）
+ if(T._gz)OB.push(T._gz.map(v=>v));   // 右のボタン・向きの矢印の下に隠れないように
  L.sort((a,b)=>(b.userData.px||0)-(a.userData.px||0));
  L.forEach(o=>{
   const u=o.userData,dist=Math.max(1e-3,cam.position.distanceTo(o.position)),wpp=kpx*dist,w=u.px*(u.ar||3),h=u.px,p=sc(o.position);
@@ -1819,12 +1821,13 @@ function drawDial(){
  const t=DV.t,pt=(a,rr)=>[cx+rr*Math.sin(a*Math.PI/180),cy-rr*Math.cos(a*Math.PI/180)];
  let h=`<circle cx="${cx}" cy="${cy}" r="${R}" fill="#0c1a331a" stroke="#fff" stroke-width="3"/>`;
  for(let a=0;a<360;a+=15){const big=a%45===0,[x1,y1]=pt(a,R-(big?16:8)),[x2,y2]=pt(a,R);h+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${big?"#ef4444":"#fff"}" stroke-width="${big?4:2}" stroke-linecap="round"/>`}
- ["上","右上","右","右下","下","左下","左","左上"].forEach((n,k)=>{const [x,y]=pt(k*45,R+18);h+=`<text x="${x}" y="${y+5}" text-anchor="middle" font-size="14" font-weight="800" fill="#fff" stroke="#0c1a33" stroke-width="3" paint-order="stroke">${n}</text>`});
+ const DN8=["上","右上","右","右下","下","左下","左","左上"],MKA=[],BD=typeof APP!=="undefined"&&APP==="bend",mkN=a=>{if(!BD||a===null)return null;const k=Math.round(a/45)%8,d=Math.abs(((a-k*45)%360+540)%360-180);return d<=12?k:null};   // 曲げ共有：目印（天井・床など）と重なる方向の字は目印の札に入れる（2026-12-08：天井の札が「上」にかぶって読めない）
+ let nmH="";DN8.forEach((n,k)=>{const [x,y]=pt(k*45,R+18);nmH+=`<text x="${x}" y="${y+5}" text-anchor="middle" font-size="14" font-weight="800" fill="#fff" stroke="#0c1a33" stroke-width="3" paint-order="stroke" data-k="${k}">${n}</text>`});
  /* 向きの目印：天井・床、起点の方、前の配管が来た方 */
  const FR=(T.legFr&&T.legFr[DV.g])||[],fr=FR[DV.i];
  if(fr){
   const V=THREE.Vector3,ang=v=>{const p=v.clone().addScaledVector(fr.d,-v.dot(fr.d));if(p.length()<1e-3*Math.max(1,v.length()))return null;return normT(Math.atan2(p.dot(fr.r),p.dot(fr.u))*180/Math.PI)};
-  const PK=OL?34:48,mk=(a,txt,col,ic)=>{if(a===null)return;const [x,y]=pt(a,R+PK),[x1,y1]=pt(a,R+2),[x2,y2]=pt(a,R+PK-20);const w=txt.length*13+40;
+  const PK=OL?34:48,mk=(a,txt,col,ic)=>{if(a===null)return;const nk=mkN(a);if(nk!==null){MKA.push(nk);txt=DN8[nk]+"・"+txt}const [x,y]=pt(a,R+PK),[x1,y1]=pt(a,R+2),[x2,y2]=pt(a,R+PK-20);const w=txt.length*13+40;
    h+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="4" stroke-dasharray="4 3"/><rect x="${x-w/2}" y="${y-14}" width="${w}" height="28" rx="14" fill="${col}"/><image href="${DVICO[ic]}" x="${x-w/2+1}" y="${y-13}" width="26" height="26"/><text x="${x-w/2+32}" y="${y+5}" font-size="12.5" font-weight="800" fill="#fff">${txt}</text>`};
   const up=new V(0,1,0);
   if(Math.abs(fr.d.y)<0.95){const a=ang(up);mk(a,"天井","#0284c7","ceil");if(a!==null)mk((a+180)%360,"床・地面","#65a30d","floor")}
@@ -1832,6 +1835,7 @@ function drawDial(){
   const pv=FR[DV.i-1],pv2=FR[DV.i-2];
   if(pv&&pv2){const a=ang(pv2.c.clone().sub(pv.c));if(a!==null)mk(a,"前の配管","#ea580c","prev")}
  }
+ h=(nmH.replace(/<text[^>]*data-k="(\d)"[^>]*>[^<]*<\/text>/g,(m,k)=>MKA.includes(+k)?"":m))+h;
  const [hx,hy]=pt(t,R-4),[ax,ay]=pt(t,R*0.25);
  h+=`<line x1="${ax}" y1="${ay}" x2="${hx}" y2="${hy}" stroke="#ef4444" stroke-width="7" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="8" fill="#fff" stroke="#ef4444" stroke-width="3"/><circle cx="${hx}" cy="${hy}" r="15" fill="#ef4444" stroke="#fff" stroke-width="3"/>`;
  svg.innerHTML=EZ&&DV.ez&&DV.ez!==3?"":h;   // かんたん表示は STEP 3 だけダイヤル
@@ -2272,6 +2276,20 @@ const TUT=[
 <ul><li>📤 →「<b>📦 全部を書き出す</b>」で、保存した現場をファイルにバックアップできます</li>
 <li>📤 →「<b>💬 感想・不具合を送る</b>」で、気づいたことを送ってください。アプリが良くなります🙏</li></ul>`}
 ];
+/* 曲げ共有の案内（2026-12-08 ユーザー：初めての人のつもりで見直し・前の8枚は分岐管など今は無い物が入っていて長い）。4枚だけ */
+const TUT_B=[
+{i:"bend",t:"冷媒配管の曲げアプリへようこそ",h:`<p>ギアベンダーで曲げる寸法を計算して、<b>3Dで形を見て</b>、仲間に送れます。</p>
+<div class="tbox" style="text-align:left">① 上の「<b>ガス ○分</b>」で配管のサイズ<br>② 下の「<b>➕ 曲げを追加</b>」で曲げを作る<br>③「{bender}<b>曲げ手順</b>」で曲げる寸法を見る<br>④ 💾 で保存・📤 で送る</div>
+<p class="tsub">「次へ」で使い方を見られます（30秒くらい）。</p>`},
+{i:"bender",t:"曲げを作る",h:`<p>下の「<b>➕ 曲げを追加</b>」を押して、作り方を選びます。</p>
+<div class="tbox" style="text-align:left"><b>曲げを1つ足す</b>：丸い目盛りの赤い丸を回して向き、下の欄に長さ<br><b>✏️ 描いて曲げ</b>：指で形をなぞって長さを入れる<br><b>長さだけ先にメモ</b>：測った長さを先に入れて、角度はあとで</div>
+<p class="tsub">3Dは<b>1本指</b>で回す・<b>2本指</b>で大きく。長さは数字の所を押すと直せます。</p>`},
+{i:"tape",t:"曲げる寸法を見る・送る",h:`<p>「{bender}<b>曲げ手順</b>」で、曲げる順番に1つずつ<b>印を付ける寸法・バック・角度</b>が出ます。</p>
+<div class="tbox" style="text-align:left">💾 <b>保存</b>：現場の名前を付けて残す<br>📤 <b>LINEなどで送る</b>：相手はリンクを押すと同じ曲げが開く<br>📥 <b>貼り付けて読込</b>：もらった文章から開く</div>
+<div class="tbox">📱 <b>ホーム画面に追加</b>すると<br>アプリのように使えます<br><small>Safariの共有ボタン →「ホーム画面に追加」</small></div>`},
+{i:"send",t:"使う前に",h:`<div class="tbox" style="text-align:left">⚠️ 計算結果・3D表示は<b>目安</b>です。<br>実際に曲げる前・施工の前に、<b>必ず寸法を確認</b>してください。<br><small>この表示による材料のロスや施工の不具合について、作者は責任を負いかねます。</small></div>
+<p>分からない時は、上の <b>❓</b> で言葉をさがしたり、使い方の動画を見られます。</p>`}
+];
 let tutI=0;
 let TUTC=TUT;
 function renderTut(){
@@ -2282,7 +2300,7 @@ function renderTut(){
  $("#tutPrev").style.visibility=tutI?"visible":"hidden";
  $("#tutNext").textContent=tutI===TUT.length-1?"はじめる ✅":"次へ ▶";
 }
-function openTut(){TUTC=EZ?TUT_EZ:TUT;tutI=0;renderTut();$("#tutOv").classList.add("on")}
+function openTut(){TUTC=EZ?TUT_EZ:APP==="bend"?TUT_B:TUT;tutI=0;renderTut();$("#tutOv").classList.add("on")}
 function closeTut(keep){$("#tutOv").classList.remove("on");if(keep===true)return;try{localStorage.setItem("pbm_tut","1");if(EZ)localStorage.setItem("pbm_tut_easy","1")}catch(e){}}
 $("#tutNext").onclick=()=>{if(tutI<TUTC.length-1){tutI++;renderTut()}else closeTut()};
 $("#tutPrev").onclick=()=>{if(tutI>0){tutI--;renderTut()}};

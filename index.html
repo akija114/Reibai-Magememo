@@ -651,7 +651,7 @@ html[data-app="bend"].norows .stage{flex:none}
     <button class="sharebtn" id="shSend" style="background:#16a34a;color:#fff">📤 LINEなどで送る（リンク1本）</button>
     <div style="display:flex;gap:8px;margin-bottom:10px"><button class="sharebtn" id="shCopy" style="flex:1;margin:0;padding:0 6px">📋 テキストでコピー</button><button class="sharebtn" id="shPaste" style="flex:1;margin:0;padding:0 6px">📥 貼り付けて読込</button></div>
     <button class="sharebtn" id="shApp" style="background:#dbeafe;color:#1e40af">🌐 アプリのURLだけ送る</button>
-    <div class="note">「LINEなどで送る」→ 送る相手を選ぶだけ。曲げの内容と、壁・障害物・室内機などの一覧が書かれて、下にリンクが1本付きます。「テキストでコピー」は内容＋読み込み用のデータ付き。相手はそのまま「📥 貼り付けて読込」に貼り付ければ同じ図が開きます。相手はリンクをタップすると同じ図が開きます。ホーム画面のアプリで開きたい時は、LINEでリンクを長押し→コピー → ホーム画面のアプリを開く → 上に出る緑の「📋 コピーしたプランを開く」を押すだけです。</div>
+    <div class="note">「LINEなどで送る」→ 相手はリンクを押すだけで同じ曲げが開きます。<br>もらった文章は「📥 貼り付けて読込」に貼ると開きます。<details style="margin-top:4px"><summary>くわしく</summary>「テキストでコピー」は内容＋読み込み用のデータ付き。ホーム画面のアプリで開きたい時は、LINEでリンクを長押し→コピー → ホーム画面のアプリを開く → 上に出る緑の「📋 コピーしたプランを開く」を押すだけです。</details></div>
     <button class="sharebtn" id="shMore" style="display:none;width:100%;background:var(--bg);color:var(--ink,#334155)">☁️ 保存・データ入りリンクはこちら</button>
   </div>
 </div>
@@ -745,7 +745,7 @@ html[data-app="bend"].norows .stage{flex:none}
 <script>const APP="bend";</script>
 <script src="models.js?v=322"></script>
 <script>/* 詳細の切り替え（2026-11-28 ユーザー）：押すたびに 出す（1）→ 下の部分をしまう（0）→ 数字の欄ごとしまう（2）→ 出す…・pbm_det に覚える・初めは 2（2026-11-28 ユーザー：標準は ▼▼・前に覚えた物も1回だけ 2 に＝pbm_det2） */(function(){const b=document.getElementById("detBtn"),H=document.documentElement;if(!b)return;const set=m=>{H.classList.toggle("nodet",m!=="1");H.classList.toggle("norows",m==="2");b.querySelector(".dti").textContent=m==="1"?"▲":m==="0"?"▼":"▼▼";b.setAttribute("aria-pressed",m==="1"?"false":"true");try{localStorage.setItem("pbm_det",m)}catch(e){}window.dispatchEvent(new Event("resize"))};let m="2";try{m=localStorage.getItem("pbm_det2")?localStorage.getItem("pbm_det")||"2":"2";localStorage.setItem("pbm_det2","1")}catch(e){}if(!/^[012]$/.test(m))m="1";set(m);b.onclick=()=>{m=m==="1"?"0":m==="0"?"2":"1";set(m)}})()</script>
-<script src="core.js?v=419"></script>
+<script src="core.js?v=420"></script>
 <script src="drain.js?v=272"></script>
 <script src="egaku.js?v=26"></script>
 <script src="tanka.js?v=228"></script>

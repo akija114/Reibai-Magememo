@@ -1923,7 +1923,8 @@ function showGuideStep(){
  GUIDE.i=GUIDE.steps[GUIDE.k];sel=GUIDE.i;
  build3D();
  const G=GUIDE.geo||{R:50,Tn:0,D:10,a:90,prev:null},R=G.R;
- T.custom=null;T.tg.set(-G.Tn*0.5,-R*0.3,R*0.6*(dieR()?-1:1));T.th=dieR()?-1.95:-1.2;T.ph=0.95;T.dist=R*45;
+ if(GUIDE.phK!==GUIDE.k){GUIDE.phK=GUIDE.k;GUIDE.ph=0}
+ gdDiag();
  T.cam.near=Math.max(1,R*0.03);T.cam.far=Math.max(T.ext*60,R*400);T.cam.updateProjectionMatrix();T.dirty=true;gdCam();gdCtl();gdAng(-1);
  const rows=LR(),i=GUIDE.i,c=calc(GUIDE.g).out[i],N=GUIDE.steps.length;
  $("#gdTop").innerHTML=`<img alt="" src="${icoSrc("bender")}" style="width:22px;height:22px;vertical-align:-5px;margin-right:4px">曲げ手順 ${GUIDE.k+1}／${N}：${brOn()?legName(GUIDE.g)+" の ":""}${nm(i)} の曲げ`;
@@ -1976,7 +1977,7 @@ function showGuideStep(){
    const n2=$("#gdHitNo");if(n2)n2.onclick=()=>{hb.style.display="none"}}}
  $("#gdMini").innerHTML=`<span>${nm(i)} 曲げ寸法 ${fmt(rows[i].l)}${LEV?"":`<br><small style="color:${rv?"#c2410c":"#b91c1c"};font-size:.85em">${rv?"前に出した寸法":"バックした寸法"} ${fmt(rv?rows[i].l+fwd:rows[i].l-back)}</small>`}</span>${LM?`<span class="${rv?"fw":"bk"}">${rv?MK.b:MK.f}に印</span>`:LEV?`<span class="${rv&&!C45?"fw":"bk"}">${mk}に印</span>`:`<span class="${rv?"fw":"bk"}">${rv?"前に出す":"バック"} ${fmt(rv?fwd:back)}</span>`}<span>${rows[i].a}°${rows[i].a>=180?"返し":""}</span>${hitNow?'<span class="warn">⚠️床</span>':""}<button class="more" id="gdMore">詳細 ▲</button>`;
  $("#gdMore").onclick=()=>setGdMini(false);
- $("#gdPrev").disabled=GUIDE.k===0;$("#gdNext").textContent=GUIDE.k>=N-1?"✅ 終わり":"次の曲げ ▶";if(!gdBusy)$("#gdNext").disabled=false;
+ $("#gdPrev").disabled=GUIDE.k===0;$("#gdNext").textContent=GUIDE.k>=N-1?"✅ 終わり":"次の曲げ ▶";if(!gdBusy)$("#gdNext").disabled=false;gdSwBtn();
 }
 function drawGuideFront(){
  const p=GUIDE.geo&&GUIDE.geo.prev,cx=75,cy=78,R=54;
@@ -2001,16 +2002,27 @@ function drawGuideFront(){
    見る向き GD_VIEW：0 斜め／1 正面（管の手前から）／2 真上（正面を下にして角度が見える）。速さ GD_SPD：0 ふつう／1 はやい（約2秒）／2 とばす */
 let GD_VIEW=0,GD_SPD=0;try{GD_VIEW=+localStorage.getItem("pbm_gdview")||0;GD_SPD=+localStorage.getItem("pbm_gdspd")||0}catch(e){}
 const GDV=["👀 斜め","👀 正面","👀 真上"],GDS=["▶ ふつう","⏩ はやい","⏭ とばす"];
-function gdCam(){if(!GUIDE||!GD_VIEW)return;T.custom=null;T.th=-Math.PI/2;T.ph=GD_VIEW===1?Math.PI/2:0.06;
+/* 🔁 切替（2026-12-08 ユーザー）：オンの時は1つの曲げを ① 寸法（真上から）→「角度の確認」② 角度（真横から）→「曲げる」③ 斜めから曲げる動き → 次の曲げの ① …をくり返す（GUIDE.ph・pbm_gdsw） */
+let GD_SW=0;try{GD_SW=+localStorage.getItem("pbm_gdsw")||0}catch(e){}
+function gdDiag(){const G=GUIDE.geo||{R:50,Tn:0},R=G.R;T.custom=null;T.tg.set(-G.Tn*0.5,-R*0.3,R*0.6*(dieR()?-1:1));T.th=dieR()?-1.95:-1.2;T.ph=0.95;T.dist=R*45;T.dirty=true}
+function gdSwCam(){const G=GUIDE.geo||{R:50},R=G.R,l=(LR()[GUIDE.i]||{l:0}).l||0,ph=GUIDE.ph||0;T.custom=null;
+ if(ph===0){const L=Math.min(l,R*20);T.th=-Math.PI/2;T.ph=0.06;T.tg.set(-L*0.3,0,R*0.3*(dieR()?-1:1));T.dist=Math.max(R*30,L*1.9)}   /* ① 寸法：真上から・曲げる所と手前の管 */
+ else if(ph===1){T.th=-Math.PI/2;T.ph=Math.PI/2;T.tg.set(0,0,0);T.dist=Math.max(R*30,Math.min(l,R*10)+R*14)}   /* ② 角度：真横（目の高さ）から */
+ else gdDiag();   /* ③ 曲げ：斜めから */
+ T.dirty=true}
+function gdSwBtn(){if(!GUIDE||!GD_SW||gdBusy)return;const ph=GUIDE.ph||0,n=$("#gdNext");if(ph===0)n.textContent="角度の確認 ▶";else if(ph===1)n.textContent="曲げる ▶";$("#gdPrev").disabled=GUIDE.k===0&&ph===0}
+function gdSwSet(ph){GUIDE.ph=ph;gdSwCam();gdSwBtn();toast(["① 寸法を見ます（真上から）","② 角度を見ます（真横から）","③ 曲げます（斜めから）"][ph])}
+function gdCam(){if(GUIDE&&GD_SW){gdSwCam();return}if(!GUIDE||!GD_VIEW)return;T.custom=null;T.th=-Math.PI/2;T.ph=GD_VIEW===1?Math.PI/2:0.06;
  if(GD_VIEW===1){const G=GUIDE.geo||{R:50},l=(LR()[GUIDE.i]||{l:0}).l||0;T.tg.set(0,0,0);T.dist=Math.max(G.R*45,l+500)}   /* 正面：曲げる所を真横（目の高さ）から・手前の管の先より外から（2026-11-14 ユーザー：真正面に見たい） */
  T.dirty=true}
 function gdCtl(){let e=$("#gdCtl");if(!e){e=document.createElement("div");e.id="gdCtl";e.style.cssText="position:absolute;right:8px;top:150px;z-index:7;display:flex;flex-direction:column;gap:6px";$("#stage").appendChild(e)}
  if(!GUIDE){e.style.display="none";return}e.style.display="flex";
  const bs="min-height:44px;padding:0 10px;border-radius:12px;border:1.5px solid #cbd5e1;background:#fffffff0;color:#0f172a;font-weight:800;font-size:14px;box-shadow:0 2px 6px #0002";
  const gr=$("#gdRev"),gt=gr?gr.textContent:"",rvOk=gt.startsWith("🔄"),rvOn=gr&&gr.classList.contains("on");   /* 🔄 逆向き（反対から差す）も3Dの中に（2026-11-28 ユーザー） */
- e.innerHTML=`<button id="gdVw" style="${bs}">${GDV[GD_VIEW]}</button><button id="gdSp" style="${bs}">${GDS[GD_SPD]}</button>${rvOk?`<button id="gdRv3" style="${bs}${rvOn?";background:#ea580c;color:#fff;border-color:#ea580c":";background:#fff7edf0;color:#9a3412;border-color:#fdba74"}">🔄 ${gt.includes("後寸法")?"後寸法":"逆向き"}${rvOn?" ON":""}</button>`:""}`;
+ e.innerHTML=`<button id="gdSw" style="${bs}${GD_SW?";background:#0b57d0;color:#fff;border-color:#0b57d0":""}">🔁 切替${GD_SW?" ON":""}</button>${GD_SW?"":`<button id="gdVw" style="${bs}">${GDV[GD_VIEW]}</button>`}<button id="gdSp" style="${bs}">${GDS[GD_SPD]}</button>${rvOk?`<button id="gdRv3" style="${bs}${rvOn?";background:#ea580c;color:#fff;border-color:#ea580c":";background:#fff7edf0;color:#9a3412;border-color:#fdba74"}">🔄 ${gt.includes("後寸法")?"後寸法":"逆向き"}${rvOn?" ON":""}</button>`:""}`;
  const r3=e.querySelector("#gdRv3");if(r3)r3.onclick=()=>{$("#gdRev").click();gdCtl()};
- e.querySelector("#gdVw").onclick=()=>{GD_VIEW=(GD_VIEW+1)%3;try{localStorage.setItem("pbm_gdview",GD_VIEW)}catch(x){}if(GD_VIEW)gdCam();else if(!gdBusy){showGuideStep();return}gdCtl();toast(["斜めから見ます","正面（配管の手前）から見ます","真上から見ます（下が正面・曲げの角度が見えます）"][GD_VIEW])};
+ e.querySelector("#gdSw").onclick=()=>{if(gdBusy)return;GD_SW=GD_SW?0:1;try{localStorage.setItem("pbm_gdsw",GD_SW)}catch(x){}GUIDE.ph=0;showGuideStep();if(GD_SW)toast("切替：① 寸法（真上）→ ② 角度（真横）→ ③ 曲げ（斜め）の順に見ます");else toast("切替をやめました")};
+ const vw=e.querySelector("#gdVw");if(vw)vw.onclick=()=>{GD_VIEW=(GD_VIEW+1)%3;try{localStorage.setItem("pbm_gdview",GD_VIEW)}catch(x){}if(GD_VIEW)gdCam();else if(!gdBusy){showGuideStep();return}gdCtl();toast(["斜めから見ます","正面（配管の手前）から見ます","真上から見ます（下が正面・曲げの角度が見えます）"][GD_VIEW])};
  e.querySelector("#gdSp").onclick=()=>{GD_SPD=(GD_SPD+1)%3;try{localStorage.setItem("pbm_gdspd",GD_SPD)}catch(x){}gdCtl();toast(["ふつうの速さで曲げを見せます","はやい：曲げの動きを約2秒で見せます","とばす：動きなしで次の曲げへ進みます"][GD_SPD])}}
 function gdAng(a){let e=$("#gdAng");if(!e){e=document.createElement("div");e.id="gdAng";e.style.cssText="position:absolute;left:8px;top:150px;z-index:7;background:#0f172ae6;color:#facc15;border-radius:12px;padding:6px 12px;font-weight:900;font-size:22px";$("#stage").appendChild(e)}
  if(a<0||!GUIDE){e.style.display="none";return}e.style.display="";e.textContent=a+"°"}
@@ -2027,7 +2039,7 @@ function closeGuide(){
  build3D();T.th=c.th;T.ph=c.ph;T.dist=c.dist;T.tg.copy(c.tg);fitT(true);
  if(!wf)setFull(false);render();
 }
-$("#gdPrev").onclick=()=>{if(GUIDE&&!gdBusy&&GUIDE.k>0){GUIDE.prog=0;GUIDE.k--;showGuideStep()}};
+$("#gdPrev").onclick=()=>{if(GUIDE&&!gdBusy&&GD_SW&&GUIDE.ph>0){gdSwSet(GUIDE.ph-1);return}if(GUIDE&&!gdBusy&&GUIDE.k>0){GUIDE.prog=0;GUIDE.k--;showGuideStep()}};
 /* 次の曲げへ：今の曲げを動画みたいに曲げてから、配管を次の向きに持ち替える */
 let gdBusy=false;
 /* TA515：曲げる前後の手順（セット→締付け→曲げ→外す）を、重要ポイントの吹き出し付きで動かす */
@@ -2075,11 +2087,11 @@ function animGuideNext(){
   T.grp.quaternion.copy(q0);T.grp.position.copy(p0);
   const turn=()=>{if(!GUIDE){gdBusy=false;return}const k2=Math.min(1,(performance.now()-t0)/(900*F)),q=ease(k2);
    T.grp.quaternion.copy(q0).slerp(q1,q);T.grp.position.copy(p0).lerp(p1,q);T.dirty=true;
-   if(k2<1)requestAnimationFrame(turn);else{gdBusy=false;$("#gdPrev").disabled=GUIDE.k===0;$("#gdNext").disabled=false}};
+   if(k2<1)requestAnimationFrame(turn);else{gdBusy=false;$("#gdPrev").disabled=GUIDE.k===0;$("#gdNext").disabled=false;gdSwBtn()}};
   setTimeout(()=>requestAnimationFrame(turn),250);
  }
 }
-$("#gdNext").onclick=animGuideNext;
+$("#gdNext").onclick=()=>{if(GUIDE&&!gdBusy&&GD_SW){if((GUIDE.ph||0)<1){gdSwSet(1);return}GUIDE.ph=2;gdSwCam()}animGuideNext()};
 $("#gdEnd").onclick=closeGuide;{const x=$("#gdX");if(x)x.onclick=closeGuide;const bx=$("#gdBX");if(bx){bx.addEventListener("touchend",e=>e.stopPropagation());bx.onclick=e=>{e.stopPropagation();setGdMini(true)}}}   // 右上の✕：手順をやめる／くわしい説明を閉じる
 $("#gdRev").onclick=()=>{if(!GUIDE||gdBusy)return;GUIDE.rev[GUIDE.i]=!GUIDE.rev[GUIDE.i];showGuideStep()};
 $("#gdH").onfocus=e=>e.target.select();

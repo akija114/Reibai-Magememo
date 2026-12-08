@@ -428,12 +428,12 @@ html[data-app="bend"] .apps{grid-column:2;grid-row:1;overflow-x:auto;margin-bott
 html[data-app="bend"] .top{grid-column:2;grid-row:2;margin-bottom:4px;flex-wrap:wrap}html[data-app="bend"] .top .tot{flex:1 1 100%;text-align:left;display:flex;gap:8px;flex-wrap:wrap;align-items:baseline}
 html[data-app="bend"] .ezsteps{grid-column:2;grid-row:3}html[data-app="bend"] .bar{grid-column:2;grid-row:4;margin-bottom:4px}
 html[data-app="bend"] #lfBar{grid-column:2;grid-row:5;flex-wrap:wrap}html[data-app="bend"] #legbar{grid-column:2;grid-row:5}
-html[data-app="bend"] #rows{grid-column:2;grid-row:6;padding-top:6px}
+html[data-app="bend"] #rows{grid-column:2;grid-row:6;padding-top:14px}
 html[data-app="bend"] .dock{grid-column:2;grid-row:7;padding:6px 0 max(6px,env(safe-area-inset-bottom,0px))}
 html[data-app="bend"].norows .stage{flex:none}
 /* 右の列を2段に（2026-12-08 ユーザー：横にすると右側が見にくい）：上＝新規・戻す・進む・詳細・📤 を横いっぱいに、下＝長さ・向きを広く */
 html[data-app="bend"] #lfBar{align-items:stretch;row-gap:6px}html[data-app="bend"] #lfBar #legbar{flex:3 1 0;gap:4px}html[data-app="bend"] #lfBar .legundo{flex:1 1 0;width:auto!important}html[data-app="bend"] #lfBar #quickShare{flex:1 1 0;width:auto;margin-bottom:0}
-html[data-app="bend"] #selMini{flex:1 1 100%;order:9;height:54px;gap:6px;margin-bottom:0}html[data-app="bend"] #selMini .mL b{font-size:20px}html[data-app="bend"] #selMini span{font-size:11px}html[data-app="bend"] #selMini .mA{width:48px;font-size:22px}html[data-app="bend"] #selMini .mV b{font-size:19px}
+/* 長さ・向きの段は横向きではしまう（2026-12-08 ユーザー：曲げの一覧と重なる） */html[data-app="bend"] #selMini{display:none!important}
 }
 </style>
 </head>
@@ -747,7 +747,7 @@ html[data-app="bend"] #selMini{flex:1 1 100%;order:9;height:54px;gap:6px;margin-
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>const APP="bend";</script>
 <script src="models.js?v=322"></script>
-<script>/* 詳細の切り替え（2026-11-28 ユーザー）：押すたびに 出す（1）→ 下の部分をしまう（0）→ 数字の欄ごとしまう（2）→ 出す…・pbm_det に覚える・初めは 2（2026-11-28 ユーザー：標準は ▼▼・前に覚えた物も1回だけ 2 に＝pbm_det2） */(function(){const b=document.getElementById("detBtn"),H=document.documentElement;if(!b)return;const set=m=>{H.classList.toggle("nodet",m!=="1");H.classList.toggle("norows",m==="2");b.querySelector(".dti").textContent=m==="1"?"▲":m==="0"?"▼":"▼▼";b.setAttribute("aria-pressed",m==="1"?"false":"true");try{localStorage.setItem("pbm_det",m)}catch(e){}window.dispatchEvent(new Event("resize"))};let m="2";try{m=localStorage.getItem("pbm_det2")?localStorage.getItem("pbm_det")||"2":"2";localStorage.setItem("pbm_det2","1")}catch(e){}if(!/^[012]$/.test(m))m="1";set(m);b.onclick=()=>{m=m==="1"?"0":m==="0"?"2":"1";set(m)}})()</script>
+<script>/* 詳細の切り替え（2026-11-28 ユーザー）：押すたびに 出す（1）→ 下の部分をしまう（0）→ 数字の欄ごとしまう（2）→ 出す…・pbm_det に覚える・初めは 2（2026-11-28 ユーザー：標準は ▼▼・前に覚えた物も1回だけ 2 に＝pbm_det2） */(function(){const b=document.getElementById("detBtn"),H=document.documentElement;if(!b)return;const LS=matchMedia("(orientation:landscape) and (max-height:540px)");/* 横向きは ▼▼ を使わない（▼ にする・2026-12-08 ユーザー） */const set=m0=>{const m=LS.matches&&m0==="2"?"0":m0;H.classList.toggle("nodet",m!=="1");H.classList.toggle("norows",m==="2");b.querySelector(".dti").textContent=m==="1"?"▲":m==="0"?"▼":"▼▼";b.setAttribute("aria-pressed",m==="1"?"false":"true");try{localStorage.setItem("pbm_det",m0)}catch(e){}window.dispatchEvent(new Event("resize"))};let m="2";try{m=localStorage.getItem("pbm_det2")?localStorage.getItem("pbm_det")||"2":"2";localStorage.setItem("pbm_det2","1")}catch(e){}if(!/^[012]$/.test(m))m="1";set(m);b.onclick=()=>{m=LS.matches?(m==="1"?"0":"1"):m==="1"?"0":m==="0"?"2":"1";set(m)};(LS.addEventListener?LS.addEventListener("change",()=>set(m)):LS.addListener(()=>set(m)))})()</script>
 <script src="core.js?v=420"></script>
 <script src="drain.js?v=272"></script>
 <script src="egaku.js?v=27"></script>

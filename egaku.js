@@ -98,6 +98,28 @@ function fromRows(){const R=LR(),rows=R.filter((r,i)=>i<R.length-1||r.l>0);if(ro
    if(al>1e-6){const k2=ax2.map(z=>z/al);u=rotA(u,k2,a);r=rotA(r,k2,a)}else{u=u.map(z=>-z);r=r.map(z=>-z)}d=sn(d2);u=sn(u);r=sn(r)}}
  return out}
 function close(){kmOff();if(MO.on)motClose();if(ov)ov.classList.remove("on");try{localStorage.setItem("pbm_egaku_cur",JSON.stringify({segs:EG.segs}))}catch(e){}}
+/* 長さの札：線をぜんぶ描いた後に、ほかの札・線・画面のはし・下のボタンに重ならない所へ置く。線から離した時だけ細い線と点でその線へ（2026-12-08 ユーザー：2の札が3の札と線に重なって見にくい・3Dと同じように） */
+function labs(x,LB,W,H){
+ const SG=LB.map(o=>[o.a,o.b]),put=[];
+ const hit=(c,w,h,q,e)=>{const x0=c[0]-w/2-e,x1=c[0]+w/2+e,y0=c[1]-h/2-e,y1=c[1]+h/2+e,dx=q[1][0]-q[0][0],dy=q[1][1]-q[0][1];let t0=0,t1=1;const cl=(pp,v)=>{if(Math.abs(pp)<1e-9)return v>=0;const r=v/pp;if(pp<0){if(r>t1)return false;if(r>t0)t0=r}else{if(r<t0)return false;if(r<t1)t1=r}return true};
+  if(!(cl(-dx,q[0][0]-x0)&&cl(dx,x1-q[0][0])&&cl(-dy,q[0][1]-y0)&&cl(dy,y1-q[0][1])))return 0;return (t1-t0)*Math.hypot(dx,dy)};
+ const ov=(c,w,h,R)=>{const ox=Math.min(c[0]+w/2,R[0]+R[2]/2)-Math.max(c[0]-w/2,R[0]-R[2]/2),oy=Math.min(c[1]+h/2,R[1]+R[3]/2)-Math.max(c[1]-h/2,R[1]-R[3]/2);return ox>-4&&oy>-4?(ox+4)*(oy+4):0};
+ LB.map((o,i)=>[o,i]).sort((u,v)=>(v[0].hl?1:0)-(u[0].hl?1:0)).forEach(([o])=>{
+  x.font="bold "+(o.hl?18:14)+"px -apple-system,sans-serif";const w=x.measureText(o.t).width+12,h=o.hl?26:20,a=o.a,b=o.b,L=Math.hypot(b[0]-a[0],b[1]-a[1]);
+  let n=L>1?[-(b[1]-a[1])/L,(b[0]-a[0])/L]:[0,-1];if(n[1]>0)n=[-n[0],-n[1]];   // 初めは線の上側
+  const C=[];[0.5,0.3,0.7].forEach((f,fi)=>{const P=[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f];[1,-1].forEach(sg=>{for(let k=0;k<6;k++){const d=Math.abs(n[0])*w/2+Math.abs(n[1])*h/2+6+k*16;C.push([[P[0]+n[0]*sg*d,P[1]+n[1]*sg*d],P,fi*6+(sg<0?4:0)+k*k*10])}})});
+  let best=null,bc=1e18;
+  for(const[c,P,pen]of C){let cost=pen;for(const R of put){cost+=ov(c,w,h,R)*30;if(cost>=bc)break}if(cost>=bc)continue;
+   for(const q of SG)cost+=hit(c,w,h,q,3)*h*1.5;
+   const ex=Math.max(0,w/2+4-c[0],c[0]+w/2+4-W),ey=Math.max(0,h/2+4-c[1],c[1]+h/2+4-H);cost+=(ex*h+ey*w)*20;
+   if(c[1]+h/2>H-70)cost+=(c[1]+h/2-(H-70))*w*2;   // 下のボタン（ほか・向き・戻す・消す）の所
+   if(c[0]-w/2<100&&c[1]-h/2<80)cost+=400;   // 左上の向きの矢印
+   if(cost<bc){bc=cost;best=[c,P]}}
+  const[c,P]=best;put.push([c[0],c[1],w,h]);
+  const nx=Math.max(c[0]-w/2,Math.min(P[0],c[0]+w/2)),ny=Math.max(c[1]-h/2,Math.min(P[1],c[1]+h/2));
+  if(!hit(c,w,h,[a,b],14)){x.strokeStyle=o.bg;x.lineWidth=1.5;x.beginPath();x.moveTo(P[0],P[1]);x.lineTo(nx,ny);x.stroke();x.fillStyle=o.bg;x.beginPath();x.arc(P[0],P[1],3.5,0,7);x.fill()}   // 線から離した札は、細い線と点でどの線か分かるように
+  x.fillStyle=o.bg;x.beginPath();x.roundRect?x.roundRect(c[0]-w/2,c[1]-h/2,w,h,8):x.rect(c[0]-w/2,c[1]-h/2,w,h);x.fill();x.fillStyle="#fff";x.textBaseline="middle";x.fillText(o.t,c[0]-w/2+6,c[1]+1);x.textBaseline="alphabetic"});
+}
 /* 絵 */
 function draw(){if(!cv)return;dpr=window.devicePixelRatio||1;const W=cv.clientWidth,H=cv.clientHeight;if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
  const x=cx;x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);
@@ -126,11 +148,12 @@ function draw(){if(!cv)return;dpr=window.devicePixelRatio||1;const W=cv.clientWi
  [[2,"上"],[5,"右奥"],[1,"左奥"]].forEach(([k,t])=>{const s=sv(k);x.strokeStyle="#94a3b8";x.beginPath();x.moveTo(g[0],g[1]);x.lineTo(g[0]+s[0]*26,g[1]+s[1]*26);x.stroke();x.fillText(t,g[0]+s[0]*30-8,g[1]+s[1]*30+4)});
  /* 描いた線 */
  const segs=EG.segs.slice();if(EG.cur&&EG.cur.D>=0)segs.push({d:EG.cur.D,n:EG.cur.n,l:0,live:1});
- let p=[0,0,0];x.lineCap="round";x.lineJoin="round";
+ let p=[0,0,0];x.lineCap="round";x.lineJoin="round";const LB=[];
  segs.forEach((s,i)=>{const a=scr(p),q=stp(p,segs,i,s.n),b=scr(q),hl=i===EG.hl&&!s.live;if(hl){x.strokeStyle="rgba(37,99,235,.28)";x.lineWidth=24;x.beginPath();x.moveTo(a[0],a[1]);x.lineTo(b[0],b[1]);x.stroke()} // 今、長さを入れている線を光らせる
   if(PH&&PH.img){x.strokeStyle="#fff";x.lineWidth=(hl?10:7)+5;x.beginPath();x.moveTo(a[0],a[1]);x.lineTo(b[0],b[1]);x.stroke()}   // 写真の上は白いふち
   x.strokeStyle=s.live?"#f59e0b":hl?"#2563eb":s.k?"#dc2626":"#c2703a";x.lineWidth=hl?10:7;x.beginPath();x.moveTo(a[0],a[1]);x.lineTo(b[0],b[1]);x.stroke();
-  const m=[(a[0]+b[0])/2,(a[1]+b[1])/2],t=(hl?"👉 ":"")+(i+1)+(s.k?"（"+s.k+"°）":"")+(s.l?"："+(s.k?"差"+s.l:s.l):hl?"：ここ":"");x.font="bold "+(hl?18:14)+"px -apple-system,sans-serif";const w=x.measureText(t).width+12;x.fillStyle=hl?"#2563eb":s.l?"#0f766e":"#334155";x.beginPath();const bh=hl?26:20;x.roundRect?x.roundRect(m[0]-w/2,m[1]-bh-2,w,bh,8):x.rect(m[0]-w/2,m[1]-bh-2,w,bh);x.fill();x.fillStyle="#fff";x.fillText(t,m[0]-w/2+6,m[1]-(hl?9:7));p=q});
+  const t=(hl?"👉 ":"")+(i+1)+(s.k?"（"+s.k+"°）":"")+(s.l?"："+(s.k?"差"+s.l:s.l):hl?"：ここ":"");LB.push({a,b,t,hl,bg:hl?"#2563eb":s.l?"#0f766e":"#334155"});p=q});
+ labs(x,LB,W,H);
  if(EG.O&&segs.length){const s0=scr([0,0,0]);x.fillStyle="#16a34a";x.beginPath();x.arc(s0[0],s0[1],8,0,7);x.fill();const P=ends(),e=scr(P[P.length-1]);if(!EG.cur){x.strokeStyle="#f97316";x.lineWidth=3;x.beginPath();x.arc(e[0],e[1],14,0,7);x.stroke()}}
  if(EG.cur&&EG.tip)lp(EG.tip);
  const h=ov.querySelector("#egHint");h.textContent=!EG.segs.length?"方眼の上を指でなぞってください。線は「たて・横・奥」に吸い付きます。紙に描く絵と同じでOK。":"線 "+EG.segs.length+"本・曲げ "+Math.max(0,EG.segs.length-1)+"か所。オレンジの丸から続けて描けます。下で長さを入れてください。"}

@@ -837,7 +837,7 @@ function fixLabels(cam,W,H){
 /* 吹き出しどうし・配管と重ならないように、画面の上でずらす（曲げ共有・2026-12-07 ユーザー：文字が被って見えない・3Dの配管とも被らないように）。
    札ごとに「今の所・反対側・配管に沿って左右」を少しずつ遠くまで試して、先に置いた札・配管（太さこみ）にいちばん重ならない所へ */
 function labDeclut(cam,W,H,kpx,sc){
- const L=[];[T.grp,T.bgrp].forEach(g=>{if(g)g.traverseVisible(o=>{const u=o.userData;if(u&&u.px&&u.lab&&o.center&&o.material&&o.material.opacity>0.05)L.push(o)})});if(!L.length)return;
+ const L=[];[T.grp,T.bgrp].forEach(g=>{if(g)g.traverseVisible(o=>{const u=o.userData;if(u&&u.px&&u.lab&&o.center&&o.material&&o.material.opacity>0.05)L.push(o)})});T._ld=[];if(!L.length)return;
  const PS=[];(T.segs||[]).forEach(s=>{const a=s.a.clone().project(cam),b=s.b.clone().project(cam);if(a.z>1||b.z>1)return;const m=s.a.clone().add(s.b).multiplyScalar(0.5),r=(T.mRad||10)/(kpx*Math.max(1e-3,cam.position.distanceTo(m)));PS.push([a.x*W/2,a.y*H/2,b.x*W/2,b.y*H/2,r+3])});
  const hitSeg=(c,w,h,q)=>{const x0=c[0]-w/2-q[4],x1=c[0]+w/2+q[4],y0=c[1]-h/2-q[4],y1=c[1]+h/2+q[4];let t0=0,t1=1;const dx=q[2]-q[0],dy=q[3]-q[1];const cl=(p,v)=>{if(Math.abs(p)<1e-9)return v>=0;const t=v/p;if(p<0){if(t>t1)return false;if(t>t0)t0=t}else{if(t<t0)return false;if(t<t1)t1=t}return true};
   if(!(cl(-dx,q[0]-x0)&&cl(dx,x1-q[0])&&cl(-dy,q[1]-y0)&&cl(dy,y1-q[1])))return 0;return (t1-t0)*Math.hypot(dx,dy)};
@@ -861,8 +861,21 @@ function labDeclut(cam,W,H,kpx,sc){
    if(cost<bc){bc=cost;best=c;if(cost<=-150)break}}
   if(!best)best=c0;put.push([best[0],best[1],w,h]);u._lo=[best[0]-p[0],best[1]-p[1]];
   let q=u._lo;if(u._cu){const dx=q[0]-u._cu[0],dy=q[1]-u._cu[1];if(Math.hypot(dx,dy)>1.5){q=[u._cu[0]+dx*0.3,u._cu[1]+dy*0.3];T.dirty=true}}u._cu=q;   // 動く時はすっと動かす（ぱっと飛ばない）
-  o.center.set(0.5-q[0]/w,0.5-q[1]/h);
+  o.center.set(0.5-q[0]/w,0.5-q[1]/h);T._ld.push([p,q,w,h,o.material.opacity]);
  });
+}
+/* 吹き出しから配管へ細い線（どの札がどの配管か分かるように・2026-12-08 ユーザー） */
+function labLead(){
+ const cv=T.rd&&T.rd.domElement;if(!cv)return;let c=document.getElementById("labLead");
+ const D=T._ld||[];if(!c){if(!D.length)return;c=document.createElement("canvas");c.id="labLead";c.style.cssText="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1";cv.after(c)}
+ const W=T.w,H=T.h,r=Math.min(2,window.devicePixelRatio||1);if(c.width!==Math.round(W*r)||c.height!==Math.round(H*r)){c.width=Math.round(W*r);c.height=Math.round(H*r)}
+ const g=c.getContext("2d");g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,c.width,c.height);if(!D.length)return;
+ g.setTransform(r,0,0,r,W/2*r,H/2*r);g.lineCap="round";
+ const bgd=(()=>{try{return /^(kon|kuro)$/.test(localStorage.getItem("pbm_bg")||"")}catch(e){return false}})();
+ D.forEach(([p,q,w,h,op])=>{const cx=p[0]+q[0],cy=p[1]+q[1],ex=Math.max(cx-w/2,Math.min(cx+w/2,p[0])),ey=Math.max(cy-h/2,Math.min(cy+h/2,p[1]));
+  const L=Math.hypot(ex-p[0],ey-p[1]);if(L<8)return;const a=Math.min(1,op||1);
+  g.strokeStyle=bgd?"rgba(203,213,225,"+0.7*a+")":"rgba(71,85,105,"+0.55*a+")";g.fillStyle=g.strokeStyle;g.lineWidth=1.3;
+  g.beginPath();g.moveTo(p[0],-p[1]);g.lineTo(ex,-ey);g.stroke();g.beginPath();g.arc(p[0],-p[1],2.4,0,Math.PI*2);g.fill()});
 }
 
 function build3D(){build3D0();if(EZ&&DV)ezDvFilter();try{mjTags()}catch(e){}try{dimList()}catch(e){}}
@@ -1542,7 +1555,7 @@ function loop(){
   if(T.custom){tg=T.custom.tg;cam.up.copy(T.custom.up);cam.position.copy(T.custom.pos);cam.lookAt(tg)}
   else{cam.up.set(0,1,0);cam.position.set(tg.x+dist*Math.sin(ph)*Math.sin(th),tg.y+dist*Math.cos(ph),tg.z+dist*Math.sin(ph)*Math.cos(th));cam.lookAt(tg)}
   const rd=T.rd,W=T.w,H=T.h;
-  cam.updateMatrixWorld();fixLabels(cam,W,H);
+  cam.updateMatrixWorld();fixLabels(cam,W,H);if(typeof APP!=="undefined"&&APP==="bend")try{labLead()}catch(e){}
   rd.setScissorTest(false);rd.setViewport(0,0,W,H);rd.render(T.sc,cam);
   const g=Math.round(Math.min(104,Math.min(W,H)*0.34)),gx=W-g-4-(T.full?0:(()=>{const t=$("#tools");return t.classList.contains("hide")?0:t.offsetWidth+6})()),gy=4;
   T._gz=[gx+g/2-W/2,gy+g/2-H/2,g,g];   // 向きの矢印の所（吹き出しをよける・labDeclut）

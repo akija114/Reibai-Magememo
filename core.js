@@ -197,7 +197,7 @@ let GUIDE_H=750;try{GUIDE_H=+localStorage.getItem("pbm_bh")||750}catch(e){}   //
 /* 使うベンダー：曲げ半径R（配管の中心）をサイズごとに持つ。表にないサイズは R=外径×4（4D）。バック＝R×角度/90 */
 const BENDERS={
  ta515:{n:"ギアベンダー TA515",sub:"TASCO 青い本体・クランク・三脚・7分〜44（R=4D）",R:{},S:[22.22,25.4,28.58,31.75,38.1,44.45]},
- g4d:{n:"ギア式 直管ベンダー（ラチェットハンドル）",sub:"TASCO ギア式直管ベンダー・三脚・7/8・1・1-1/8（R=4D）",R:{},S:[22.22,25.4,28.58]},
+ g4d:{n:"ギア式 直管ベンダー TA515M（ラチェット）",sub:"TASCO 黒いヘッド・ラチェット（17mmのスパナでも）で回す・三脚・7分〜1-1/2（38）・ヘッドはサイズごと（R=4D）",R:{},S:[22.22,25.4,28.58,31.75,38.1]},   /* 2026-12-09 ユーザーの動画（TA515M-8）：7分〜38・45°で450なら44引いて406に印（7分のR=外径×4の引きと同じ） */
  ek:{n:"電動 TA515EK-N",sub:"TASCO 電動・三脚・7/8〜1-1/2（ダイスの刻印R）",R:{"22.22":98,"25.4":101,"28.58":102},S:[22.22,25.4,28.58,31.75,38.1]},
  mb:{n:"手動ミニ TA515MB",sub:"TASCO 直管ミニベンダー・1/2〜1-1/4（R=4D）",R:{},S:[12.7,15.88,19.05,22.22,25.4,28.58,31.75]},
  lev:{n:"レバー式 TA540G",sub:"TASCO 2段式クイックアクションカラーベンダー・3分〜6分（メーカーR）",lev:1,R:{"9.52":23.8,"12.7":38,"15.88":57.2,"19.05":76.2},S:[9.52,12.7,15.88,19.05]},
@@ -1319,22 +1319,41 @@ LG.filter(L=>!GM&&hasKid(L)&&!HIDX.has(L.id)).forEach(P0=>{
    const legTo=(x0,y0,z0,x1,z1,rr,mat)=>{const p0=new V(x0,y0,z0*sg),p1=new V(x1,-GUIDE_H,z1*sg),l=new THREE.Mesh(new THREE.CylinderGeometry(rr,rr,p0.distanceTo(p1),8),mat);l.position.copy(p0).add(p1).multiplyScalar(.5);l.quaternion.setFromUnitVectors(Y,p1.clone().sub(p0).normalize());bg.add(l)};
    const rod=(x0,y0,z0,x1,y1,z1,rr,mat)=>{const p0=new V(x0,y0,z0*sg),p1=new V(x1,y1,z1*sg),l=new THREE.Mesh(new THREE.CylinderGeometry(rr,rr,p0.distanceTo(p1),10),mat);l.position.copy(p0).add(p1).multiplyScalar(.5);l.quaternion.setFromUnitVectors(Y,p1.clone().sub(p0).normalize());bg.add(l)};
    if(BMOD==="g4d"){
-   /* 手動ギア式直管ベンダー（TASCO）：黒い本体、シューの下に黒いギア（歯付き）と銀の分度盤、
-      シューの軸の上にソケット＋ラチェットハンドル、反対側にガイド、下に三脚 */
-    add(new THREE.CylinderGeometry(R,R,Dl*1.25,40,1,false,0,Math.PI),metal,-Tn,0,-R);                          // シュー
-    add(new THREE.CylinderGeometry(R*1.45,R*1.45,Dl*0.55,40,1,false,0,Math.PI),blk,-Tn,-Dl*0.95,-R);              // ギア
-    for(let k=0;k<=18;k++){const t=k*Math.PI/18,tt=add(new THREE.BoxGeometry(R*0.12,Dl*0.55,R*0.12),blk,-Tn+Math.sin(t)*R*1.5,-Dl*0.95,-R+Math.cos(t)*R*1.5)}
-    add(new THREE.CylinderGeometry(R*1.8,R*1.8,Dl*0.12,48,1,false,0,Math.PI),metal,-Tn,-Dl*1.3,-R);               // 分度盤（銀）
-    for(let k=0;k<=12;k++){const t=k*Math.PI/12;add(new THREE.BoxGeometry(R*0.03,Dl*0.14,R*0.03),dark,-Tn+Math.sin(t)*R*1.7,-Dl*1.24,-R+Math.cos(t)*R*1.7)}
-    add(new THREE.CylinderGeometry(R*0.17,R*0.17,R*0.75,14),metal,-Tn,Dl*0.62+R*0.37,-R);                         // ソケット
-    rod(-Tn,Dl*0.62+R*0.7,-R,-Tn+R*1.6,Dl*0.62+R*1.5,R*3.4,R*0.07,metal);                                         // ラチェットハンドル
-    rod(-Tn+R*1.25,Dl*0.62+R*1.33,R*2.6,-Tn+R*1.6,Dl*0.62+R*1.5,R*3.4,R*0.11,red);                               // にぎり
-    add(new THREE.BoxGeometry(R*1.6,Dl*1.3,Dl*1.4),blk,-Tn-R*0.85,0,Dl*1.25);                                      // ガイド
-    const kb=add(new THREE.CylinderGeometry(R*0.32,R*0.32,R*0.35,20),blk,-Tn-R*1.9,0,Dl*1.25);kb.rotation.z=Math.PI/2; // ガイドのつまみ
-    const top=-Dl*1.4,BH=R*0.55;
-    add(new THREE.BoxGeometry(R*3.6,BH,R*3.2),blk,-Tn-R*0.3,top-BH/2,-R*0.5);                                     // 本体
-    add(new THREE.CylinderGeometry(R*0.16,R*0.16,R*1.6,10),blk,-Tn-R*0.3,top-BH-R*0.8,-R*0.5);                     // 支柱
-    [0,2.1,4.2].forEach(k=>legTo(-Tn-R*0.3,top-BH-R*1.5,-R*0.5,-Tn-R*0.3+Math.cos(k)*R*3.2,-R*0.5+Math.sin(k)*R*3.2,R*0.07,lg0));
+   /* TASCO ギア式 直管ベンダー TA515M（2026-12-09 ユーザーの動画 TA515M-8 で作り直し）：真ん中の丸いヘッド（シュー）は動かない。
+      下の黒い本体に大きな内歯車と銀の目盛り盤（0〜180°）。つまみ付きの黒いアーム（ガイド・三角の窓）が、ラチェットで回す小さな歯車で
+      内歯車の中を回り、ガイドで配管をヘッドに巻き付ける（曲がるのは0から先の側）。下に三脚。
+      GUIDE.g4c＝ガイドの開き（0＝締めた）・g4k＝つまみの回り。ラチェットは曲げに合わせてふる */
+    const aNow=row.a*Math.min(1,GUIDE.prog||0),op=GUIDE.g4c||0,kt=GUIDE.g4k||0,rs=(GUIDE.prog||0)*row.a/7,cx=-Tn,cz=-R;
+    const sil=new THREE.MeshStandardMaterial({color:0xd6dade,metalness:.6,roughness:.3}),org=new THREE.MeshStandardMaterial({color:0xf59e0b,roughness:.5});
+    const sec=(r,h,y,m,t0,tl)=>{const o=add(new THREE.CylinderGeometry(r,r,h,48,1,false,t0,tl),m,cx,y,cz);if(sg<0)o.scale.z=-1;return o};
+    sec(R-Dl*0.5,Dl*1.0,0,blk,0,Math.PI*2);                                                                        // ヘッド（溝の底）
+    [1,-1].forEach(k=>sec(R+Dl*0.25,Dl*0.2,k*Dl*0.62,blk,0,Math.PI*2));                                            // ヘッドのつば（上下）
+    add(new THREE.CylinderGeometry(R*0.2,R*0.2,Dl*0.3,6),dark,cx,Dl*0.85,cz);                                      // ヘッドの軸
+    sec(R*1.45,Dl*0.5,-Dl*1.1,blk,0,Math.PI*2);                                                                     // 本体（黒）
+    sec(R*1.95,Dl*0.25,-Dl*1.2,sil,-Math.PI/9,Math.PI*11/9);                                                        // 目盛り盤（銀・0〜180°）
+    const pz=(r,t)=>[cx+Math.sin(t)*r,(cz+Math.cos(t)*r)];
+    for(let k=0;k<40;k++){const t=k*Math.PI/20,[x,z]=pz(R*1.3,t),o=add(new THREE.BoxGeometry(R*0.1,Dl*0.3,R*0.13),dark,x,-Dl*0.75,z);o.rotation.y=t*sg}   // 内歯車の歯
+    for(let dg=0;dg<=180;dg+=15){const t=dg*Math.PI/180,L0=dg%45?R*0.12:R*0.24,[x,z]=pz(R*1.95-L0/2-R*0.03,t),o=add(new THREE.BoxGeometry(Math.max(R*0.025,1.5),Dl*0.06,L0),dark,x,-Dl*1.05,z);o.rotation.y=t*sg}   // 目盛り
+    [0,45,90,135,180].forEach(dg=>{const t=dg*Math.PI/180,[x,z]=pz(R*1.62,t),lb=label(dg+"°",R*0.2,"#ffffffcc","#111827");lb.userData.lab=0;lb.position.set(x,-Dl*0.85,z*sg);bg.add(lb)});
+    /* アーム（ヘッドのまわりを回る） */
+    const ag=new THREE.Group();ag.position.set(cx,0,cz*sg);ag.rotation.y=aNow*Math.PI/180*sg;bg.add(ag);
+    const aad=(g,m,x,y,z)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z*sg);ag.add(o);return o};
+    const gz=R+Dl*0.95+op*Dl*2.2,AL=gz+Dl*0.7;
+    aad(new THREE.BoxGeometry(R*0.55,Dl*0.3,AL+R*0.35),blk,0,Dl*0.95,(AL-R*0.35)/2);                                // アーム（黒）
+    aad(new THREE.BoxGeometry(R*0.1,Dl*0.04,AL*0.5),org,R*0.14,Dl*1.12,AL*0.5);                                     // TASCO の字（オレンジ）
+    {const tri=aad(new THREE.ConeGeometry(R*0.1,Dl*0.05,3),new THREE.MeshBasicMaterial({color:0xfacc15}),-R*0.12,Dl*1.12,R-Dl*0.9);tri.rotation.y=sg>0?Math.PI:0}   // 三角の窓（0〜45°）
+    aad(new THREE.BoxGeometry(R*0.85,Dl*1.3,Dl*0.9),blk,R*0.2,0,gz);                                                 // ガイド（配管の外からはさむ）
+    aad(new THREE.CylinderGeometry(Dl*0.2,Dl*0.2,Dl*0.5,10),metal,0,Dl*1.2,gz);                                      // つまみの軸
+    {const kn=new THREE.Group();kn.position.set(0,Dl*1.55,gz*sg);kn.rotation.y=kt*Math.PI*3;ag.add(kn);
+     const k1=new THREE.Mesh(new THREE.CylinderGeometry(Dl*0.95,Dl*1.05,Dl*0.7,20),blk);kn.add(k1);
+     for(let k=0;k<6;k++){const r1=new THREE.Mesh(new THREE.BoxGeometry(Dl*0.25,Dl*0.6,Dl*0.25),dark);r1.position.set(Math.sin(k*Math.PI/3)*Dl,0,Math.cos(k*Math.PI/3)*Dl);kn.add(r1)}}   // つまみ（ぎざぎざ）
+    aad(new THREE.CylinderGeometry(R*0.12,R*0.12,Dl*0.5,6),dark,0,Dl*1.3,R*0.42);                                    // 小さい歯車の軸（六角・17mm）
+    {const hg=new THREE.Group();hg.position.set(0,Dl*1.6,R*0.42*sg);hg.rotation.y=(Math.PI*0.55+Math.sin(rs)*0.45)*sg;ag.add(hg);
+     const h1=new THREE.Mesh(new THREE.CylinderGeometry(R*0.17,R*0.17,Dl*0.3,20),metal);hg.add(h1);
+     const h2=new THREE.Mesh(new THREE.BoxGeometry(R*2.8,Dl*0.16,R*0.2),metal);h2.position.x=R*1.45;hg.add(h2);
+     const h3=new THREE.Mesh(new THREE.BoxGeometry(R*0.9,Dl*0.2,R*0.26),dark);h3.position.x=R*2.5;hg.add(h3)}       // ラチェットハンドル
+    add(new THREE.BoxGeometry(R*0.6,R*0.8,R*0.6),blk,cx,-Dl*1.35-R*0.4,cz);                                       // 台の受け
+    [0,2.1,4.2].forEach(k=>legTo(cx,-Dl*1.35-R*0.8,cz,cx+Math.cos(k)*R*3,cz+Math.sin(k)*R*3,R*0.07,lg0));            // 三脚
    }else if(BMOD==="lev"||BMOD==="levb"){
    /* レバー式（2段式クイックアクション）：色付きの丸いシュー＋フック、固定ハンドルと動くハンドル（ガイド付き）。手に持って使う */
     const cc=BMOD==="levb"?0x1e40af:Dl<11?0xdc2626:Dl<14?0xeab308:Dl<17?0x1d4ed8:0x0f766e,col=new THREE.MeshStandardMaterial({color:cc,roughness:.45,metalness:.2});
@@ -1931,7 +1950,7 @@ function showGuideStep(){
  T.cam.near=Math.max(1,R*0.03);T.cam.far=Math.max(T.ext*60,R*400);T.cam.updateProjectionMatrix();T.dirty=true;gdCam();gdCtl();gdAng(-1);
  const rows=LR(),i=GUIDE.i,c=calc(GUIDE.g).out[i],N=GUIDE.steps.length;
  $("#gdTop").innerHTML=`<img alt="" src="${icoSrc("bender")}" style="width:22px;height:22px;vertical-align:-5px;margin-right:4px">曲げ手順 ${GUIDE.k+1}／${N}：${brOn()?legName(GUIDE.g)+" の ":""}${nm(i)} の曲げ`;
- $("#gdLeg").textContent=(benOn(SIZES[legSize(GUIDE.g)][1])&&BENDERS[benFor(SIZES[legSize(GUIDE.g)][1])].lev)?"赤い輪＝印をつける所（ここをマーク／ラインに合わせる）、うすいオレンジ＝曲げた後の形":(dieR()?"シューが右・ガイドが左・ハンドルが左端":"シューが左・ガイドが右・ハンドルが右端")+"（台が水平）。赤い輪＝赤いライン（シューの0）、うすいオレンジ＝曲げた後の形";
+ $("#gdLeg").textContent=benFor(SIZES[legSize(GUIDE.g)][1])==="g4d"?"黒いアーム（つまみ・ガイド）がヘッドのまわりを回って曲げる（台が水平）。赤い輪＝ヘッドの0、うすいオレンジ＝曲げた後の形":(benOn(SIZES[legSize(GUIDE.g)][1])&&BENDERS[benFor(SIZES[legSize(GUIDE.g)][1])].lev)?"赤い輪＝印をつける所（ここをマーク／ラインに合わせる）、うすいオレンジ＝曲げた後の形":(dieR()?"シューが右・ガイドが左・ハンドルが左端":"シューが左・ガイドが右・ハンドルが右端")+"（台が水平）。赤い輪＝赤いライン（シューの0）、うすいオレンジ＝曲げた後の形";
  drawGuideFront();
  const p=G.prev;let how;
  if(!p)how="1つ目の曲げ：向きは自由。台に置いて曲げるだけ";
@@ -1958,6 +1977,10 @@ function showGuideStep(){
   `印を赤いライン（シューの0）に合わせて<br>`+(rv2?`<b class="fw">前に出す ${fmt(fwd)}mm</b><small>（逆向き：${bRtxt(Dg)}÷2${aa!==90?"×"+aa+"/90":""}）</small>`:`<b class="bk">バック ${fmt(back)}mm</b><small>（${bRtxt(Dg)}${aa!==90?"×"+aa+"/90":""}）</small>`)+
   `<br>曲げ角度 <b>${aa}°${aa>=180?"（返し）":""}</b> <small>（戻り分 1〜2°多めに）</small><span class="big">${how}</span><small style="color:#94a3b8">シュー位置で印をつける時：前の印から ${fmt(c.shoe)}（端から ${fmt(c.cum)}）</small>`;
  if(!LEV&&BK==="ta515")$("#gdTxt").innerHTML+=`<div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:#f1f5f9;font-size:13px;line-height:1.55;color:#0f172a"><b>曲げ方（TA515）</b><br>① 曲げ寸法の所に印 → そこから<b>バック ${fmt(bR(SIZES[legSize(GUIDE.g)][1])*rows[i].a/90)}</b> の所にもう1つ印<br>② バックした印をシューの<b>0（赤いライン）に合わせる</b><br>③ 留め金具で配管を止める<br>④ ガイドの先端を0に合わせる（0より少し内側〔15〜20mm〕だとシワができにくい）<br>⑤ 締付け：ゆっくり、ハンドルが回らなくなるまで<br>⑥ 曲げ：シューの目盛りで ${rows[i].a}°まで（戻り分 1〜2°多めに）<br>⑦ 外す：留め金具とガイドを外す<br><small>「次の曲げ ▶」で、この順に動きと吹き出しで見られます</small></div>`;   /* 2026-11-01 ユーザー：いつも0に合わせる。上の吹き出しは出さない */
+ if(!LEV&&BK==="g4d"){const bk4=bR(Dg)*aa/90,s45=aa===45&&((i>0&&rows[i-1].a===45)||(rows[i+1]&&rows[i+1].a===45));   /* 2026-12-09 ユーザーの動画（TA515M-8）：しくみ・曲げ方・注意 */
+  $("#gdTxt").innerHTML+=`<div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:#f1f5f9;font-size:13px;line-height:1.55;color:#0f172a"><b>しくみ（ギア式 直管ベンダー TA515M）</b><br>真ん中の丸い<b>ヘッド</b>は動かない。つまみの付いた<b>黒いアーム</b>が、ラチェットで回す小さな歯車と下の大きな<b>内歯車</b>でヘッドのまわりを回り、ガイドで配管をヘッドに巻き付ける。角度は<b>銀の目盛り</b>（0〜180°）、0〜45°はアームの<b>三角の窓</b>で見る</div>`+
+  `<div style="margin-top:6px;padding:8px 10px;border-radius:10px;background:#f1f5f9;font-size:13px;line-height:1.55;color:#0f172a"><b>曲げ方</b><br>① ヘッドを配管のサイズ（${szName(Dg)}）に合わせる<br>② ${i>0?"前の曲げの芯":"管の端"}から <b>${fmt(rv2?rows[i].l+fwd:rows[i].l-bk4)}</b> に印（${rv2?fmt(rows[i].l)+"＋"+fmt(fwd):"曲げたい寸法 "+fmt(rows[i].l)+" から "+fmt(bk4)+" 引く"}）<br>③ 印をヘッドの<b>0</b>に合わせる${i>0?"・<b>曲げ出しをそろえる</b>（前の曲げの向き）":""}<br>④ つまみを締めて、ガイドで配管をはさむ<br>⑤ ラチェット（17mmのスパナでも）で回す：目盛り <b>${aa}°</b> まで${aa>=90?"（気持ち多めに）":"（戻り分 1〜2°多めに）"}<br>⑥ 角度を確かめる<br>⑦ つまみをゆるめて外す<br><small>「次の曲げ ▶」で、この順に動きと吹き出しで見られます</small></div>`+
+  `<div style="margin-top:6px;padding:8px 10px;border-radius:10px;background:#fff7ed;font-size:13px;line-height:1.55;color:#7c2d12"><b>⚠️ 注意</b><br>・ヘッドは配管のサイズごと（インチ用・7分〜1-1/2）。引く寸法（バック）はヘッドの大きさで変わる<br>・曲げ出し（2つ目からの向き）をしっかりそろえる。ずれると後で直すのが難しい<br>・角度は曲げすぎに注意。少しのズレは直せるが、曲げすぎは戻しにくい<br>・90°は戻る分、気持ち多めに曲げる${s45?"<br>・<b>S字（45°・45°）</b>：ずらしたい寸法×1.4 が曲げと曲げの間（このアプリの寸法はもう計算ずみ）":""}<br><small>例：7分・45°で 450 にしたい時は、44 引いて 406 に印</small></div>`}
  $("#gdBen").innerHTML=`<img alt="" src="${icoSrc("bender")}" style="width:20px;height:20px;vertical-align:-5px;margin-right:4px">ベンダー：${benOn(Dg)?BD.n+"（"+bRtxt(Dg)+"）":"⚠️ "+szName(Dg)+"に使えるベンダーが登録されていません"+" 非対応（標準 外径×4で表示）"} ▸`;
  $("#gdDie").textContent="ダイスの位置：後ろから見て "+(DIE_R?"右 ▶（タップで左）":"◀ 左（タップで右）");
  $("#gdDie").style.display=(LEV&&!BD.rat)||BK==="ta515"?"none":"";   // レバー式にはダイスが無いので出さない。RB-147W は「正曲げ／逆曲げ」の切りかえに使う
@@ -2060,26 +2083,38 @@ const TA_TIP=(k,o)=>[
  "⑥ "+Y_("締付け")+"：ゆっくり体重をかけて、ハンドルが回らなくなるまで<br><small style='font-weight:600'>弱いと外側が平らに・内側にしわ。急に締めるとピンが折れる</small>",
  "⑦ "+Y_("曲げ")+"：シューの目盛りで "+o.a+"° まで（戻り分 1〜2°多めに）",
  "⑧ "+Y_("外す")+"：留め金具とガイドをゆるめて外す"][k];
+/* ギア式 直管ベンダー TA515M の手順の吹き出し（2026-12-09 ユーザーの動画） */
+const G4_TIP=(k,o)=>[
+ "① "+Y_("ヘッド")+"を配管のサイズに合わせる<br><small style='font-weight:600'>ヘッドはサイズごと（インチ用・7分〜1-1/2）。引く寸法はヘッドの大きさで決まる</small>",
+ "② "+(o.i>0?"前の曲げの芯":"管の端")+"から "+Y_(fmt(o.rv?o.l+o.bk/2:o.l-o.bk))+" に<b>印</b><br><small style='font-weight:600'>"+(o.rv?"逆向き："+fmt(o.l)+" に "+fmt(o.bk/2)+" 足す":"曲げたい寸法 "+fmt(o.l)+" から "+fmt(o.bk)+" 引く（"+o.a+"°の分）")+"</small>",
+ "③ 印をヘッドの<b style='color:#f87171'>0</b>に合わせる"+(o.i>0?"<br><small style='font-weight:600'>"+Y_("曲げ出しをそろえる")+"：前の曲げの向きを合わせる。ずれると後で直すのが難しい</small>":""),
+ "④ "+Y_("つまみ")+"を締めて、ガイドで配管をはさむ",
+ "⑤ "+Y_("ラチェット")+"で回す（17mmのスパナでも）：目盛り "+o.a+"° まで<br><small style='font-weight:600'>"+(o.a<=45?"0〜45°はアームの三角の窓で見る。":"")+(o.a>=90?"90°は気持ち多めに（戻る分）":"戻り分 1〜2°多めに")+"</small>",
+ "⑥ "+Y_("角度を確かめる")+"<br><small style='font-weight:600'>少しのズレは直せるが、曲げすぎは戻しにくい</small>",
+ "⑦ "+Y_("つまみをゆるめて")+"外す"][k];
 function animGuideNext(){
  if(!GUIDE||gdBusy)return;gdBusy=true;
  const btns=[$("#gdPrev"),$("#gdNext")];btns.forEach(b=>b.disabled=true);
  const last=GUIDE.k>=GUIDE.steps.length-1;
  if(GD_SPD===2){gdBusy=false;btns.forEach(b=>b.disabled=false);if(last){GUIDE.prog=0;closeGuide()}else{GUIDE.prog=0;GUIDE.k++;showGuideStep()}return}
  const ease=k=>k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
- const Dg0=SIZES[legSize(GUIDE.g)][1],TA=benFor(Dg0)==="ta515",F=GD_SPD===1?0.55:1,setTimeout=(f,ms)=>window.setTimeout(f,ms*F);
+ const Dg0=SIZES[legSize(GUIDE.g)][1],TA=benFor(Dg0)==="ta515",G4=benFor(Dg0)==="g4d",F=GD_SPD===1?0.55:1,setTimeout=(f,ms)=>window.setTimeout(f,ms*F);
  /* 1つの動き：ms かけて f(k) を呼ぶ */
  const run=(ms,f,next)=>{ms*=F;const t0=performance.now(),st2=()=>{if(!GUIDE){gdBusy=false;gdTip("");return}const k=Math.min(1,(performance.now()-t0)/ms);f(ease(k));build3D();T.dirty=true;if(k<1)requestAnimationFrame(st2);else setTimeout(next,350)};requestAnimationFrame(st2)};
- const bend=()=>run(TA?1800:1400,k=>{GUIDE.prog=Math.max(0.001,k);gdAng(Math.round(ri.a*k))},after);
+ const bend=()=>run(TA||G4?1800:1400,k=>{GUIDE.prog=Math.max(0.001,k);gdAng(Math.round(ri.a*k))},after);
  function after(){if(!GUIDE){gdBusy=false;return}
-  const fin=()=>{gdTip("");GUIDE.cl=0;GUIDE.tw=0;GUIDE.sl=0;GUIDE.hk=1;GUIDE.mk2=1;afterBend()};
+  const fin=()=>{gdTip("");GUIDE.cl=0;GUIDE.tw=0;GUIDE.sl=0;GUIDE.hk=1;GUIDE.mk2=1;GUIDE.g4c=0;GUIDE.g4k=0;afterBend()};
+  if(G4&&F===1){gdTip(G4_TIP(5,to));wait(1900,()=>{gdTip(G4_TIP(6,to));run(1000,k=>{GUIDE.g4c=k;GUIDE.g4k=1-k},()=>setTimeout(fin,600))});return}
   if(TA&&F===1){gdTip(TA_TIP(7,to));run(1000,k=>{GUIDE.cl=k;if(!trv)GUIDE.hk=1-k;GUIDE.prog=1-0.03*k},()=>setTimeout(fin,700))}else fin()}
- const ri=LR()[GUIDE.i]||{l:0,a:90},trv=!!(GUIDE.rev&&GUIDE.rev[GUIDE.i]),to={l:ri.l,a:ri.a,bk:bR(Dg0)*ri.a/90},wait=(ms,next)=>run(ms,()=>{},next);
+ const ri=LR()[GUIDE.i]||{l:0,a:90},trv=!!(GUIDE.rev&&GUIDE.rev[GUIDE.i]),to={l:ri.l,a:ri.a,bk:bR(Dg0)*ri.a/90,i:GUIDE.i,rv:trv},wait=(ms,next)=>run(ms,()=>{},next);
  /* ⑤ガイド → ⑥締付け → ⑦曲げ */
  const setG=()=>{gdTip(TA_TIP(4,to));run(1300,k=>{GUIDE.cl=1-k},()=>{gdTip(TA_TIP(5,to));run(1300,k=>{GUIDE.tw=k},()=>{gdTip(TA_TIP(6,to));bend()})})};
  if(TA&&F<1){GUIDE.cl=0;GUIDE.tw=1;GUIDE.hk=1;GUIDE.mk2=1;GUIDE.sl=0;bend()}   /* はやい：準備の説明はとばして曲げだけ */
  else if(TA&&!trv){GUIDE.cl=1;GUIDE.tw=0;GUIDE.hk=0;GUIDE.mk2=0;const sl0=-(to.bk+bR(Dg0)*0.9);GUIDE.sl=sl0;   /* ①黒い印 → ②バックしたオレンジの印 → ③0に合わせる → ④留め金具 */
   gdTip(TA_TIP(0,to));wait(1700,()=>{GUIDE.mk2=1;gdTip(TA_TIP(1,to));wait(1900,()=>{gdTip(TA_TIP(2,to));run(1600,k=>{GUIDE.sl=sl0*(1-k)},()=>{gdTip(TA_TIP(3,to));run(1000,k=>{GUIDE.hk=k},setG)})})})}
  else if(TA){GUIDE.cl=1;GUIDE.tw=0;setG()}
+ else if(G4&&F===1){GUIDE.g4c=1;GUIDE.g4k=0;   /* ギア式 TA515M：①ヘッド → ②印 → ③0に合わせる → ④つまみ → ⑤ラチェットで曲げ（曲げた後 ⑥確かめる → ⑦外す） */
+  gdTip(G4_TIP(0,to));wait(1900,()=>{gdTip(G4_TIP(1,to));wait(2300,()=>{gdTip(G4_TIP(2,to));wait(GUIDE.i>0?2300:1700,()=>{gdTip(G4_TIP(3,to));run(1300,k=>{GUIDE.g4c=1-k;GUIDE.g4k=k},()=>{gdTip(G4_TIP(4,to));bend()})})})})}
  else bend();
  function afterBend(){
   if(last){setTimeout(()=>{gdBusy=false;GUIDE.prog=0;closeGuide()},700);return}
@@ -2362,7 +2397,8 @@ const ASK=[
  {t:"📤 LINEで送る",k:["送","おく","おくり","おくる","LINE","ライン","らいん","共有","きょうゆう","仲間","相手"],d:"右下の 📤 →「LINEなどで送る」。相手はリンクを押すと同じ曲げが開きます。",go:()=>$("#quickShare").click(),v:13},
  {t:"📥 送られた曲げを開く",k:["貼り付け","はりつけ","読込","読み込","よみこ","もらった","届いた","受け取"],d:"もらった文章を長押しでコピー → 📤 →「📥 貼り付けて読込」に貼ります。",go:()=>$("#shPaste")&&$("#shPaste").click(),v:14},
  {t:"🔩 吊りバンド（支持）",k:["支持","しじ","バンド","ばんど","吊","つり","ピッチ"],d:"3Dの右の吊りバンドのボタン：押す＝支持の設定、長押し＝出す／消す。",go:()=>$("#supBtn")&&$("#supBtn").click()},
- {t:"🎬 曲げ手順（ベンダーの動き）",k:["手順","てじゅん","ベンダー","べんだー","曲げ方","まげかた","バック","印","しるし","罫書"],d:"曲げを入れたら「曲げ手順」で、ベンダーで曲げる順番と印を付ける寸法を動きで見られます。",v:0}];
+ {t:"🎬 曲げ手順（ベンダーの動き）",k:["手順","てじゅん","ベンダー","べんだー","曲げ方","まげかた","バック","印","しるし","罫書"],d:"曲げを入れたら「曲げ手順」で、ベンダーで曲げる順番と印を付ける寸法を動きで見られます。",v:0},
+ {t:"⚙️ ギア式 直管ベンダー（TA515M）の使い方",k:["ギア","ぎあ","TA515M","ラチェット","らちぇっと","直管ベンダー","ヘッド","三角の窓","S字","1.4"],d:"曲げ手順で「🔧 ベンダー」から「ギア式 直管ベンダー TA515M」を選ぶと、しくみ・注意と、ヘッド合わせ→印（寸法から引く）→0に合わせる→つまみ→ラチェットで曲げる→確かめる→外す、の動きが見られます。",v:0}];
 function askNorm(s){return String(s||"").replace(/[Ａ-Ｚａ-ｚ０-９＋]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).toLowerCase().replace(/\s/g,"")}
 function askFind(q){q=askNorm(q);if(!q)return[];return ASK.map(a=>{let s=0;a.k.forEach(k=>{k=askNorm(k);if(q.includes(k))s+=k.length+1;else if(k.length>1&&k.includes(q))s+=1});if(askNorm(a.t).includes(q))s+=2;return[s,a]}).filter(x=>x[0]>0).sort((x,y)=>y[0]-x[0]).slice(0,3).map(x=>x[1])}
 function askHtml(){return `<div style="background:#eff6ff;border:2px solid #2563eb;border-radius:14px;padding:10px;margin:8px 0 6px"><b style="font-size:16px">🙋 何をしたいですか？</b><div style="display:flex;gap:6px;margin-top:6px"><input id="askIn" enterkeyhint="search" placeholder="例：45度・液管のサイズ・送る" style="flex:1;min-width:0;height:46px;font-size:16px;border:1px solid #94a3b8;border-radius:10px;padding:0 10px"><button id="askGo" style="height:46px;padding:0 14px;border:0;border-radius:10px;background:#2563eb;color:#fff;font-weight:900;font-size:15px">さがす</button></div><div style="font-size:12px;color:#475569;margin-top:4px">キーボードのマイクで話しても入れられます</div><div id="askRes"></div></div>`}

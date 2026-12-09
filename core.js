@@ -1364,8 +1364,9 @@ LG.filter(L=>!GM&&hasKid(L)&&!HIDX.has(L.id)).forEach(P0=>{
     add(new THREE.BoxGeometry(R*0.5,Dl*1.2,Dl*0.5),metal,-Tn-R*0.6,0,Dl*0.75);                                      // フック
     {const l0=label("0",R*0.22,"#ffffffcc","#b91c1c");l0.userData.lab=0;l0.position.set(-Tn,Dl*0.9,-R*0.2*sg);bg.add(l0)}   // シューの0
     const gc=new THREE.MeshStandardMaterial({color:BMOD==="levb"?0x3b5bdb:0x111827,roughness:.6});
-    rod(-Tn,Dl*0.9,-R,-Tn-R*1.2-Math.max(R*5,300),Dl*0.9,-R*0.6,Math.max(Dl*0.28,5),metal);                        // 固定ハンドル
-    rod(-Tn-R*1.2-Math.max(R*5,300)*0.75,Dl*0.9,-R*0.7,-Tn-R*1.2-Math.max(R*5,300),Dl*0.9,-R*0.6,Math.max(Dl*0.45,8),gc);
+    {const HL=R*1.2+Math.max(R*5,300),hx=-Tn-R*0.3;   // 固定ハンドル：配管と直角（はじめはレバーとL字・曲げ終わると2本が並ぶ。2026-12-09 ユーザー：L字から始める道具）
+    rod(-Tn,Dl*0.9,-R,hx,Dl*0.9,-R-HL,Math.max(Dl*0.28,5),metal);
+    rod(hx,Dl*0.9,-R-HL*0.75,hx,Dl*0.9,-R-HL,Math.max(Dl*0.45,8),gc)}
     /* 動くハンドル・ガイド（シューの中心のまわりを回る） */
     const lg=new THREE.Group();lg.position.set(-Tn,0,-R*sg);lg.rotation.y=(row.a*Math.min(1,GUIDE.prog||0)-(GUIDE.lv0||0)*20)*Math.PI/180*sg;bg.add(lg);
     const lad=(g,m,x,y,z)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z*sg);lg.add(o);return o};
@@ -1988,7 +1989,7 @@ function showGuideStep(){
  if(!LEV&&BK==="ta515")$("#gdTxt").innerHTML+=`<div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:#f1f5f9;font-size:13px;line-height:1.55;color:#0f172a"><b>曲げ方（TA515）</b><br>① 曲げ寸法の所に印 → そこから<b>バック ${fmt(bR(SIZES[legSize(GUIDE.g)][1])*rows[i].a/90)}</b> の所にもう1つ印<br>② バックした印をシューの<b>0（赤いライン）に合わせる</b><br>③ 留め金具で配管を止める<br>④ ガイドの先端を0に合わせる（0より少し内側〔15〜20mm〕だとシワができにくい）<br>⑤ 締付け：ゆっくり、ハンドルが回らなくなるまで<br>⑥ 曲げ：シューの目盛りで ${rows[i].a}°まで（戻り分 1〜2°多めに）<br>⑦ 外す：留め金具とガイドを外す<br><small>「次の曲げ ▶」で、この順に動きと吹き出しで見られます</small></div>`;   /* 2026-11-01 ユーザー：いつも0に合わせる。上の吹き出しは出さない */
  if(LEV&&!BD.rat){   /* レバー式：しくみ・印の合わせ方・コツ（2026-12-09 ユーザーの動画：左から測ったらL・右からR・45°は Lと0／Rと0の真ん中） */
   const B0="margin-top:8px;padding:8px 10px;border-radius:10px;background:#f1f5f9;font-size:13px;line-height:1.55;color:#0f172a",td="padding:3px 6px;border-top:1px solid #e2e8f0";
-  $("#gdTxt").innerHTML+=`<div style="${B0}"><b>しくみ（レバー式ベンダー）</b><br>丸い<b>シュー</b>（0〜180°の目盛り）に配管を入れて<b>フック</b>で止め、ガイドの付いた<b>レバー</b>を引くと、配管がシューに巻き付く。レバーに <b>L・R・45</b>、シューに <b>0</b> の印</div>`+
+  $("#gdTxt").innerHTML+=`<div style="${B0}"><b>しくみ（レバー式ベンダー）</b><br>2本のハンドルを<b>L字（直角）</b>に開いて、丸い<b>シュー</b>（0〜180°の目盛り）に配管を入れて<b>フック</b>で止め、ガイドの付いた<b>レバー</b>を引くと、配管がシューに巻き付く。レバーに <b>L・R・45</b>、シューに <b>0</b> の印</div>`+
   `<div style="${B0}"><b>印の合わせ方</b><table style="width:100%;border-collapse:collapse;margin-top:4px;font-size:13px"><tr style="color:#64748b;font-size:12px"><td></td><td>左から測った</td><td>右から測った</td></tr><tr><td style="${td}">90°</td><td style="${td}"><b>${MK.f}</b></td><td style="${td}"><b>${MK.b}</b></td></tr><tr><td style="${td}">45°</td><td style="${td}"><b>${MK.f}と0の真ん中</b></td><td style="${td}"><b>${MK.b}と0の真ん中</b></td></tr></table><small>今の曲げ：${rv2?"右":"左"}から測った・${aa}° → <b>${aa===90||aa===45?mk:"印が合わない角度（曲げた後に測る）"}</b></small></div>`+
   `<div style="${B0.replace("#f1f5f9","#fff7ed").replace("#0f172a","#7c2d12")}"><b>💡 コツ</b><br>・数字とアルファベット（L・R・45・0）の印がポイント<br>・仕上げたい寸法の所に<b>鉛筆で細く</b>印を付ける<br>・先にレバーの<b>0</b>をシューの<b>0</b>に合わせてから、印を合わせる<br>・左から測ったか右から測ったかで L／R が変わる。まちがえると寸法がずれる<br>・90°は戻り分 1〜2°多めに<br>・90°・45°以外は印が合わないので、曲げた後に測って確かめる<br><small>動画の例：4分の配管の 200mm の所に印 → 印を R に合わせて曲げる<br>「次の曲げ ▶」で、この順に動きと吹き出しで見られます</small></div>`}
  if(!LEV&&BK==="g4d"){const bk4=bR(Dg)*aa/90,s45=aa===45&&((i>0&&rows[i-1].a===45)||(rows[i+1]&&rows[i+1].a===45));   /* 2026-12-09 ユーザーの動画（TA515M-8）：しくみ・曲げ方・注意 */
@@ -2109,7 +2110,7 @@ const G4_TIP=(k,o)=>[
 /* レバー式ベンダーの手順の吹き出し（2026-12-09 ユーザーの動画：鉛筆で印・0を合わせる・印を L／R（45°は0との真ん中）に） */
 const LV_TIP=(k,o)=>[
  "① 仕上げたい寸法 "+Y_(fmt(o.l))+" の所に<b>鉛筆で細く印</b><br><small style='font-weight:600'>"+(o.rv?"右":"左")+"から測った（L／R が変わる）</small>",
- "② 配管をシューの溝に入れて、"+Y_("フック")+"で止める",
+ "② ハンドルを"+Y_("L字（直角）")+"に開いて、配管をシューの溝に入れ、"+Y_("フック")+"で止める",
  "③ レバーの "+Y_("0")+" を、シューの "+Y_("0")+" に合わせる",
  "④ 印を "+Y_(o.mk)+" に合わせる<br><small style='font-weight:600'>"+(o.a===45?"45°：左から測ったら Lと0の真ん中・右からなら Rと0の真ん中":o.a===90?"90°：左から測ったら L・右からなら R":"90°・45°以外は印が合わない。曲げた後に測って確かめる")+"</small>",
  "⑤ "+Y_("レバーをゆっくり引いて")+"、目盛り "+o.a+"° まで<br><small style='font-weight:600'>"+(o.a>=90?"戻り分 1〜2°多めに":"戻り分を見て少し多めに")+"</small>",

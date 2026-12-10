@@ -1,0 +1,74 @@
+/* 📮 使った人の声と、使った回数・時間（曲げ共有だけ・team.js の後に読む・2026-12-10 ユーザー：材料屋にも送った・だれが何人使っているか・使いやすい／使いにくい／直して欲しい）
+   ・集めるのは「この端末の印（でたらめの番号 pbm_did）・開いた時刻・閉じた時刻・版・自分で入れた名前」だけ。場所・曲げの中身は集めない
+   ・保存先：team.js と同じ Firebase（匿名ログイン）。st_ses＝1回開いて閉じるまで、st_fb＝送ってくれた声。読めるのは持ち主（kanri.html）だけ（cad/firestore.rules）
+   ・声：❓ の画面の上「📮 ご意見を送る」→ 使いやすい点／使いにくい点／直して欲しい点 → 項目（いくつでも）＋自由に書く → お礼。持ち主の返事は、次に開いた時に出す
+   ・電波が無い時は端末に残して、あとで送る（pbm_koe_q） */
+(function(){
+if(typeof APP==="undefined"||APP!=="bend")return;
+const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k)||"";localStorage.setItem(k,v)}catch(e){return ""}};
+const lj=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const rid=n=>{const a="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789",r=new Uint8Array(n);crypto.getRandomValues(r);return [...r].map(x=>a[x%a.length]).join("")};
+const FX=()=>window.__TM&&window.__TM.fx?window.__TM.fx():Promise.reject(new Error("no fx"));
+const VERN=()=>{const t=(document.getElementById("appVer")||{}).textContent||"";return t.replace(/^今の版：/,"")};
+let did=ls("pbm_did");if(!did){did=rid(10);ls("pbm_did",did)}
+const nm=()=>(ls("pbm_koe_nm")||ls("pbm_me")||"").slice(0,20);
+const solo=()=>document.documentElement.hasAttribute("data-solo")?1:0;
+
+/* ---------- 使った時間（開いている間だけ。5分より長く閉じていたら次は別の回） ---------- */
+const S={id:"",s:0,e:0,on:false,hid:0,w:0};
+function sesPut(){if(!S.id||!S.s)return;const d={u:"",d:did,s:S.s,e:S.e,n:nm(),v:VERN(),so:solo()};
+ FX().then(f=>{d.u=f.uid;return f.set("st_ses/"+S.id,d)}).catch(()=>{})}
+function sesStart(){const t=Date.now();if(S.id&&S.hid&&t-S.hid<300000){S.on=true;S.hid=0;S.e=t;return}
+ S.id=did+"_"+rid(6);S.s=t;S.e=t;S.on=true;S.hid=0;S.w=0}
+function sesTick(){if(!S.on)return;S.e=Date.now();if(S.e-S.s>=10000){S.w=1;sesPut()}}   /* 10秒より短いのは数えない */
+function sesHide(){if(!S.on)return;S.e=Date.now();S.on=false;S.hid=S.e;if(S.w||S.e-S.s>=10000){S.w=1;sesPut()}}
+if(!window.__KOE_OFF){
+ sesStart();setTimeout(sesTick,12000);setInterval(sesTick,60000);
+ document.addEventListener("visibilitychange",()=>{document.visibilityState==="visible"?sesStart():sesHide()});
+ addEventListener("pagehide",sesHide);
+}
+
+/* ---------- 声を送る ---------- */
+const KIND=[["good","👍 使いやすい点","#16a34a","#dcfce7"],["bad","😣 使いにくい点","#ea580c","#ffedd5"],["fix","🛠 直して欲しい点","#2563eb","#dbeafe"]];
+const ITEMS=["曲げを入れる","描いて曲げ","曲げ手順（ベンダー）","3Dの見え方","寸法・文字","配管サイズ","保存","LINEなどで送る","配管を切って分ける","使い方の動画","文字の大きさ・見やすさ","動きが重い・止まる","そのほか"];
+function sheet(html){const ov=document.createElement("div");ov.className="koeOv";ov.style.cssText="position:fixed;inset:0;z-index:10000;background:rgba(15,23,42,.55);display:flex;align-items:flex-end;justify-content:center";
+ ov.innerHTML=`<div class="koeS" style="background:#fff;color:#0f172a;width:100%;max-width:520px;max-height:90vh;overflow-y:auto;border-radius:18px 18px 0 0;padding:14px 16px calc(env(safe-area-inset-bottom,0px) + 16px);font-size:15px;line-height:1.6">${html}</div>`;
+ ov.addEventListener("click",e=>{if(e.target===ov)ov.remove()});document.body.appendChild(ov);return ov}
+const head=t=>`<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><b style="font-size:18px;flex:1">${t}</b><button class="koeX" aria-label="閉じる" style="width:46px;height:46px;border:0;border-radius:23px;background:#e2e8f0;font-size:22px;font-weight:900">✕</button></div>`;
+const bigBtn=(c,t,bg,fg,x)=>`<button class="${c}" ${x||""} style="width:100%;min-height:58px;margin:6px 0;border:0;border-radius:14px;background:${bg};color:${fg};font-size:17px;font-weight:900">${t}</button>`;
+function koeOpen(){const ov=sheet(head("📮 ご意見を送る")+`<div style="font-size:14px;color:#475569;margin-bottom:4px">どれを送りますか？</div>`+KIND.map(k=>bigBtn("koeK",k[1],k[3],k[2],`data-k="${k[0]}"`)).join("")+`<div style="font-size:12px;color:#64748b;margin-top:8px">このアプリをよくするために、使った回数・時間（場所や曲げの中身は入りません）と、送ってくれた声を作った人だけが見ています。</div>`);
+ ov.querySelector(".koeX").onclick=()=>ov.remove();ov.querySelectorAll(".koeK").forEach(b=>b.onclick=()=>{ov.remove();koeForm(b.dataset.k)})}
+function koeForm(k){const K=KIND.find(x=>x[0]===k),sel=new Set();
+ const ov=sheet(head(K[1])+`<div style="font-size:14px;font-weight:800;margin:4px 0">どこのことですか？（いくつでも）</div><div class="koeIt" style="display:flex;flex-wrap:wrap;gap:6px">${ITEMS.map(t=>`<button data-t="${esc(t)}" style="min-height:42px;padding:0 12px;border:2px solid #cbd5e1;border-radius:21px;background:#fff;font-size:14.5px;font-weight:700;color:#0f172a">${esc(t)}</button>`).join("")}</div>
+ <div style="font-size:14px;font-weight:800;margin:10px 0 4px">くわしく（書かなくてもOK）</div><textarea class="koeTx" rows="4" maxlength="1000" placeholder="キーボードのマイクで話しても入れられます" style="width:100%;box-sizing:border-box;font-size:16px;border:1px solid #94a3b8;border-radius:10px;padding:8px"></textarea>
+ <div style="font-size:14px;font-weight:800;margin:8px 0 4px">お名前・会社（書かなくてもOK）</div><input class="koeNm" maxlength="20" value="${esc(nm())}" style="width:100%;box-sizing:border-box;height:46px;font-size:16px;border:1px solid #94a3b8;border-radius:10px;padding:0 10px">`+bigBtn("koeGo","📮 送る",K[2],"#fff"));
+ ov.querySelector(".koeX").onclick=()=>ov.remove();
+ ov.querySelectorAll(".koeIt button").forEach(b=>b.onclick=()=>{const t=b.dataset.t;sel.has(t)?sel.delete(t):sel.add(t);const on=sel.has(t);b.style.background=on?K[2]:"#fff";b.style.color=on?"#fff":"#0f172a";b.style.borderColor=on?K[2]:"#cbd5e1"});
+ ov.querySelector(".koeGo").onclick=()=>{const tx=ov.querySelector(".koeTx").value.trim().slice(0,1000),n=ov.querySelector(".koeNm").value.trim().slice(0,20);
+  if(!sel.size&&!tx){try{toast("どこのことか選ぶか、くわしく書いてください")}catch(e){}return}
+  ls("pbm_koe_nm",n);const id=did+"_"+Date.now().toString(36)+rid(3),d={u:"",d:did,at:Date.now(),k,it:[...sel],tx,n,v:VERN()};
+  const q=lj("pbm_koe_q",[]);q.push([id,d]);ls("pbm_koe_q",JSON.stringify(q.slice(-20)));
+  const ids=lj("pbm_koe_ids",[]);ids.push(id);ls("pbm_koe_ids",JSON.stringify(ids.slice(-30)));
+  ov.remove();koeThanks(k);koeFlush()}}
+function koeThanks(k){const ov=sheet(`<div style="text-align:center;padding:10px 0"><div style="font-size:52px">🙏</div><b style="font-size:20px">ありがとうございます！</b><p style="margin:8px 0;font-size:15.5px">${k==="good"?"うれしいお言葉、はげみになります。":"教えてくださって助かります。直せる所から直していきます。"}<br>いただいた声はアプリ作りに使わせていただきます。</p><p style="font-size:13.5px;color:#475569">作った人からお返事がある時は、次にこのアプリを開いた時にお知らせします。</p></div>`+bigBtn("koeX","閉じる","#e2e8f0","#0f172a"));ov.querySelector(".koeX").onclick=()=>ov.remove()}
+let flushing=false;
+async function koeFlush(){if(flushing)return;const q=lj("pbm_koe_q",[]);if(!q.length)return;flushing=true;
+ try{const f=await FX();for(const [id,d] of q){d.u=f.uid;await f.set("st_fb/"+id,d);const r=lj("pbm_koe_q",[]).filter(x=>x[0]!==id);ls("pbm_koe_q",JSON.stringify(r))}}catch(e){}flushing=false}
+/* 持ち主の返事：送った声の番号を1つずつ見る（返事を見た物はもう見ない） */
+async function koeReplies(){const ids=lj("pbm_koe_ids",[]),seen=lj("pbm_koe_seen",[]),qd=lj("pbm_koe_q",[]).map(x=>x[0]);const w=ids.filter(i=>!seen.includes(i)&&!qd.includes(i));if(!w.length)return;
+ let f;try{f=await FX()}catch(e){return}
+ for(const id of w){let d=null;try{d=await f.get("st_fb/"+id)}catch(e){continue}if(!d||!d.r)continue;
+  const K=KIND.find(x=>x[0]===d.k)||KIND[2];const ov=sheet(head("📮 お返事が届きました")+`<div style="background:#f1f5f9;border-radius:12px;padding:8px 10px;font-size:13.5px;color:#475569"><b style="color:${K[2]}">${K[1]}</b>${d.it&&d.it.length?"・"+esc(d.it.join("・")):""}<br>${esc(d.tx||"")}</div><div style="margin-top:10px;background:#fef9c3;border-radius:12px;padding:10px 12px;font-size:16px;white-space:pre-wrap">${esc(d.r)}</div>`+bigBtn("koeOk","読みました","#2563eb","#fff"));
+  const done=()=>{const s=lj("pbm_koe_seen",[]);s.push(id);ls("pbm_koe_seen",JSON.stringify(s.slice(-30)));ov.remove()};ov.querySelector(".koeX").onclick=done;ov.querySelector(".koeOk").onclick=done;
+  try{f.set("st_fb/"+id,{seen:Date.now()},true)}catch(e){}return}}
+if(!window.__KOE_OFF)setTimeout(()=>{koeFlush();koeReplies()},6000);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")setTimeout(koeFlush,2000)});
+
+/* ❓ の画面の上に「📮 ご意見を送る」、案内係にも */
+const hb=document.getElementById("helpBtn");
+if(hb&&hb.onclick){const o=hb.onclick;hb.onclick=function(){const r=o.apply(this,arguments);try{const ov=[...document.querySelectorAll("body > *")].reverse().find(x=>x.querySelector&&x.querySelector("#hvBox"));const a=ov&&ov.querySelector("#askRes");
+ if(a&&!ov.querySelector(".koeBtn")){const b=document.createElement("button");b.className="koeBtn";b.innerHTML="📮 ご意見を送る<br><small style=\"font-weight:700\">使いやすい・使いにくい・直して欲しい</small>";b.style.cssText="width:100%;min-height:50px;margin:6px 0 2px;border:2px solid #16a34a;border-radius:12px;background:#f0fdf4;color:#166534;font-size:15px;font-weight:900";b.onclick=koeOpen;a.parentNode.after(b)}}catch(e){}return r}}
+try{ASK.push({t:"📮 ご意見を送る（使いやすい・使いにくい・直して欲しい）",k:["意見","いけん","要望","ようぼう","感想","かんそう","不具合","ふぐあい","直して","なおして","使いにくい","つかいにくい","使いやすい","お問い合わせ","問い合わせ","連絡"],d:"❓ の画面の「📮 ご意見を送る」。使いやすい点・使いにくい点・直して欲しい点を選んで送れます。作った人からのお返事は、次に開いた時に出ます。",go:koeOpen})}catch(e){}
+window.__KOE={koeOpen,koeFlush,koeReplies,S,did};
+})();

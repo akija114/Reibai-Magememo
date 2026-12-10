@@ -203,7 +203,7 @@ const BENDERS={
  lev:{n:"レバー式 TA540G",sub:"TASCO 2段式クイックアクションカラーベンダー・3分〜6分（メーカーR）",lev:1,R:{"9.52":23.8,"12.7":38,"15.88":57.2,"19.05":76.2},S:[9.52,12.7,15.88,19.05]},
  levb:{n:"レバー式 TA540B",sub:"TASCO 2段式クイックアクション（青）・4分〜7分・R未確認（仮に外径×4）",lev:1,R:{},S:[12.7,15.88,19.05,22.22],unk:1},
  rb147:{n:"ラチェットベンダー BBK RB-147W",sub:"BBK ラチェット式チューブベンダー（真ん中のシューで押す・正曲げ／逆曲げ）・2分〜6分・なまし銅管専用・寸法出しライン・90°目盛・R未確認（仮に外径×4）",lev:1,rat:1,mk:{f:"ホイールの右ライン",b:"ホイールの左ライン",c:"シューの真ん中の線",fs:"前",bs:"後ろ"},R:{},S:[6.35,9.52,12.7,15.88,19.05],unk:1},
- lv4:{n:"レバー式ベンダー 4分用（L・R・45・0の印）",sub:"銀色・シューに0〜180°の目盛り・レバーに L／R／45 の印・4分専用・R未確認（仮に外径×4）",lev:1,R:{},S:[12.7],unk:1},   /* 2026-12-09 ユーザーの動画（4分のレバー式パイプベンダー）：左から測った＝L・右から＝R・45°は Lと0／Rと0の真ん中 */
+ lv4:{n:"レバー式ベンダー 4分用（L・R・45・0の印）",sub:"銀色・シューに0〜180°の目盛り・レバーに L／R／45 の印・4分専用・R未確認（仮に外径×4）",lev:1,lr:1,mk:{f:"Rマーク",b:"Lマーク",fs:"右（フック側）",bs:"左"},R:{},S:[12.7],unk:1},   /* 2026-12-09 ユーザーの動画（4分のレバー式パイプベンダー）：左から測った＝L・右から＝R・45°は Lと0／Rと0の真ん中 */
  bbk:{n:"レバー式 BBK",sub:"BBK チューブベンダー（レバータイプ）・2分〜6分・Lマーク／Rマーク・R未確認（仮に外径×4）",lev:1,R:{},S:[6.35,9.52,12.7,15.88,19.05],unk:1},
  rat:{n:"ラチェットベンダー TASCO TA512AX",sub:"TASCO ラチェットベンダーセット（真ん中のシューで押す・正曲げ／逆曲げ）・2分〜7分・寸法出しライン・R未確認（仮に外径×4）",lev:1,rat:1,mk:{f:"ホイールの右ライン",b:"ホイールの左ライン",c:"シューの真ん中の線",fs:"前",bs:"後ろ"},R:{},S:[6.35,9.52,12.7,15.88,19.05,22.22],unk:1},
  my:{n:"マイベンダー",sub:"自分でRを入れる・全サイズ",R:{}}};
@@ -1972,11 +1972,11 @@ function showGuideStep(){
     前寸法（寸法をとった側が前）＝ Lマーク／ホイールの右ライン、後寸法（寸法をとった側が後ろ）＝ Rマーク／ホイールの左ライン。
     角度：レバー式＝ホイールの0点と目盛り。ラチェット式＝ピストンの目盛ライン（90°だけ）と本体の矢印。
     90°以外はマークが合わないので、今までどおりシューの0にバックで合わせる */
- const BK=benFor(Dg)||BENDER,BD=BENDERS[BK],LEV=benOn(Dg)&&!!BD.lev,LM=LEV&&aa===90,MK=BD.mk||{f:"Lマーク",b:"Rマーク",fs:"左のフック側（前）",bs:"右のホイール側（後ろ）"},C45=LEV&&!!MK.c&&aa===45,L45=LEV&&!MK.c&&aa===45,mk=C45?MK.c:L45?(rv2?MK.b:MK.f)+"と0の真ん中":rv2?MK.b:MK.f,from=i>0?"前の管の中心":"管の端";
+ const BK=benFor(Dg)||BENDER,BD=BENDERS[BK],LEV=benOn(Dg)&&!!BD.lev,LM=LEV&&aa===90,MK=BD.mk||{f:"Lマーク",b:"Rマーク",fs:"左のフック側（前）",bs:"右のホイール側（後ろ）"},C45=LEV&&!!MK.c&&aa===45,L45=LEV&&!MK.c&&aa===45,mk=C45?MK.c:L45?(rv2?MK.b:MK.f)+"と0の真ん中":rv2?MK.b:MK.f,from=i>0?"前の管の中心":"管の端",FW=BD.lr?"右":"左",BW=BD.lr?"左":"右";   /* lr：ハンドルを手前に向けて真上から見ると、測った側（前寸法）が右＝Rマーク（2026-12-10 ユーザー） */
  if(LEV)$("#gdTxt").innerHTML=`曲げ寸法 <b>${fmt(rows[i].l)}</b>mm<br><small>（${i>0?"前の曲げの角（前の管の中心）から":"端から"}、この曲げの角まで）</small><br>`+
   (C45?`${from}から <b>${fmt(rows[i].l)}</b>mm に印 → 印を<br><b class="bk">${mk}</b>にぴったり合わせる<br><small>45°曲げはシューの真ん中で使う（前寸法・後寸法どちらでも同じ）。曲げると、${from}から次の管の中心まで ${fmt(rows[i].l)}mm</small>`
    :LM?`${from}から <b>${fmt(rows[i].l)}</b>mm に印 → 印を<br><b class="${rv2?"fw":"bk"}">${mk}</b>にぴったり合わせる<br><small>${rv2?"後寸法：寸法をとった側を<b>"+MK.bs+"</b>に置く":"前寸法：寸法をとった側を<b>"+MK.fs+"</b>に置く"}。90°曲げると、${from}から次の管の中心まで ${fmt(rows[i].l)}mm${i>0?"。前の管の外側から測る時は、外径の半分（"+fmt(Dg/2)+"mm）を足し引き":""}</small>`
-   :L45?`${from}から <b>${fmt(rows[i].l)}</b>mm に印 → 印を<br><b class="${rv2?"fw":"bk"}">${mk}</b>に合わせる<br><small>45°：${rv2?"右から測った時（後寸法）は "+MK.b+" と 0 の真ん中":"左から測った時（前寸法）は "+MK.f+" と 0 の真ん中"}。${rv2?"左から測った時は "+MK.f:"右から測った時は "+MK.b}と0の真ん中（🔄 で切りかえ）</small>`
+   :L45?`${from}から <b>${fmt(rows[i].l)}</b>mm に印 → 印を<br><b class="${rv2?"fw":"bk"}">${mk}</b>に合わせる<br><small>45°：${rv2?BW+"から測った時（後寸法）は "+MK.b+" と 0 の真ん中":FW+"から測った時（前寸法）は "+MK.f+" と 0 の真ん中"}。${rv2?FW+"から測った時は "+MK.f:BW+"から測った時は "+MK.b}と0の真ん中（🔄 で切りかえ）</small>`
    :`${from}から <b>${fmt(rows[i].l)}</b>mm に印 → 印を <b class="${rv2?"fw":"bk"}">${mk}</b> に合わせる<br><small>${MK.f}・${MK.b}は90°用。${aa}°だと寸法が少しずれるので、曲げた後に測って確かめる</small>`)+
   (BD.rat?(aa===90?`<br>${RB_REV?"<b>逆曲げ</b>：逆曲げ用ホイールアダプタ・シューバーアダプタを付ける。ピストンの<b>【 ）】</b>（逆曲げの目盛ライン）":"<b>正曲げ</b>：ピストンの<b>【（ 】</b>（正曲げの目盛ライン）"}と本体の矢印が揃うまでハンドルを動かす＝<b>90°</b> <small>（目盛は目安。管によって変わるので少し様子を見ながら）</small>`:`<br>ピストンの目盛は90°だけ。<b>${aa}°${aa>=180?"（返し）":""}</b>は角度を見ながら曲げる`)
    :`<br>ホイールの<b>0</b>をシューの0に合わせてから、ハンドルを目盛り <b>${aa}°${aa>=180?"（返し）":""}</b>まで <small>（戻り分 1〜2°多めに）</small>`)+
@@ -1990,7 +1990,7 @@ function showGuideStep(){
  if(LEV&&!BD.rat){   /* レバー式：しくみ・印の合わせ方・コツ（2026-12-09 ユーザーの動画：左から測ったらL・右からR・45°は Lと0／Rと0の真ん中） */
   const B0="margin-top:8px;padding:8px 10px;border-radius:10px;background:#f1f5f9;font-size:13px;line-height:1.55;color:#0f172a",td="padding:3px 6px;border-top:1px solid #e2e8f0";
   $("#gdTxt").innerHTML+=`<div style="${B0}"><b>しくみ（レバー式ベンダー）</b><br>2本のハンドルを<b>L字（直角）</b>に開いて、丸い<b>シュー</b>（0〜180°の目盛り）に配管を入れて<b>フック</b>で止め、ガイドの付いた<b>レバー</b>を引くと、配管がシューに巻き付く。レバーに <b>L・R・45</b>、シューに <b>0</b> の印</div>`+
-  `<div style="${B0}"><b>印の合わせ方</b><table style="width:100%;border-collapse:collapse;margin-top:4px;font-size:13px"><tr style="color:#64748b;font-size:12px"><td></td><td>左から測った</td><td>右から測った</td></tr><tr><td style="${td}">90°</td><td style="${td}"><b>${MK.f}</b></td><td style="${td}"><b>${MK.b}</b></td></tr><tr><td style="${td}">45°</td><td style="${td}"><b>${MK.f}と0の真ん中</b></td><td style="${td}"><b>${MK.b}と0の真ん中</b></td></tr></table><small>今の曲げ：${rv2?"右":"左"}から測った・${aa}° → <b>${aa===90||aa===45?mk:"印が合わない角度（曲げた後に測る）"}</b></small></div>`+
+  `<div style="${B0}"><b>印の合わせ方</b><table style="width:100%;border-collapse:collapse;margin-top:4px;font-size:13px"><tr style="color:#64748b;font-size:12px"><td></td><td>左から測った</td><td>右から測った</td></tr><tr><td style="${td}">90°</td><td style="${td}"><b>${BD.lr?MK.b:MK.f}</b></td><td style="${td}"><b>${BD.lr?MK.f:MK.b}</b></td></tr><tr><td style="${td}">45°</td><td style="${td}"><b>${BD.lr?MK.b:MK.f}と0の真ん中</b></td><td style="${td}"><b>${BD.lr?MK.f:MK.b}と0の真ん中</b></td></tr></table><small>今の曲げ：${rv2?BW:FW}から測った・${aa}° → <b>${aa===90||aa===45?mk:"印が合わない角度（曲げた後に測る）"}</b></small></div>`+
   `<div style="${B0.replace("#f1f5f9","#fff7ed").replace("#0f172a","#7c2d12")}"><b>💡 コツ</b><br>・数字とアルファベット（L・R・45・0）の印がポイント<br>・仕上げたい寸法の所に<b>鉛筆で細く</b>印を付ける<br>・先にレバーの<b>0</b>をシューの<b>0</b>に合わせてから、印を合わせる<br>・左から測ったか右から測ったかで L／R が変わる。まちがえると寸法がずれる<br>・90°は戻り分 1〜2°多めに<br>・90°・45°以外は印が合わないので、曲げた後に測って確かめる<br><small>動画の例：4分の配管の 200mm の所に印 → 印を R に合わせて曲げる<br>「次の曲げ ▶」で、この順に動きと吹き出しで見られます</small></div>`}
  if(!LEV&&BK==="g4d"){const bk4=bR(Dg)*aa/90,s45=aa===45&&((i>0&&rows[i-1].a===45)||(rows[i+1]&&rows[i+1].a===45));   /* 2026-12-09 ユーザーの動画（TA515M-8）：しくみ・曲げ方・注意 */
   $("#gdTxt").innerHTML+=`<div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:#f1f5f9;font-size:13px;line-height:1.55;color:#0f172a"><b>しくみ（ギア式 直管ベンダー TA515M）</b><br>真ん中の丸い<b>ヘッド</b>は動かない。つまみの付いた<b>黒いアーム</b>が、ラチェットで回す小さな歯車と下の大きな<b>内歯車</b>でヘッドのまわりを回り、ガイドで配管をヘッドに巻き付ける。角度は<b>銀の目盛り</b>（0〜180°）、0〜45°はアームの<b>三角の窓</b>で見る</div>`+
@@ -2000,7 +2000,7 @@ function showGuideStep(){
  $("#gdDie").textContent="ダイスの位置：後ろから見て "+(DIE_R?"右 ▶（タップで左）":"◀ 左（タップで右）");
  $("#gdDie").style.display=(LEV&&!BD.rat)||BK==="ta515"?"none":"";   // レバー式にはダイスが無いので出さない。RB-147W は「正曲げ／逆曲げ」の切りかえに使う
  if(LEV&&BD.rat)$("#gdDie").textContent=RB_REV?"曲げ方：逆曲げ（アダプタ）▸ タップで正曲げ":"曲げ方：正曲げ ▸ タップで逆曲げ（壁ぎわ）";
- const rv=!!GUIDE.rev[i],gb=$("#gdRev");gb.classList.toggle("on",rv);gb.textContent=C45?"（45°はシューの真ん中・前後どちらでも同じ）":LEV?(rv?"🔄 右から測った（後寸法："+MK.b+"）ON":"🔄 右から測った時（後寸法："+MK.b+"）"):rv?"🔄 逆向きで曲げる（ON）":"🔄 逆向きにする（反対から差す）";gdCtl();
+ const rv=!!GUIDE.rev[i],gb=$("#gdRev");gb.classList.toggle("on",rv);gb.textContent=C45?"（45°はシューの真ん中・前後どちらでも同じ）":LEV?(rv?"🔄 "+BW+"から測った（後寸法："+MK.b+"）ON":"🔄 "+BW+"から測った時（後寸法："+MK.b+"）"):rv?"🔄 逆向きで曲げる（ON）":"🔄 逆向きにする（反対から差す）";gdCtl();
  $("#gdH").value=uVal(GUIDE_H);
  const H=GUIDE_H,rr=G.rad||0,hitN=G.minN<-H+rr,hitR=G.minR<-H+rr,w=$("#gdWarn");
  if(hitN||hitR){w.className="gdwarn on "+((rv?hitR:hitN)?"bad":"ok");
@@ -2046,14 +2046,15 @@ const GDV=["👀 斜め","👀 正面","👀 真上"],GDS=["▶ ふつう","⏩ 
 /* 🔁 切替（2026-12-08 ユーザー）：オンの時は1つの曲げを ① 寸法（真上から）→「角度の確認」② 角度（真横から）→「曲げる」③ 斜めから曲げる動き → 次の曲げの ① …をくり返す（GUIDE.ph・pbm_gdsw） */
 let GD_SW=0,GD_TH0=0;try{GD_SW=+localStorage.getItem("pbm_gdsw")||0}catch(e){}
 function gdDiag(){const G=GUIDE.geo||{R:50,Tn:0},R=G.R;T.custom=null;T.tg.set(-G.Tn*0.5,-R*0.3,R*0.6*(dieR()?-1:1));T.th=dieR()?-1.95:-1.2;T.ph=0.95;T.dist=R*45;T.dirty=true}
+function gdLR(){try{const k=benFor(SIZES[legSize(GUIDE.g)][1]);return !!(k&&BENDERS[k].lr)}catch(e){return false}}   /* 真上はハンドルを手前（下）に向けて見る（2026-12-10 ユーザー：逆向きに映して）＝前寸法は測った側が右（R）・後寸法は左（L） */
 function gdSwCam(){const G=GUIDE.geo||{R:50},R=G.R,l=(LR()[GUIDE.i]||{l:0}).l||0,ph=GUIDE.ph||0;T.custom=null;
- if(ph===0){const L=Math.min(l,R*20);T.th=GD_TH0;T.ph=0.06;T.tg.set(-L*0.2,0,R*0.3*(dieR()?-1:1));T.dist=Math.max(R*38,L*2.1)}   /* ① 寸法：真上から・曲げる所と手前の管 */
+ if(ph===0){const L=Math.min(l,R*20);T.th=GD_TH0+(gdLR()?Math.PI:0);T.ph=0.06;T.tg.set(-L*0.2,0,R*0.3*(dieR()?-1:1));T.dist=Math.max(R*38,L*2.1)}   /* ① 寸法：真上から・曲げる所と手前の管 */
  else if(ph===1){T.th=-Math.PI/2;T.ph=Math.PI/2;T.tg.set(-Math.min(l,R*10)*0.3,0,0);T.dist=Math.max(R*38,Math.min(l,R*10)*1.3+R*16)}   /* ② 角度：真横（目の高さ）から */
  else gdDiag();   /* ③ 曲げ：斜めから */
  T.dirty=true}
 function gdSwBtn(){if(!GUIDE||!GD_SW||gdBusy)return;const ph=GUIDE.ph||0,n=$("#gdNext");if(ph===0)n.textContent="角度の確認 ▶";else if(ph===1)n.textContent="曲げる ▶";$("#gdPrev").disabled=GUIDE.k===0&&ph===0}
 function gdSwSet(ph){GUIDE.ph=ph;build3D();gdSwCam();gdSwBtn();toast(["① 寸法を見ます（真上から）","② 角度を見ます（真横から）","③ 曲げます（斜めから）"][ph])}
-function gdCam(){if(GUIDE&&GD_SW){gdSwCam();return}if(!GUIDE||!GD_VIEW)return;T.custom=null;T.th=-Math.PI/2;T.ph=GD_VIEW===1?Math.PI/2:0.06;
+function gdCam(){if(GUIDE&&GD_SW){gdSwCam();return}if(!GUIDE||!GD_VIEW)return;T.custom=null;T.th=-Math.PI/2+(GD_VIEW!==1&&gdLR()?Math.PI:0);T.ph=GD_VIEW===1?Math.PI/2:0.06;
  if(GD_VIEW===1){const G=GUIDE.geo||{R:50},l=(LR()[GUIDE.i]||{l:0}).l||0;T.tg.set(0,0,0);T.dist=Math.max(G.R*45,l+500)}   /* 正面：曲げる所を真横（目の高さ）から・手前の管の先より外から（2026-11-14 ユーザー：真正面に見たい） */
  T.dirty=true}
 function gdCtl(){let e=$("#gdCtl");if(!e){e=document.createElement("div");e.id="gdCtl";e.style.cssText="position:absolute;right:8px;top:150px;z-index:7;display:flex;flex-direction:column;gap:6px";$("#stage").appendChild(e)}
@@ -2109,7 +2110,7 @@ const G4_TIP=(k,o)=>[
  "⑦ "+Y_("つまみをゆるめて")+"外す"][k];
 /* レバー式ベンダーの手順の吹き出し（2026-12-09 ユーザーの動画：鉛筆で印・0を合わせる・印を L／R（45°は0との真ん中）に） */
 const LV_TIP=(k,o)=>[
- "① 仕上げたい寸法 "+Y_(fmt(o.l))+" の所に<b>鉛筆で細く印</b><br><small style='font-weight:600'>"+(o.rv?"右":"左")+"から測った（L／R が変わる）</small>",
+ "① 仕上げたい寸法 "+Y_(fmt(o.l))+" の所に<b>鉛筆で細く印</b><br><small style='font-weight:600'>"+(o.rv!==!!o.lr?"右":"左")+"から測った（L／R が変わる）</small>",
  "② ハンドルを"+Y_("L字（直角）")+"に開いて、配管をシューの溝に入れ、"+Y_("フック")+"で止める",
  "③ レバーの "+Y_("0")+" を、シューの "+Y_("0")+" に合わせる",
  "④ 印を "+Y_(o.mk)+" に合わせる<br><small style='font-weight:600'>"+(o.a===45?"45°：左から測ったら Lと0の真ん中・右からなら Rと0の真ん中":o.a===90?"90°：左から測ったら L・右からなら R":"90°・45°以外は印が合わない。曲げた後に測って確かめる")+"</small>",
@@ -2130,7 +2131,7 @@ function animGuideNext(){
   if(LVb&&F===1){gdTip(LV_TIP(5,to));run(900,k=>{GUIDE.prog=1-0.04*k},()=>setTimeout(fin,800));return}
   if(G4&&F===1){gdTip(G4_TIP(5,to));wait(1900,()=>{gdTip(G4_TIP(6,to));run(1000,k=>{GUIDE.g4c=k;GUIDE.g4k=1-k},()=>setTimeout(fin,600))});return}
   if(TA&&F===1){gdTip(TA_TIP(7,to));run(1000,k=>{GUIDE.cl=k;if(!trv)GUIDE.hk=1-k;GUIDE.prog=1-0.03*k},()=>setTimeout(fin,700))}else fin()}
- const ri=LR()[GUIDE.i]||{l:0,a:90},trv=!!(GUIDE.rev&&GUIDE.rev[GUIDE.i]),to={l:ri.l,a:ri.a,bk:bR(Dg0)*ri.a/90,i:GUIDE.i,rv:trv,mk:(()=>{const k=benFor(Dg0),M=(k&&BENDERS[k].mk)||{f:"Lマーク",b:"Rマーク"};return (trv?M.b:M.f)+(ri.a===45?"と0の真ん中":"")})()},wait=(ms,next)=>run(ms,()=>{},next);
+ const ri=LR()[GUIDE.i]||{l:0,a:90},trv=!!(GUIDE.rev&&GUIDE.rev[GUIDE.i]),to={l:ri.l,a:ri.a,bk:bR(Dg0)*ri.a/90,i:GUIDE.i,rv:trv,lr:!!(benFor(Dg0)&&BENDERS[benFor(Dg0)].lr),mk:(()=>{const k=benFor(Dg0),M=(k&&BENDERS[k].mk)||{f:"Lマーク",b:"Rマーク"};return (trv?M.b:M.f)+(ri.a===45?"と0の真ん中":"")})()},wait=(ms,next)=>run(ms,()=>{},next);
  /* ⑤ガイド → ⑥締付け → ⑦曲げ */
  const setG=()=>{gdTip(TA_TIP(4,to));run(1300,k=>{GUIDE.cl=1-k},()=>{gdTip(TA_TIP(5,to));run(1300,k=>{GUIDE.tw=k},()=>{gdTip(TA_TIP(6,to));bend()})})};
  if(TA&&F<1){GUIDE.cl=0;GUIDE.tw=1;GUIDE.hk=1;GUIDE.mk2=1;GUIDE.sl=0;bend()}   /* はやい：準備の説明はとばして曲げだけ */

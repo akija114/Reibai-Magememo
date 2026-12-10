@@ -6,7 +6,7 @@
 <script>/* 🏠 アプリを開いた時は入口（home.html）へ。共有リンク（?s= #z= など）で開いた時・入口から来た時・設定でオフの時は、そのまま曲げ共有 */try{if(!document.documentElement.dataset.solo&&localStorage.getItem("pbm_home")!=="0"&&!location.search&&!location.hash&&!sessionStorage.getItem("pbm_in"))location.replace("home.html");else sessionStorage.setItem("pbm_in","1")}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>冷媒配管の曲げ共有ver1.00</title>
-<link rel="manifest" href="manifest.webmanifest">
+<script>/* ホーム画面に入れる時の設定（曲げアプリだけの入口は mage.webmanifest）。読み込みの初めから正しい物にする */document.write('<link rel="manifest" href="'+(document.documentElement.dataset.solo?"mage":"manifest")+'.webmanifest">')</script>
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#0369a1">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -748,7 +748,7 @@ html[data-app="bend"] #lfBar{align-items:stretch;row-gap:6px}html[data-app="bend
 <script>const APP="bend";</script>
 <script src="models.js?v=322"></script>
 <script>/* 詳細の切り替え（2026-11-28 ユーザー）：押すたびに 出す（1）→ 下の部分をしまう（0）→ 数字の欄ごとしまう（2）→ 出す…・pbm_det に覚える・初めは 2（2026-11-28 ユーザー：標準は ▼▼・前に覚えた物も1回だけ 2 に＝pbm_det2） */(function(){const b=document.getElementById("detBtn"),H=document.documentElement;if(!b)return;const LS=matchMedia("(orientation:landscape) and (max-height:540px)");/* 横向きは ▼▼ を使わない（▼ にする・2026-12-08 ユーザー） */const set=m0=>{const m=LS.matches&&m0==="2"?"0":m0;H.classList.toggle("nodet",m!=="1");H.classList.toggle("norows",m==="2");b.querySelector(".dti").textContent=m==="1"?"▲":m==="0"?"▼":"▼▼";b.setAttribute("aria-pressed",m==="1"?"false":"true");try{localStorage.setItem("pbm_det",m0)}catch(e){}window.dispatchEvent(new Event("resize"))};let m="2";try{m=localStorage.getItem("pbm_det2")?localStorage.getItem("pbm_det")||"2":"2";localStorage.setItem("pbm_det2","1")}catch(e){}if(!/^[012]$/.test(m))m="1";set(m);b.onclick=()=>{m=LS.matches?(m==="1"?"0":"1"):m==="1"?"0":m==="0"?"2":"1";set(m)};(LS.addEventListener?LS.addEventListener("change",()=>set(m)):LS.addListener(()=>set(m)))})()</script>
-<script src="core.js?v=428"></script>
+<script src="core.js?v=429"></script>
 <script src="drain.js?v=272"></script>
 <script src="egaku.js?v=27"></script>
 <script src="tanka.js?v=228"></script>

@@ -3912,7 +3912,7 @@ const closeShare=()=>$("#shareOv").classList.remove("on");
 $("#quickShare").onclick=()=>$("#shareOv").classList.add("on");
 $("#closeShare").onclick=closeShare;
 $("#shareOv").addEventListener("click",e=>{if(e.target.id==="shareOv")closeShare()});
-$("#shApp").onclick=()=>{const m=document.documentElement.dataset.solo;/* 曲げアプリだけの入口の時は、曲げアプリの入口を送る */sendOrCopy({title:m?"冷媒配管の曲げアプリ":"冷媒配管の曲げ共有",text:(m?"冷媒配管の曲げアプリ":"冷媒配管の曲げ共有")+"📐 ",url:m?APP_URL+"index.html?app=mage":APP_URL},"URLをコピーしました")};
+$("#shApp").onclick=()=>{const m=document.documentElement.dataset.solo;/* 曲げアプリだけの入口の時は、曲げアプリの入口を送る */sendOrCopy({title:m?"冷媒配管の曲げアプリ":"冷媒配管の曲げ共有",text:(m?"冷媒配管の曲げアプリ":"冷媒配管の曲げ共有")+"📐 ",url:m?APP_URL+"mage.html":APP_URL},"URLをコピーしました")};
 $("#shCopy").onclick=async()=>{
  const t=await exportTextZ();
  try{await navigator.clipboard.writeText(t);toast("コピーしました。LINEなどに貼り付けてください")}

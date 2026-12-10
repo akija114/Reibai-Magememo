@@ -91,6 +91,7 @@ async function api(){if(window.__KANRIMOCK)return window.__KANRIMOCK();
   ses:async from=>{const s=await F.getDocs(F.query(F.collection(db,"st_ses"),F.where("s",">=",from),F.orderBy("s")));return s.docs.map(d=>Object.assign({id:d.id},d.data()))},
   fbs:async()=>{const s=await F.getDocs(F.query(F.collection(db,"st_fb"),F.orderBy("at","desc"),F.limit(1000)));return s.docs.map(d=>Object.assign({id:d.id},d.data()))},
   reply:(id,r)=>F.updateDoc(R("st_fb/"+id),{r,rt:Date.now()}),
+  imgs:async(id,n)=>{const o=[];for(let i=0;i<n;i++){const s=await F.getDoc(R("st_fbi/"+id+"_"+i));if(s.exists())o.push(s.data().i)}return o},
   news:async()=>{const s=await F.getDoc(R("st_news/cur"));return s.exists()?s.data():null},
   newsSet:d=>F.setDoc(R("st_news/cur"),d),
   newsDel:()=>F.deleteDoc(R("st_news/cur"))};
@@ -240,6 +241,9 @@ async function drawNews(){const el=$("#nwv");if(NEWS===undefined){el.innerHTML='
 
 /* ---------- ご意見 ---------- */
 const REPLY={good:"使ってくださり、ありがとうございます！うれしいお言葉、はげみになります。これからも使いやすくしていきます。",bad:"教えてくださり、ありがとうございます！使いにくい所、直していきます。直したらアプリの更新でお知らせします。",fix:"ご意見ありがとうございます！直す方向で考えます。できたらアプリの更新でお知らせします。"};
+/* ご意見の画像（st_fbi・押した時だけ読む・押すと大きく） */
+const IMG={};
+function bigImg(s){const o=document.createElement("div");o.style.cssText="position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;padding:10px";o.innerHTML=`<img src="${s}" style="max-width:100%;max-height:100%;object-fit:contain"><button style="position:absolute;top:12px;right:12px;width:48px;height:48px;border:0;border-radius:24px;background:#fff;font-size:22px;font-weight:900">✕</button>`;o.onclick=()=>o.remove();document.body.appendChild(o)}
 function drawFb(){const its={},mx={};const F=FBS.filter(f=>(!V.fk||f.k===V.fk)&&(!V.fi||(f.it||[]).includes(V.fi)));
  FBS.forEach(f=>(f.it&&f.it.length?f.it:["（選ばず）"]).forEach(t=>{its[t]=(its[t]||0)+1;mx[t]=mx[t]||{good:0,bad:0,fix:0};mx[t][f.k]=(mx[t][f.k]||0)+1}));
  const nmOf=names(),cnt=k=>FBS.filter(f=>f.k===k).length,un=FBS.filter(f=>!f.r).length;
@@ -249,12 +253,16 @@ function drawFb(){const its={},mx={};const F=FBS.filter(f=>(!V.fk||f.k===V.fk)&&
  h+=`<div class="card"><b>📋 項目ごとのまとめ</b><div class="muted">数字を押すとその声だけ出ます</div><div style="overflow-x:auto"><table class="mx"><tr><th>項目</th>${Object.keys(KIND).map(k=>`<th>${KIND[k][0].split(" ")[0]}</th>`).join("")}</tr>${Object.keys(mx).sort((a,b)=>its[b]-its[a]).map(t=>`<tr><td style="text-align:left">${esc(t)}</td>${Object.keys(KIND).map(k=>`<td class="${mx[t][k]?"c":""}" data-mi="${esc(t)}" data-mk="${k}" style="color:${mx[t][k]?KIND[k][1]:"#cbd5e1"}">${mx[t][k]||"・"}</td>`).join("")}</tr>`).join("")}</table></div></div>`;
  h+=F.map(f=>{const K=KIND[f.k]||["？","#94a3b8"],d=new Date(f.at);return `<div class="card fb" style="border-left-color:${K[1]}"><div style="display:flex;justify-content:space-between;gap:6px"><b style="color:${K[1]}">${K[0]}</b><span class="muted">${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日（${WD[d.getDay()]}）${hm(f.at)}</span></div>
  <div>${(f.it||[]).map(t=>`<span class="chip">${esc(t)}</span>`).join("")}</div>${f.tx?`<div style="white-space:pre-wrap;margin-top:4px;font-size:15.5px">${esc(f.tx)}</div>`:""}
+ ${f.ph?`<div data-ph="${esc(f.id)}" data-pn="${f.ph}" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${IMG[f.id]?IMG[f.id].map((s,i)=>`<img src="${s}" data-big="${esc(f.id)}" data-bi="${i}" style="width:96px;height:96px;object-fit:cover;border-radius:10px;border:1px solid #cbd5e1">`).join(""):`<button class="sub" data-phb="${esc(f.id)}">📷 画像 ${f.ph}枚を見る</button>`}</div>`:""}
  <div class="muted">👤 ${esc(f.n||nmOf(f.d))}${f.v?"・版 "+esc(String(f.v).replace(/^pbm-v/,"")):""}</div>
  ${f.r?`<div style="background:#fef9c3;border-radius:10px;padding:6px 8px;margin-top:6px;white-space:pre-wrap">↩ ${esc(f.r)}<div class="muted">${f.rt?ymd(f.rt)+" "+hm(f.rt)+" に返事":""}${f.seen?"・✅ 読みました":"・まだ読んでいません"}</div></div>`:`<div style="margin-top:6px"><textarea rows="3" data-rt="${esc(f.id)}" placeholder="お返事（次にアプリを開いた時に出ます）"></textarea><div style="display:flex;gap:6px;margin-top:4px"><button class="sub" data-tpl="${esc(f.id)}" data-k="${f.k}">お礼の文を入れる</button><button class="go" data-rs="${esc(f.id)}" style="flex:1">↩ 返事を送る</button></div></div>`}</div>`}).join("")||`<div class="card muted">まだ声はありません</div>`;
  $("#fbv").innerHTML=h;
  $("#fbv").querySelectorAll("[data-fk]").forEach(b=>b.onclick=()=>{V.fk=b.dataset.fk;draw()});
  $("#fbv").querySelectorAll("[data-fi]").forEach(b=>b.onclick=()=>{V.fi=b.dataset.fi==="（選ばず）"?"":b.dataset.fi;draw()});
  $("#fbv").querySelectorAll("td.c").forEach(b=>b.onclick=()=>{V.fk=b.dataset.mk;V.fi=b.dataset.mi==="（選ばず）"?"":b.dataset.mi;draw();scrollTo(0,0)});
+ $("#fbv").querySelectorAll("[data-phb]").forEach(b=>b.onclick=async()=>{const id=b.dataset.phb,f=FBS.find(x=>x.id===id);b.disabled=true;b.textContent="読み込み中…";
+  try{IMG[id]=await API.imgs(id,f.ph);if(!IMG[id].length){delete IMG[id];b.textContent="画像が見つかりませんでした";return}draw()}catch(e){b.disabled=false;b.textContent="⚠️ 読めませんでした（決まりの入れ直しが要るかも）"}});
+ $("#fbv").querySelectorAll("[data-big]").forEach(m=>m.onclick=()=>bigImg(IMG[m.dataset.big][+m.dataset.bi]));
  $("#fbv").querySelectorAll("[data-tpl]").forEach(b=>b.onclick=()=>{const t=$(`[data-rt="${b.dataset.tpl}"]`);t.value=REPLY[b.dataset.k]||REPLY.fix});
  $("#fbv").querySelectorAll("[data-rs]").forEach(b=>b.onclick=async()=>{const id=b.dataset.rs,t=$(`[data-rt="${id}"]`).value.trim();if(!t)return;b.disabled=true;
   try{await API.reply(id,t.slice(0,1000));const f=FBS.find(x=>x.id===id);f.r=t;f.rt=Date.now();draw()}catch(e){b.disabled=false;alert("送れませんでした："+(e.code||e.message||e))}});

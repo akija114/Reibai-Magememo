@@ -40,10 +40,15 @@ service cloud.firestore {
       allow create: if signedIn() && request.resource.data.u == request.auth.uid && sesOk(request.resource.data);
       allow update: if signedIn() && resource.data.u == request.auth.uid && request.resource.data.u == request.auth.uid && sesOk(request.resource.data);
     }
+    // ご意見に付けた画像（1枚ずつ・JPEG の文字・90万文字まで）：送った人が作るだけ・見るのは持ち主だけ
+    match /st_fbi/{id} {
+      allow get, list, delete: if stOwner();
+      allow create: if signedIn() && request.resource.data.u == request.auth.uid && request.resource.data.keys().hasOnly(['u','f','i','at']) && request.resource.data.i is string && request.resource.data.i.size() <= 900000;
+    }
     match /st_fb/{id} {
       allow get: if signedIn() && (resource.data.u == request.auth.uid || stOwner());
       allow list, delete: if stOwner();
-      allow create: if signedIn() && request.resource.data.u == request.auth.uid && request.resource.data.keys().hasOnly(['u','d','at','k','it','tx','n','v']) && request.resource.data.tx.size() <= 1000 && request.resource.data.it.size() <= 20;
+      allow create: if signedIn() && request.resource.data.u == request.auth.uid && request.resource.data.keys().hasOnly(['u','d','at','k','it','tx','n','v','ph']) && (!('ph' in request.resource.data) || (request.resource.data.ph is int && request.resource.data.ph <= 3)) && request.resource.data.tx.size() <= 1000 && request.resource.data.it.size() <= 20;
       allow update: if (stOwner() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['r','rt']))
         || (signedIn() && resource.data.u == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['seen']));
     }

@@ -26,10 +26,12 @@ service cloud.firestore {
       allow create: if signedIn() && id == 'owner' && request.resource.data.keys().hasOnly(['h','uids','at']) && request.resource.data.h is string && request.resource.data.h.size() == 64 && request.resource.data.uids == [request.auth.uid];
       allow update: if signedIn() && id == 'owner' && request.resource.data.keys().hasOnly(['h','uids','at']) && request.resource.data.h == resource.data.h && request.auth.uid in request.resource.data.uids && request.resource.data.uids.size() <= 10;
     }
+    // f＝押した機能の回数（キーは40まで）・x＝アプリの不具合（10件まで）
+    function sesOk(d) { return d.keys().hasOnly(['u','d','s','e','n','v','so','f','x']) && d.n.size() <= 20 && (!('f' in d) || (d.f is map && d.f.size() <= 40)) && (!('x' in d) || (d.x is list && d.x.size() <= 10)); }
     match /st_ses/{id} {
       allow read, delete: if stOwner();
-      allow create: if signedIn() && request.resource.data.u == request.auth.uid && request.resource.data.keys().hasOnly(['u','d','s','e','n','v','so']) && request.resource.data.n.size() <= 20;
-      allow update: if signedIn() && resource.data.u == request.auth.uid && request.resource.data.u == request.auth.uid && request.resource.data.keys().hasOnly(['u','d','s','e','n','v','so']) && request.resource.data.n.size() <= 20;
+      allow create: if signedIn() && request.resource.data.u == request.auth.uid && sesOk(request.resource.data);
+      allow update: if signedIn() && resource.data.u == request.auth.uid && request.resource.data.u == request.auth.uid && sesOk(request.resource.data);
     }
     match /st_fb/{id} {
       allow get: if signedIn() && (resource.data.u == request.auth.uid || stOwner());

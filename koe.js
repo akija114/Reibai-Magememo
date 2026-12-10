@@ -16,17 +16,40 @@ const nm=()=>(ls("pbm_koe_nm")||ls("pbm_me")||"").slice(0,20);
 const solo=()=>document.documentElement.hasAttribute("data-solo")?1:0;
 
 /* ---------- 使った時間（開いている間だけ。5分より長く閉じていたら次は別の回） ---------- */
-const S={id:"",s:0,e:0,on:false,hid:0,w:0};
+const S={id:"",s:0,e:0,on:false,hid:0,w:0,f:{},x:[]};
+let NOFX=false;   /* 決まり（cad/firestore.rules）が前のままで f・x を書けない時は、回数と時間だけ送る */
 function sesPut(){if(!S.id||!S.s)return;const d={u:"",d:did,s:S.s,e:S.e,n:nm(),v:VERN(),so:solo()};
- FX().then(f=>{d.u=f.uid;return f.set("st_ses/"+S.id,d)}).catch(()=>{})}
+ if(!NOFX){if(Object.keys(S.f).length)d.f=Object.assign({},S.f);if(S.x.length)d.x=S.x.map(o=>Object.assign({},o))}
+ FX().then(f=>{d.u=f.uid;return f.set("st_ses/"+S.id,d).catch(e=>{if((d.f||d.x)&&/permission|insufficient/i.test(e&&(e.code||e.message)||"")){NOFX=true;delete d.f;delete d.x;return f.set("st_ses/"+S.id,d)}throw e})}).catch(()=>{})}
 function sesStart(){const t=Date.now();if(S.id&&S.hid&&t-S.hid<300000){S.on=true;S.hid=0;S.e=t;return}
- S.id=did+"_"+rid(6);S.s=t;S.e=t;S.on=true;S.hid=0;S.w=0}
+ S.id=did+"_"+rid(6);S.s=t;S.e=t;S.on=true;S.hid=0;S.w=0;S.f={};S.x=[]}
 function sesTick(){if(!S.on)return;S.e=Date.now();if(S.e-S.s>=10000){S.w=1;sesPut()}}   /* 10秒より短いのは数えない */
 function sesHide(){if(!S.on)return;S.e=Date.now();S.on=false;S.hid=S.e;if(S.w||S.e-S.s>=10000){S.w=1;sesPut()}}
 if(!window.__KOE_OFF){
  sesStart();setTimeout(sesTick,12000);setInterval(sesTick,60000);
  document.addEventListener("visibilitychange",()=>{document.visibilityState==="visible"?sesStart():sesHide()});
  addEventListener("pagehide",sesHide);
+}
+
+/* ---------- どの機能を使ったか（押した回数だけ・中身は見ない。名前は mage-kanri.html の FTN と同じ・2026-12-10 ユーザー） ---------- */
+const FT=[["mk",["add"],/曲げを1つ足す|数字で入れる/],["eg",["egOpen"],/描いて曲げ|絵を描いて/],["shp",[],/形から選ぶ/],["mot",[],/スマホを動かして/],["q45",[],/45°・30°で曲げる|45°に変える/],
+ ["goal",["goalApply"],/残りの配管の長さ/],["mj",[],/斜め1本に/],["cut",[],/ここで切る|ごとに分ける|ぴったりにする/],["gd",["open3","ezGuide"],null],["ben",["gdBen"],null],
+ ["sv",["savePlan","ezSave"],null],["op",["cloudBtn"],null],["snd",["shSend","shareLink","quickShare"],null],["cp",["shCopy","copyTxt"],null],["rcv",["shPaste","doImp"],null],
+ ["dim",["dimBtn"],null],["lab",["labBtn"],null],["sup",["supBtn"],null],["help",["helpBtn"],null],["koe",[],/ご意見を送る/],["home",["homeBtn"],null]];
+const fAdd=k=>{if(!S.id)return;S.f[k]=(S.f[k]||0)+1;if(S.f[k]>999)S.f[k]=999};
+if(!window.__KOE_OFF){
+ document.addEventListener("click",e=>{try{const el=e.target&&e.target.closest&&e.target.closest("button,a,[role=button]");if(!el)return;const id=el.id||"",tx=(el.textContent||"").slice(0,60);
+  const m=FT.find(x=>(id&&x[1].includes(id))||(x[2]&&x[2].test(tx)));if(m)fAdd(m[0])}catch(x){}},true);
+ document.addEventListener("change",e=>{const t=e.target;if(t&&(t.id==="sz"||t.id==="psz"))fAdd("sz")},true);
+}
+/* ---------- アプリの不具合（使っている人のスマホで起きた物を、文の頭だけ残す・1回に10種類まで） ---------- */
+let xT=0;
+function xAdd(m,w){if(!S.id||!m||/^Script error\.?$/.test(m)||/network|offline|Failed to fetch|Load failed|unavailable|permission|insufficient|AbortError/i.test(m))return;
+ m=String(m).slice(0,120);w=String(w||"").slice(0,40);const o=S.x.find(x=>x.m===m&&x.w===w);if(o){o.c=Math.min(999,o.c+1);o.t=Date.now()}else if(S.x.length<10)S.x.push({m,w,c:1,t:Date.now()});else return;
+ S.w=1;clearTimeout(xT);xT=setTimeout(()=>{S.e=Date.now();sesPut()},3000)}
+if(!window.__KOE_OFF){
+ addEventListener("error",e=>{if(e&&e.message)xAdd(e.message,String(e.filename||"").split("/").pop().split("?")[0]+":"+(e.lineno||0))});
+ addEventListener("unhandledrejection",e=>{const r=e&&e.reason;xAdd(String(r&&(r.message||r)||""),"後から")});
 }
 
 /* ---------- 声を送る ---------- */
@@ -70,5 +93,5 @@ const hb=document.getElementById("helpBtn");
 if(hb&&hb.onclick){const o=hb.onclick;hb.onclick=function(){const r=o.apply(this,arguments);try{const ov=[...document.querySelectorAll("body > *")].reverse().find(x=>x.querySelector&&x.querySelector("#hvBox"));const a=ov&&ov.querySelector("#askRes");
  if(a&&!ov.querySelector(".koeBtn")){const b=document.createElement("button");b.className="koeBtn";b.innerHTML="📮 ご意見を送る<br><small style=\"font-weight:700\">使いやすい・使いにくい・直して欲しい</small>";b.style.cssText="width:100%;min-height:50px;margin:6px 0 2px;border:2px solid #16a34a;border-radius:12px;background:#f0fdf4;color:#166534;font-size:15px;font-weight:900";b.onclick=koeOpen;a.parentNode.after(b)}}catch(e){}return r}}
 try{ASK.push({t:"📮 ご意見を送る（使いやすい・使いにくい・直して欲しい）",k:["意見","いけん","要望","ようぼう","感想","かんそう","不具合","ふぐあい","直して","なおして","使いにくい","つかいにくい","使いやすい","お問い合わせ","問い合わせ","連絡"],d:"❓ の画面の「📮 ご意見を送る」。使いやすい点・使いにくい点・直して欲しい点を選んで送れます。作った人からのお返事は、次に開いた時に出ます。",go:koeOpen})}catch(e){}
-window.__KOE={koeOpen,koeFlush,koeReplies,S,did};
+window.__KOE={koeOpen,koeFlush,koeReplies,S,did,sesPut,xAdd};
 })();

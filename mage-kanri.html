@@ -165,6 +165,7 @@ function drawUse(){const R=range(),nmOf=names(),ex=new Set(ME);
  <div class="nav"><button data-s="-1">◀</button><b>${R.lb}</b><button data-s="1">▶</button></div>
  <div style="text-align:center;margin-top:4px"><button class="sub" id="today">今日にもどる</button></div></div>
  <div class="card tiles"><div class="tile"><small>使った人</small><b>${ppl.size}</b> 人</div><div class="tile"><small>開いた回数</small><b>${S.length}</b> 回</div><div class="tile"><small>使った時間の合計</small><b style="font-size:18px">${dur(tot)}</b></div><div class="tile"><small>1回の平均</small><b style="font-size:18px">${S.length?dur(tot/S.length):"—"}</b></div></div>`;
+ h+=keepHtml(R,ppl,nmOf,ex)+featHtml(S)+errHtml(S,nmOf);
  if(P.length)h+=`<div class="card"><b>📅 ${V.p==="y"?"月":"日"}ごと（人数・回数）</b>${bars(P)}</div>`;
  h+=`<div class="card"><b>🕘 時間ごと（何時に使ったか・人数・回数）</b>${bars(H.map((x,i)=>[i+"時",x[0].size,x[0].size?`${x[0].size}人・${x[1]}回`:""]),"b")}</div>`;
  h+=`<div class="card"><b>👤 一人ずつ（使った時間）</b><div class="muted">押すと、その人の使った日時が出ます</div><div style="overflow-x:auto"><table><tr><th>名前</th><th>回数</th><th>最短</th><th>最長</th><th>平均</th><th>合計</th></tr>${PR.map(p=>`<tr class="p" data-d="${esc(p.d)}"><td>${p.so?"🔧 ":""}${esc(p.n)}<div class="muted">${p.days}日・最後 ${ymd(p.last)} ${hm(p.last)}</div></td><td>${p.c}</td><td>${dur(p.mn)}</td><td>${dur(p.mx)}</td><td>${dur(p.av)}</td><td>${dur(p.t)}</td></tr>`).join("")||`<tr><td colspan="6" class="muted">この期間はだれも使っていません</td></tr>`}</table></div><div class="muted">🔧＝曲げアプリだけの入口から使った人</div></div>`;
@@ -176,8 +177,28 @@ function drawUse(){const R=range(),nmOf=names(),ex=new Set(ME);
  $("#today").onclick=()=>{V.at=Date.now();draw()};
  $("#use").querySelectorAll("tr.p").forEach(r=>r.onclick=()=>{V.who=V.who===r.dataset.d?"":r.dataset.d;draw();const w=$("#who");w&&w.scrollIntoView({behavior:"smooth"})});
  const mb=$("#meBtn");if(mb)mb.onclick=()=>{ME.push(V.who);localStorage.setItem("kanri_me",JSON.stringify(ME));V.who="";draw()};
+ const ra=$("#rulesAgain");if(ra)ra.onclick=()=>{DIAG="入れ直し";prep()};
  const mc=$("#meClr");if(mc)mc.onclick=()=>{ME=[];localStorage.setItem("kanri_me","[]");draw()};
 }
+/* ---------- 続けて使ってくれているか（2026-12-10 ユーザー：みんなが使ってくれるか不安） ---------- */
+function keepHtml(R,ppl,nmOf,ex){const D={};SES.forEach(s=>{if(ex.has(s.d))return;const o=D[s.d]||(D[s.d]={f:s.s,l:s.e||s.s,dy:new Set()});o.f=Math.min(o.f,s.s);o.l=Math.max(o.l,s.e||s.s);o.dy.add(+d0(s.s))});
+ const all=Object.keys(D),nw=[...ppl].filter(d=>D[d]&&D[d].f>=R.a).length,now=Date.now(),two=all.filter(d=>D[d].dy.size>=2).length,r7=all.filter(d=>D[d].l>=now-7*864e5).length;
+ const lost=all.filter(d=>D[d].l<now-14*864e5).sort((x,y)=>D[y].l-D[x].l),pc=n=>all.length?Math.round(n/all.length*100)+"%":"—";
+ return `<div class="card"><b>🔁 続けて使ってくれているか</b><div class="muted">この期間</div><div class="tiles"><div class="tile"><small>はじめて使った人</small><b>${nw}</b> 人</div><div class="tile"><small>前にも使ってまた来た人</small><b>${ppl.size-nw}</b> 人</div></div>
+ <div class="muted" style="margin-top:6px">これまでぜんぶ（${all.length}人）</div><div class="tiles"><div class="tile"><small>2日以上使った人</small><b>${two}</b> 人 <span class="muted">${pc(two)}</span></div><div class="tile"><small>この7日に使った人</small><b>${r7}</b> 人 <span class="muted">${pc(r7)}</span></div>
+ <div class="tile" style="grid-column:1/3"><small>2週間より長く来ていない人</small><b>${lost.length}</b> 人 <span class="muted">${pc(lost.length)}</span>${lost.length?`<div class="muted" style="margin-top:2px">${lost.slice(0,15).map(d=>esc(nmOf(d))+"（最後 "+ymd(D[d].l).replace(/（.）/,"")+"・"+D[d].dy.size+"日）").join("、")}${lost.length>15?" ほか":""}</div>`:""}</div></div></div>`}
+/* ---------- どの機能を使ったか（koe.js の FT と同じ名前） ---------- */
+const FTN={mk:"曲げを作る・足す",eg:"描いて曲げ",shp:"形から選ぶ",mot:"スマホを動かして描く",q45:"45°・30°で曲げる",goal:"残りの長さで合わせる",mj:"2本を斜め1本に",cut:"配管を切って分ける",gd:"曲げ手順を見る",ben:"ベンダーを選ぶ",sv:"保存する",op:"保存を開く（💾）",snd:"LINEなどで送る",cp:"文字でコピー",rcv:"受け取った曲げを開く",sz:"配管サイズを変える",dim:"寸法の出し方",lab:"文字の出し入れ（abc）",sup:"支持（吊りバンド）",help:"使い方（❓）",koe:"ご意見を送る",home:"ホーム（🏠）"};
+function featHtml(S){const C={},P={};let any=SES.some(s=>s.f);S.forEach(s=>{if(!s.f)return;Object.entries(s.f).forEach(([k,n])=>{C[k]=(C[k]||0)+n;(P[k]=P[k]||new Set()).add(s.d)})});
+ const ks=Object.keys(FTN).concat(Object.keys(C).filter(k=>!FTN[k])).sort((a,b)=>(C[b]||0)-(C[a]||0));
+ const mx=Math.max(1,...ks.map(k=>C[k]||0));
+ return `<div class="card"><b>🧩 どの機能が使われているか（押した回数）</b><div class="muted">0回の物は、しまうか分かりやすくする手がかりに</div>${any?`<div class="bars" style="margin-top:4px">${ks.map(k=>`<div class="bar"><span class="lb" style="width:128px;${C[k]?"":"color:#94a3b8"}">${esc(FTN[k]||k)}</span><span class="tr"><i style="width:${(C[k]||0)/mx*100}%"></i></span><span class="nv" style="${C[k]?"":"color:#94a3b8"}">${C[k]?C[k]+"回・"+P[k].size+"人":"0回"}</span></div>`).join("")}</div>`
+ :`<p class="muted">まだ記録がありません。版 677 から数えます（決まりの入れ直しも要ります）。</p><button class="sub" id="rulesAgain">🔧 決まりを入れ直す</button>`}</div>`}
+/* ---------- アプリの不具合 ---------- */
+function errHtml(S,nmOf){const G={};S.forEach(s=>(s.x||[]).forEach(x=>{const k=x.m+"|"+x.w,g=G[k]||(G[k]={m:x.m,w:x.w,c:0,p:new Set(),v:new Set(),t:0});g.c+=x.c||1;g.p.add(s.d);if(s.v)g.v.add(String(s.v).replace(/^pbm-v/,""));g.t=Math.max(g.t,x.t||s.s)}));
+ const L=Object.values(G).sort((a,b)=>b.p.size-a.p.size||b.c-a.c);
+ return `<div class="card"><b>⚠️ アプリの不具合（使っている人のスマホで起きた物）</b>${L.length?`<div class="muted">押すと文が全部出ます。この画面を写真で送ってもらえれば直せます</div>`+L.slice(0,20).map(g=>`<details style="border-top:1px solid #e2e8f0;padding:6px 0"><summary style="cursor:pointer"><b>${g.p.size}人・${g.c}回</b> <span class="muted">最後 ${ymd(g.t)} ${hm(g.t)}・版 ${esc([...g.v].join("／"))}</span><div style="font-size:13px;word-break:break-all">${esc(g.m.slice(0,60))}</div></summary><div style="font-size:12.5px;word-break:break-all;background:#f8fafc;border-radius:8px;padding:6px">${esc(g.m)}<br>場所：${esc(g.w)}<br>人：${[...g.p].map(d=>esc(nmOf(d))).join("、")}</div></details>`).join("")
+ :`<p class="muted" style="margin:4px 0">この期間はありません 🎉</p>`}</div>`}
 function whoHtml(d,a,nmOf){const v=[...new Set(a.map(s=>s.v).filter(Boolean))].pop();return `<div class="card" id="who"><b>👤 ${esc(nmOf(d))}</b> <span class="muted">${v?"版 "+esc(String(v).replace(/^pbm-v/,"")):""}</span>
  <table><tr><th>日</th><th>時間</th><th>長さ</th></tr>${a.slice().sort((x,y)=>y.s-x.s).map(s=>`<tr><td>${ymd(s.s)}</td><td>${hm(s.s)}〜${hm(s.e||s.s)}</td><td>${dur(s.L)}</td></tr>`).join("")}</table>
  <button class="sub" id="meBtn" style="margin-top:8px">これは自分の端末（数えない）</button></div>`}

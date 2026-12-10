@@ -75,7 +75,7 @@ const lj=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){retu
 const KIND={good:["👍 使いやすい点","#16a34a"],bad:["😣 使いにくい点","#ea580c"],fix:["🛠 直して欲しい点","#2563eb"]};
 const WD="日月火水木金土";
 let API=null,SES=[],FBS=[],ME=lj("kanri_me",[]);
-const V={t:"use",p:"d",at:Date.now(),who:"",fk:"",fi:""};
+const V={t:"use",p:"d",at:Date.now(),who:"",fk:"",fi:"",me:0};   /* me：1＝自分の端末（ME）だけ数える・0＝みんな（自分を除く）（2026-12-10 ユーザー：自分は自分で測りたい・紹介してるかもしれない） */
 
 async function api(){if(window.__KANRIMOCK)return window.__KANRIMOCK();
  const [A,Au,F]=await Promise.all([import(FB_V+"firebase-app.js"),import(FB_V+"firebase-auth.js"),import(FB_V+"firebase-firestore.js")]);
@@ -150,7 +150,7 @@ const ymd=t=>{const d=new Date(t);return `${d.getFullYear()}/${d.getMonth()+1}/$
 function names(){const N={};SES.forEach(s=>{if(s.n&&(!N[s.d]||N[s.d][1]<s.s))N[s.d]=[s.n,s.s]});FBS.forEach(f=>{if(f.n&&(!N[f.d]||N[f.d][1]<f.at))N[f.d]=[f.n,f.at]});return d=>N[d]?N[d][0]:"名前なし（"+String(d).slice(0,4)+"）"}
 function bars(rows,col){const mx=Math.max(1,...rows.map(r=>r[1]));return `<div class="bars">${rows.map(r=>`<div class="bar"><span class="lb">${r[0]}</span><span class="tr"><i class="${col||""}" style="width:${r[1]/mx*100}%"></i></span><span class="nv">${r[2]!=null?r[2]:r[1]}</span></div>`).join("")}</div>`}
 
-function drawUse(){const R=range(),nmOf=names(),ex=new Set(ME);
+function drawUse(){const R=range(),nmOf=names(),mine=new Set(ME),ex={has:d=>V.me?!mine.has(d):mine.has(d)};
  const S=SES.filter(s=>s.s<R.b&&(s.e||s.s)>=R.a&&!ex.has(s.d)).map(s=>Object.assign({},s,{L:Math.max(0,(s.e||s.s)-s.s)}));
  const ppl=new Set(S.map(s=>s.d)),tot=S.reduce((x,s)=>x+s.L,0);
  /* 時間ごと：開いていた時間帯（0〜23時）に入る人数・回数 */
@@ -161,7 +161,11 @@ function drawUse(){const R=range(),nmOf=names(),ex=new Set(ME);
  /* 人ごと */
  const per={};S.forEach(s=>{(per[s.d]=per[s.d]||[]).push(s)});
  const PR=Object.entries(per).map(([d,a])=>{const L=a.map(s=>s.L);return{d,n:nmOf(d),c:a.length,mn:Math.min(...L),mx:Math.max(...L),av:L.reduce((x,y)=>x+y,0)/L.length,t:L.reduce((x,y)=>x+y,0),days:new Set(a.map(s=>+d0(s.s))).size,so:a.some(s=>s.so),last:Math.max(...a.map(s=>s.e||s.s))}}).sort((x,y)=>y.t-x.t);
- let h=`<div class="card"><div class="seg">${[["d","日"],["w","週"],["m","月"],["y","年"]].map(([k,t])=>`<button data-p="${k}" class="${V.p===k?"on":""}">${t}ごと</button>`).join("")}</div>
+ const did=localStorage.getItem("pbm_did");
+ let h=`<div class="card"><div class="seg" style="margin-bottom:6px"><button data-me="0" class="${V.me?"":"on"}">👥 みんな</button><button data-me="1" class="${V.me?"on":""}">🙋 自分だけ</button></div>`
+ +(did&&!mine.has(did)&&SES.some(x=>x.d===did)?`<div style="background:#fef9c3;border-radius:10px;padding:6px 8px;margin-bottom:6px;font-size:14px">この端末で使った曲げアプリ（${esc(nmOf(did))}）があります。<button class="sub" id="meAuto">🙋 自分の端末にする</button></div>`:"")
+ +(V.me&&!ME.length?`<div class="muted" style="margin-bottom:6px">まだ自分の端末が決まっていません。「みんな」の一人ずつの表で自分の名前を押して「🙋 これは自分の端末」を押してください（スマホ・ホーム画面のアプリ・パソコンは別の端末なので、それぞれ1回）。</div>`:"")
+ +`<div class="seg">${[["d","日"],["w","週"],["m","月"],["y","年"]].map(([k,t])=>`<button data-p="${k}" class="${V.p===k?"on":""}">${t}ごと</button>`).join("")}</div>
  <div class="nav"><button data-s="-1">◀</button><b>${R.lb}</b><button data-s="1">▶</button></div>
  <div style="text-align:center;margin-top:4px"><button class="sub" id="today">今日にもどる</button></div></div>
  <div class="card tiles"><div class="tile"><small>使った人</small><b>${ppl.size}</b> 人</div><div class="tile"><small>開いた回数</small><b>${S.length}</b> 回</div><div class="tile"><small>使った時間の合計</small><b style="font-size:18px">${dur(tot)}</b></div><div class="tile"><small>1回の平均</small><b style="font-size:18px">${S.length?dur(tot/S.length):"—"}</b></div></div>`;
@@ -170,12 +174,15 @@ function drawUse(){const R=range(),nmOf=names(),ex=new Set(ME);
  h+=`<div class="card"><b>🕘 時間ごと（何時に使ったか・人数・回数）</b>${bars(H.map((x,i)=>[i+"時",x[0].size,x[0].size?`${x[0].size}人・${x[1]}回`:""]),"b")}</div>`;
  h+=`<div class="card"><b>👤 一人ずつ（使った時間）</b><div class="muted">押すと、その人の使った日時が出ます</div><div style="overflow-x:auto"><table><tr><th>名前</th><th>回数</th><th>最短</th><th>最長</th><th>平均</th><th>合計</th></tr>${PR.map(p=>`<tr class="p" data-d="${esc(p.d)}"><td>${p.so?"🔧 ":""}${esc(p.n)}<div class="muted">${p.days}日・最後 ${ymd(p.last)} ${hm(p.last)}</div></td><td>${p.c}</td><td>${dur(p.mn)}</td><td>${dur(p.mx)}</td><td>${dur(p.av)}</td><td>${dur(p.t)}</td></tr>`).join("")||`<tr><td colspan="6" class="muted">この期間はだれも使っていません</td></tr>`}</table></div><div class="muted">🔧＝曲げアプリだけの入口から使った人</div></div>`;
  if(V.who&&per[V.who])h+=whoHtml(V.who,per[V.who],nmOf);
- if(ME.length)h+=`<div class="card muted">自分の端末として数えていない端末：${ME.length}台 <button class="sub" id="meClr">ぜんぶ数えるにもどす</button></div>`;
+ if(ME.length)h+=`<div class="card muted">自分の端末：${ME.length}台（「みんな」には入れず「自分だけ」で数える） <button class="sub" id="meClr">ぜんぶ「みんな」にもどす</button></div>`;
  $("#use").innerHTML=h;
  $("#use").querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{V.p=b.dataset.p;V.who="";draw()});
  $("#use").querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>step(+b.dataset.s));
  $("#today").onclick=()=>{V.at=Date.now();draw()};
  $("#use").querySelectorAll("tr.p").forEach(r=>r.onclick=()=>{V.who=V.who===r.dataset.d?"":r.dataset.d;draw();const w=$("#who");w&&w.scrollIntoView({behavior:"smooth"})});
+ $("#use").querySelectorAll("[data-me]").forEach(b=>b.onclick=()=>{V.me=+b.dataset.me;V.who="";draw()});
+ const ma=$("#meAuto");if(ma)ma.onclick=()=>{ME.push(did);localStorage.setItem("kanri_me",JSON.stringify(ME));draw()};
+ const mo=$("#meOut");if(mo)mo.onclick=()=>{ME=ME.filter(x=>x!==V.who);localStorage.setItem("kanri_me",JSON.stringify(ME));V.who="";draw()};
  const mb=$("#meBtn");if(mb)mb.onclick=()=>{ME.push(V.who);localStorage.setItem("kanri_me",JSON.stringify(ME));V.who="";draw()};
  const ra=$("#rulesAgain");if(ra)ra.onclick=()=>{DIAG="入れ直し";prep()};
  const mc=$("#meClr");if(mc)mc.onclick=()=>{ME=[];localStorage.setItem("kanri_me","[]");draw()};
@@ -201,7 +208,7 @@ function errHtml(S,nmOf){const G={};S.forEach(s=>(s.x||[]).forEach(x=>{const k=x
  :`<p class="muted" style="margin:4px 0">この期間はありません 🎉</p>`}</div>`}
 function whoHtml(d,a,nmOf){const v=[...new Set(a.map(s=>s.v).filter(Boolean))].pop();return `<div class="card" id="who"><b>👤 ${esc(nmOf(d))}</b> <span class="muted">${v?"版 "+esc(String(v).replace(/^pbm-v/,"")):""}</span>
  <table><tr><th>日</th><th>時間</th><th>長さ</th></tr>${a.slice().sort((x,y)=>y.s-x.s).map(s=>`<tr><td>${ymd(s.s)}</td><td>${hm(s.s)}〜${hm(s.e||s.s)}</td><td>${dur(s.L)}</td></tr>`).join("")}</table>
- <button class="sub" id="meBtn" style="margin-top:8px">これは自分の端末（数えない）</button></div>`}
+ ${V.me?`<button class="sub" id="meOut" style="margin-top:8px">自分の端末から外す（「みんな」にもどす）</button>`:`<button class="sub" id="meBtn" style="margin-top:8px">🙋 これは自分の端末（「自分だけ」で数える）</button>`}</div>`}
 
 /* ---------- ご意見 ---------- */
 const REPLY={good:"使ってくださり、ありがとうございます！うれしいお言葉、はげみになります。これからも使いやすくしていきます。",bad:"教えてくださり、ありがとうございます！使いにくい所、直していきます。直したらアプリの更新でお知らせします。",fix:"ご意見ありがとうございます！直す方向で考えます。できたらアプリの更新でお知らせします。"};

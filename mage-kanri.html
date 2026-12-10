@@ -82,6 +82,7 @@ async function api(){if(window.__KANRIMOCK)return window.__KANRIMOCK();
  const R=p=>F.doc(db,p);
  return{uid:u.uid,
   owner:async()=>{const s=await F.getDoc(R("st_adm/owner"));return s.exists()?s.data():null},
+  probe:()=>F.getDoc(R("links/_probe")),
   claim:h=>F.setDoc(R("st_adm/owner"),{h,uids:[u.uid],at:Date.now()}),
   join:h=>F.setDoc(R("st_adm/owner"),{h,uids:F.arrayUnion(u.uid),at:Date.now()},{merge:true}),
   ses:async from=>{const s=await F.getDocs(F.query(F.collection(db,"st_ses"),F.where("s",">=",from),F.orderBy("s")));return s.docs.map(d=>Object.assign({id:d.id},d.data()))},
@@ -93,12 +94,13 @@ function msg(h){$("#msg").innerHTML=h;$("#msg").hidden=false;$("#app").hidden=tr
 
 async function start(){
  try{API=await api()}catch(e){msg("⚠️ つながりませんでした。電波を確かめて開き直してください。<br><small>"+esc(e.message||e)+"</small>");return}
- let o;try{o=await API.owner()}catch(e){o=false;if(denied(e))return prep()}
+ let o;try{o=await API.owner()}catch(e){o=false;if(denied(e)){let pub=false;try{if(API.probe){await API.probe();pub=true}}catch(x){}if(!pub)return prep()}}
  if(o===null)return passForm(true);
  if(o===false)return passForm(false);
  load();
 }
-/* 守りの決まり（cad/firestore.rules）をまだ公開していない時：合言葉の画面ではなく、準備のしかたを出す（2026-12-10 ユーザー：合言葉を決めれない） */
+/* 守りの決まり（cad/firestore.rules）をまだ公開していない時：合言葉の画面ではなく、準備のしかたを出す（2026-12-10 ユーザー：合言葉を決めれない）。
+   持ち主でない端末（ホーム画面に入れたアプリも別の端末）も st_adm/owner は読めないので、だれでも読める links を読めたら「公開ずみ」＝合言葉を入れる画面 */
 const denied=e=>/permission|insufficient/i.test((e&&(e.code||e.message))||"");
 function prep(){msg(`<div class="card" style="text-align:left"><b style="font-size:18px">🔧 はじめに1回だけ準備がいります</b>
  <p>ネットの保管場所に「この記録はあなただけが見られる」という決まりを入れます。<b>1回やれば、次からはいりません。</b></p>

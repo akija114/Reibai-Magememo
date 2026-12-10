@@ -17,7 +17,7 @@ service cloud.firestore {
       allow create: if signedIn() && request.resource.data.keys().hasOnly(['z','at']) && request.resource.data.z is string && request.resource.data.z.size() < 300000;
       allow update, delete: if false;
     }
-    // 曲げ共有の「使った回数・時間」（st_ses）と「ご意見」（st_fb）：送った人は自分の分だけ書ける。読めるのは持ち主（kanri.html）だけ
+    // 曲げ共有の「使った回数・時間」（st_ses）と「ご意見」（st_fb）：送った人は自分の分だけ書ける。読めるのは持ち主（曲げ管理アプリ mage-kanri.html）だけ
     // 持ち主（st_adm/owner＝{h 合言葉のしるし, uids 持ち主の端末, at}）：はじめに作った人。同じ合言葉を知っている端末だけ足せる（しるしは持ち主しか読めない）
     function stOwner() { return signedIn() && exists(/databases/$(database)/documents/st_adm/owner) && request.auth.uid in get(/databases/$(database)/documents/st_adm/owner).data.uids; }
     match /st_adm/{id} {

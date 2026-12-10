@@ -17,6 +17,27 @@ service cloud.firestore {
       allow create: if signedIn() && request.resource.data.keys().hasOnly(['z','at']) && request.resource.data.z is string && request.resource.data.z.size() < 300000;
       allow update, delete: if false;
     }
+    // 曲げ共有の「使った回数・時間」（st_ses）と「ご意見」（st_fb）：送った人は自分の分だけ書ける。読めるのは持ち主（kanri.html）だけ
+    // 持ち主（st_adm/owner＝{h 合言葉のしるし, uids 持ち主の端末, at}）：はじめに作った人。同じ合言葉を知っている端末だけ足せる（しるしは持ち主しか読めない）
+    function stOwner() { return signedIn() && exists(/databases/$(database)/documents/st_adm/owner) && request.auth.uid in get(/databases/$(database)/documents/st_adm/owner).data.uids; }
+    match /st_adm/{id} {
+      allow get: if signedIn() && (resource == null || request.auth.uid in resource.data.uids);
+      allow list, delete: if false;
+      allow create: if signedIn() && id == 'owner' && request.resource.data.keys().hasOnly(['h','uids','at']) && request.resource.data.h is string && request.resource.data.h.size() == 64 && request.resource.data.uids == [request.auth.uid];
+      allow update: if signedIn() && id == 'owner' && request.resource.data.keys().hasOnly(['h','uids','at']) && request.resource.data.h == resource.data.h && request.auth.uid in request.resource.data.uids && request.resource.data.uids.size() <= 10;
+    }
+    match /st_ses/{id} {
+      allow read, delete: if stOwner();
+      allow create: if signedIn() && request.resource.data.u == request.auth.uid && request.resource.data.keys().hasOnly(['u','d','s','e','n','v','so']) && request.resource.data.n.size() <= 20;
+      allow update: if signedIn() && resource.data.u == request.auth.uid && request.resource.data.u == request.auth.uid && request.resource.data.keys().hasOnly(['u','d','s','e','n','v','so']) && request.resource.data.n.size() <= 20;
+    }
+    match /st_fb/{id} {
+      allow get: if signedIn() && (resource.data.u == request.auth.uid || stOwner());
+      allow list, delete: if stOwner();
+      allow create: if signedIn() && request.resource.data.u == request.auth.uid && request.resource.data.keys().hasOnly(['u','d','at','k','it','tx','n','v']) && request.resource.data.tx.size() <= 1000 && request.resource.data.it.size() <= 20;
+      allow update: if (stOwner() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['r','rt']))
+        || (signedIn() && resource.data.u == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['seen']));
+    }
     function tMember(tid) { return signedIn() && exists(/databases/$(database)/documents/teams/$(tid)/members/$(request.auth.uid)); }
     match /teams/{tid} {
       allow get: if signedIn();

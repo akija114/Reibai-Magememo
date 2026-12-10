@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>使った人とご意見（持ち主だけ）</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;background:#f1f5f9;color:#0f172a;font-size:15px;line-height:1.55;padding:calc(env(safe-area-inset-top,0px) + 8px) 10px calc(env(safe-area-inset-bottom,0px) + 30px)}
+h1{font-size:19px;margin:4px 0 8px}
+button{font-family:inherit;cursor:pointer}
+.tabs{display:flex;gap:6px;margin-bottom:8px}
+.tabs button{flex:1;min-height:48px;border:0;border-radius:12px;background:#e2e8f0;font-size:15.5px;font-weight:900;color:#0f172a}
+.tabs button.on{background:#2563eb;color:#fff}
+.card{background:#fff;border-radius:14px;padding:10px 12px;margin:8px 0;box-shadow:0 1px 2px #0001}
+.seg{display:flex;gap:4px}
+.seg button{flex:1;min-height:42px;border:0;border-radius:10px;background:#e2e8f0;font-weight:800;font-size:15px}
+.seg button.on{background:#0f172a;color:#fff}
+.nav{display:flex;align-items:center;gap:6px;margin-top:8px}
+.nav button{width:48px;height:42px;border:0;border-radius:10px;background:#e2e8f0;font-size:18px;font-weight:900}
+.nav b{flex:1;text-align:center;font-size:16px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.tile{background:#f8fafc;border-radius:12px;padding:8px 10px}
+.tile small{display:block;color:#475569;font-size:12.5px}
+.tile b{font-size:22px}
+.bars{display:flex;flex-direction:column;gap:2px;font-size:12.5px}
+.bar{display:flex;align-items:center;gap:6px}
+.bar .lb{width:58px;text-align:right;color:#475569;flex:none}
+.bar .tr{flex:1;height:16px;background:#f1f5f9;border-radius:4px;position:relative;overflow:hidden}
+.bar .tr i{position:absolute;left:0;top:0;bottom:0;background:#2563eb;border-radius:4px}
+.bar .tr i.b{background:#93c5fd}
+.bar .nv{width:74px;flex:none;color:#0f172a;font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:6px 4px;border-bottom:1px solid #e2e8f0;text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+tr.p{cursor:pointer}
+tr.p:active{background:#eff6ff}
+.muted{color:#64748b;font-size:12.5px}
+.fb{border-left:6px solid #94a3b8}
+.chip{display:inline-block;padding:2px 8px;border-radius:10px;background:#f1f5f9;font-size:12.5px;margin:1px 2px 1px 0}
+.fbtn{min-height:40px;padding:0 12px;border:2px solid #cbd5e1;border-radius:20px;background:#fff;font-weight:800;font-size:14px;margin:2px 2px 2px 0}
+.fbtn.on{background:#0f172a;color:#fff;border-color:#0f172a}
+textarea,input{font-family:inherit;font-size:16px;width:100%;border:1px solid #94a3b8;border-radius:10px;padding:8px}
+.go{min-height:46px;border:0;border-radius:12px;background:#2563eb;color:#fff;font-weight:900;font-size:15.5px;padding:0 14px}
+.sub{min-height:40px;border:0;border-radius:10px;background:#e2e8f0;font-weight:800;font-size:14px;padding:0 10px}
+.mx td,.mx th{text-align:center}
+.mx td.c{cursor:pointer;font-weight:800}
+.mx td.c:active{background:#dbeafe}
+#msg{padding:20px 6px;text-align:center}
+</style>
+</head>
+<body>
+<h1>📊 使った人とご意見 <span class="muted">（持ち主だけ）</span></h1>
+<div id="msg">読み込み中…</div>
+<div id="app" hidden>
+ <div class="tabs"><button data-t="use" class="on">📊 使った人</button><button data-t="fb">📮 ご意見</button><button id="reload" style="flex:none;width:54px">↻</button></div>
+ <div id="use"></div>
+ <div id="fbv" hidden></div>
+</div>
+<script>
+/* 曲げ共有の「使った回数・時間」（st_ses）と「ご意見」（st_fb）を見る画面（koe.js が送る・2026-12-10 ユーザー：自分しか見えないアプリ）
+   ・持ち主：はじめに合言葉を決めた端末（st_adm/owner）。ほかの端末も同じ合言葉で足せる。守りは cad/firestore.rules の st_
+   ・数え方：1回＝開いてから閉じるまで（5分より長く閉じたら別の回・10秒未満は数えない）。人＝端末の印（同じ人でも端末・ブラウザがちがうと別の人）
+   ・テスト用：window.__KANRIMOCK があればそれを使う */
+const FB_CFG={"apiKey":"AIzaSyCnvx6kB7rR9L6QHYrjzS3mEBaqtL7LJnI","authDomain":"setubi-zumen.firebaseapp.com","projectId":"setubi-zumen","storageBucket":"setubi-zumen.firebasestorage.app","messagingSenderId":"337675527486","appId":"1:337675527486:web:3c4d16c3d838b66185386f"};
+const FB_V="https://www.gstatic.com/firebasejs/10.14.1/";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const lj=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
+const KIND={good:["👍 使いやすい点","#16a34a"],bad:["😣 使いにくい点","#ea580c"],fix:["🛠 直して欲しい点","#2563eb"]};
+const WD="日月火水木金土";
+let API=null,SES=[],FBS=[],ME=lj("kanri_me",[]);
+const V={t:"use",p:"d",at:Date.now(),who:"",fk:"",fi:""};
+
+async function api(){if(window.__KANRIMOCK)return window.__KANRIMOCK();
+ const [A,Au,F]=await Promise.all([import(FB_V+"firebase-app.js"),import(FB_V+"firebase-auth.js"),import(FB_V+"firebase-firestore.js")]);
+ const app=A.initializeApp(FB_CFG,"kanri"),db=F.getFirestore(app),auth=Au.getAuth(app);
+ const u=await new Promise((res,rej)=>{let tried=false;const off=Au.onAuthStateChanged(auth,x=>{if(x){off();res(x)}else if(!tried){tried=true;Au.signInAnonymously(auth).catch(e=>{off();rej(e)})}},rej)});
+ const R=p=>F.doc(db,p);
+ return{uid:u.uid,
+  owner:async()=>{const s=await F.getDoc(R("st_adm/owner"));return s.exists()?s.data():null},
+  claim:h=>F.setDoc(R("st_adm/owner"),{h,uids:[u.uid],at:Date.now()}),
+  join:h=>F.setDoc(R("st_adm/owner"),{h,uids:F.arrayUnion(u.uid),at:Date.now()},{merge:true}),
+  ses:async from=>{const s=await F.getDocs(F.query(F.collection(db,"st_ses"),F.where("s",">=",from),F.orderBy("s")));return s.docs.map(d=>Object.assign({id:d.id},d.data()))},
+  fbs:async()=>{const s=await F.getDocs(F.query(F.collection(db,"st_fb"),F.orderBy("at","desc"),F.limit(1000)));return s.docs.map(d=>Object.assign({id:d.id},d.data()))},
+  reply:(id,r)=>F.updateDoc(R("st_fb/"+id),{r,rt:Date.now()})};
+}
+async function sha(t){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("pbm-kanri:"+t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+function msg(h){$("#msg").innerHTML=h;$("#msg").hidden=false;$("#app").hidden=true}
+
+async function start(){
+ try{API=await api()}catch(e){msg("⚠️ つながりませんでした。電波を確かめて開き直してください。<br><small>"+esc(e.message||e)+"</small>");return}
+ let o;try{o=await API.owner()}catch(e){o=false}
+ if(o===null)return passForm(true);
+ if(o===false)return passForm(false);
+ load();
+}
+function passForm(first){msg(`<div class="card" style="text-align:left"><b style="font-size:17px">${first?"🔐 はじめに合言葉を決めてください":"🔐 合言葉を入れてください"}</b>
+ <p class="muted">${first?"この端末が持ち主になります。ほかの端末（パソコンなど）で見る時も、この合言葉を入れます。<b>6文字以上・人に教えない</b>。忘れると入れなくなります。":"この端末はまだ持ち主として登録されていません。はじめに決めた合言葉を入れると、この端末でも見られます。"}</p>
+ <input id="pw" type="password" autocomplete="new-password" placeholder="合言葉">${first?'<input id="pw2" type="password" autocomplete="new-password" placeholder="もう一度" style="margin-top:6px">':""}
+ <button class="go" id="pwGo" style="width:100%;margin-top:8px">${first?"この合言葉で決める":"入る"}</button><div id="pwE" style="color:#dc2626;margin-top:6px"></div></div>`);
+ $("#pwGo").onclick=async()=>{const p=$("#pw").value;if(p.length<6){$("#pwE").textContent="6文字以上にしてください";return}
+  if(first&&p!==$("#pw2").value){$("#pwE").textContent="2つの合言葉がちがいます";return}
+  $("#pwGo").disabled=true;try{const h=await sha(p);first?await API.claim(h):await API.join(h);load()}catch(e){$("#pwGo").disabled=false;$("#pwE").textContent=first?"決められませんでした（ほかの端末が先に決めたかもしれません）":"合言葉がちがいます"}}}
+
+async function load(){msg("読み込み中…");
+ try{const from=Date.now()-800*864e5;[SES,FBS]=await Promise.all([API.ses(from),API.fbs()])}catch(e){msg("⚠️ 読めませんでした。<br><small>"+esc(e.code||e.message||e)+"</small><br><br>守りのルールを Firebase の画面で公開していないと読めません。");return}
+ $("#msg").hidden=true;$("#app").hidden=false;draw()}
+
+/* ---------- 期間 ---------- */
+const d0=t=>{const d=new Date(t);d.setHours(0,0,0,0);return d};
+function range(){const d=d0(V.at);let a,b,lb;
+ if(V.p==="d"){a=+d;b=a+864e5;lb=`${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日（${WD[d.getDay()]}）`}
+ else if(V.p==="w"){d.setDate(d.getDate()-((d.getDay()+6)%7));a=+d;const e=new Date(d);e.setDate(e.getDate()+7);b=+e;const l=new Date(b-1);lb=`${d.getMonth()+1}/${d.getDate()}（月）〜${l.getMonth()+1}/${l.getDate()}（日）`}
+ else if(V.p==="m"){d.setDate(1);a=+d;const e=new Date(d);e.setMonth(e.getMonth()+1);b=+e;lb=`${d.getFullYear()}年${d.getMonth()+1}月`}
+ else{d.setMonth(0,1);a=+d;const e=new Date(d);e.setFullYear(e.getFullYear()+1);b=+e;lb=`${d.getFullYear()}年`}
+ return{a,b,lb}}
+function step(k){const d=new Date(V.at);if(V.p==="d")d.setDate(d.getDate()+k);else if(V.p==="w")d.setDate(d.getDate()+7*k);else if(V.p==="m")d.setMonth(d.getMonth()+k,1);else d.setFullYear(d.getFullYear()+k);V.at=+d;draw()}
+const dur=ms=>{const s=Math.round(ms/1000);if(s<60)return s+"秒";const m=Math.round(s/60);if(m<60)return m+"分";return Math.floor(m/60)+"時間"+(m%60?m%60+"分":"")};
+const hm=t=>{const d=new Date(t);return d.getHours()+":"+String(d.getMinutes()).padStart(2,"0")};
+const ymd=t=>{const d=new Date(t);return `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}（${WD[d.getDay()]}）`};
+/* 名前：その端末が最後に入れた名前。無い時は番号の頭 */
+function names(){const N={};SES.forEach(s=>{if(s.n&&(!N[s.d]||N[s.d][1]<s.s))N[s.d]=[s.n,s.s]});FBS.forEach(f=>{if(f.n&&(!N[f.d]||N[f.d][1]<f.at))N[f.d]=[f.n,f.at]});return d=>N[d]?N[d][0]:"名前なし（"+String(d).slice(0,4)+"）"}
+function bars(rows,col){const mx=Math.max(1,...rows.map(r=>r[1]));return `<div class="bars">${rows.map(r=>`<div class="bar"><span class="lb">${r[0]}</span><span class="tr"><i class="${col||""}" style="width:${r[1]/mx*100}%"></i></span><span class="nv">${r[2]!=null?r[2]:r[1]}</span></div>`).join("")}</div>`}
+
+function drawUse(){const R=range(),nmOf=names(),ex=new Set(ME);
+ const S=SES.filter(s=>s.s<R.b&&(s.e||s.s)>=R.a&&!ex.has(s.d)).map(s=>Object.assign({},s,{L:Math.max(0,(s.e||s.s)-s.s)}));
+ const ppl=new Set(S.map(s=>s.d)),tot=S.reduce((x,s)=>x+s.L,0);
+ /* 時間ごと：開いていた時間帯（0〜23時）に入る人数・回数 */
+ const H=[...Array(24)].map(()=>[new Set(),0]);S.forEach(s=>{const seen=new Set();for(let t=Math.max(s.s,R.a);t<=Math.min(s.e||s.s,R.b-1);t+=36e5){const h=new Date(t).getHours();if(!seen.has(h)){seen.add(h);H[h][0].add(s.d);H[h][1]++}}const h2=new Date(Math.min(s.e||s.s,R.b-1)).getHours();if(!seen.has(h2)){H[h2][0].add(s.d);H[h2][1]++}});
+ /* 日ごと・月ごと */
+ let P=[];if(V.p==="w"||V.p==="m"){for(let t=R.a;t<R.b;){const d=new Date(t),e=new Date(d);e.setDate(e.getDate()+1);const ss=S.filter(s=>s.s>=t&&s.s<+e);P.push([`${d.getMonth()+1}/${d.getDate()}${V.p==="w"?"（"+WD[d.getDay()]+"）":""}`,new Set(ss.map(s=>s.d)).size,`${new Set(ss.map(s=>s.d)).size}人・${ss.length}回`]);t=+e}}
+ else if(V.p==="y"){for(let m=0;m<12;m++){const a=new Date(R.a);a.setMonth(m);const b=new Date(a);b.setMonth(m+1);const ss=S.filter(s=>s.s>=+a&&s.s<+b);P.push([(m+1)+"月",new Set(ss.map(s=>s.d)).size,`${new Set(ss.map(s=>s.d)).size}人・${ss.length}回`])}}
+ /* 人ごと */
+ const per={};S.forEach(s=>{(per[s.d]=per[s.d]||[]).push(s)});
+ const PR=Object.entries(per).map(([d,a])=>{const L=a.map(s=>s.L);return{d,n:nmOf(d),c:a.length,mn:Math.min(...L),mx:Math.max(...L),av:L.reduce((x,y)=>x+y,0)/L.length,t:L.reduce((x,y)=>x+y,0),days:new Set(a.map(s=>+d0(s.s))).size,so:a.some(s=>s.so),last:Math.max(...a.map(s=>s.e||s.s))}}).sort((x,y)=>y.t-x.t);
+ let h=`<div class="card"><div class="seg">${[["d","日"],["w","週"],["m","月"],["y","年"]].map(([k,t])=>`<button data-p="${k}" class="${V.p===k?"on":""}">${t}ごと</button>`).join("")}</div>
+ <div class="nav"><button data-s="-1">◀</button><b>${R.lb}</b><button data-s="1">▶</button></div>
+ <div style="text-align:center;margin-top:4px"><button class="sub" id="today">今日にもどる</button></div></div>
+ <div class="card tiles"><div class="tile"><small>使った人</small><b>${ppl.size}</b> 人</div><div class="tile"><small>開いた回数</small><b>${S.length}</b> 回</div><div class="tile"><small>使った時間の合計</small><b style="font-size:18px">${dur(tot)}</b></div><div class="tile"><small>1回の平均</small><b style="font-size:18px">${S.length?dur(tot/S.length):"—"}</b></div></div>`;
+ if(P.length)h+=`<div class="card"><b>📅 ${V.p==="y"?"月":"日"}ごと（人数・回数）</b>${bars(P)}</div>`;
+ h+=`<div class="card"><b>🕘 時間ごと（何時に使ったか・人数・回数）</b>${bars(H.map((x,i)=>[i+"時",x[0].size,x[0].size?`${x[0].size}人・${x[1]}回`:""]),"b")}</div>`;
+ h+=`<div class="card"><b>👤 一人ずつ（使った時間）</b><div class="muted">押すと、その人の使った日時が出ます</div><div style="overflow-x:auto"><table><tr><th>名前</th><th>回数</th><th>最短</th><th>最長</th><th>平均</th><th>合計</th></tr>${PR.map(p=>`<tr class="p" data-d="${esc(p.d)}"><td>${p.so?"🔧 ":""}${esc(p.n)}<div class="muted">${p.days}日・最後 ${ymd(p.last)} ${hm(p.last)}</div></td><td>${p.c}</td><td>${dur(p.mn)}</td><td>${dur(p.mx)}</td><td>${dur(p.av)}</td><td>${dur(p.t)}</td></tr>`).join("")||`<tr><td colspan="6" class="muted">この期間はだれも使っていません</td></tr>`}</table></div><div class="muted">🔧＝曲げアプリだけの入口から使った人</div></div>`;
+ if(V.who&&per[V.who])h+=whoHtml(V.who,per[V.who],nmOf);
+ if(ME.length)h+=`<div class="card muted">自分の端末として数えていない端末：${ME.length}台 <button class="sub" id="meClr">ぜんぶ数えるにもどす</button></div>`;
+ $("#use").innerHTML=h;
+ $("#use").querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{V.p=b.dataset.p;V.who="";draw()});
+ $("#use").querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>step(+b.dataset.s));
+ $("#today").onclick=()=>{V.at=Date.now();draw()};
+ $("#use").querySelectorAll("tr.p").forEach(r=>r.onclick=()=>{V.who=V.who===r.dataset.d?"":r.dataset.d;draw();const w=$("#who");w&&w.scrollIntoView({behavior:"smooth"})});
+ const mb=$("#meBtn");if(mb)mb.onclick=()=>{ME.push(V.who);localStorage.setItem("kanri_me",JSON.stringify(ME));V.who="";draw()};
+ const mc=$("#meClr");if(mc)mc.onclick=()=>{ME=[];localStorage.setItem("kanri_me","[]");draw()};
+}
+function whoHtml(d,a,nmOf){const v=[...new Set(a.map(s=>s.v).filter(Boolean))].pop();return `<div class="card" id="who"><b>👤 ${esc(nmOf(d))}</b> <span class="muted">${v?"版 "+esc(String(v).replace(/^pbm-v/,"")):""}</span>
+ <table><tr><th>日</th><th>時間</th><th>長さ</th></tr>${a.slice().sort((x,y)=>y.s-x.s).map(s=>`<tr><td>${ymd(s.s)}</td><td>${hm(s.s)}〜${hm(s.e||s.s)}</td><td>${dur(s.L)}</td></tr>`).join("")}</table>
+ <button class="sub" id="meBtn" style="margin-top:8px">これは自分の端末（数えない）</button></div>`}
+
+/* ---------- ご意見 ---------- */
+const REPLY={good:"使ってくださり、ありがとうございます！うれしいお言葉、はげみになります。これからも使いやすくしていきます。",bad:"教えてくださり、ありがとうございます！使いにくい所、直していきます。直したらアプリの更新でお知らせします。",fix:"ご意見ありがとうございます！直す方向で考えます。できたらアプリの更新でお知らせします。"};
+function drawFb(){const its={},mx={};const F=FBS.filter(f=>(!V.fk||f.k===V.fk)&&(!V.fi||(f.it||[]).includes(V.fi)));
+ FBS.forEach(f=>(f.it&&f.it.length?f.it:["（選ばず）"]).forEach(t=>{its[t]=(its[t]||0)+1;mx[t]=mx[t]||{good:0,bad:0,fix:0};mx[t][f.k]=(mx[t][f.k]||0)+1}));
+ const nmOf=names(),cnt=k=>FBS.filter(f=>f.k===k).length,un=FBS.filter(f=>!f.r).length;
+ let h=`<div class="card"><b>種類</b><div>${[["","全部 "+FBS.length]].concat(Object.keys(KIND).map(k=>[k,KIND[k][0]+" "+cnt(k)])).map(([k,t])=>`<button class="fbtn ${V.fk===k?"on":""}" data-fk="${k}">${t}</button>`).join("")}</div>
+ <b style="display:block;margin-top:6px">項目</b><div>${[["","全部"]].concat(Object.keys(its).sort((a,b)=>its[b]-its[a]).map(t=>[t,t+" "+its[t]])).map(([k,t])=>`<button class="fbtn ${V.fi===k?"on":""}" data-fi="${esc(k)}">${esc(t)}</button>`).join("")}</div>
+ <div class="muted" style="margin-top:4px">まだ返事をしていない声：${un}件</div></div>`;
+ h+=`<div class="card"><b>📋 項目ごとのまとめ</b><div class="muted">数字を押すとその声だけ出ます</div><div style="overflow-x:auto"><table class="mx"><tr><th>項目</th>${Object.keys(KIND).map(k=>`<th>${KIND[k][0].split(" ")[0]}</th>`).join("")}</tr>${Object.keys(mx).sort((a,b)=>its[b]-its[a]).map(t=>`<tr><td style="text-align:left">${esc(t)}</td>${Object.keys(KIND).map(k=>`<td class="${mx[t][k]?"c":""}" data-mi="${esc(t)}" data-mk="${k}" style="color:${mx[t][k]?KIND[k][1]:"#cbd5e1"}">${mx[t][k]||"・"}</td>`).join("")}</tr>`).join("")}</table></div></div>`;
+ h+=F.map(f=>{const K=KIND[f.k]||["？","#94a3b8"],d=new Date(f.at);return `<div class="card fb" style="border-left-color:${K[1]}"><div style="display:flex;justify-content:space-between;gap:6px"><b style="color:${K[1]}">${K[0]}</b><span class="muted">${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日（${WD[d.getDay()]}）${hm(f.at)}</span></div>
+ <div>${(f.it||[]).map(t=>`<span class="chip">${esc(t)}</span>`).join("")}</div>${f.tx?`<div style="white-space:pre-wrap;margin-top:4px;font-size:15.5px">${esc(f.tx)}</div>`:""}
+ <div class="muted">👤 ${esc(f.n||nmOf(f.d))}${f.v?"・版 "+esc(String(f.v).replace(/^pbm-v/,"")):""}</div>
+ ${f.r?`<div style="background:#fef9c3;border-radius:10px;padding:6px 8px;margin-top:6px;white-space:pre-wrap">↩ ${esc(f.r)}<div class="muted">${f.rt?ymd(f.rt)+" "+hm(f.rt)+" に返事":""}${f.seen?"・✅ 読みました":"・まだ読んでいません"}</div></div>`:`<div style="margin-top:6px"><textarea rows="3" data-rt="${esc(f.id)}" placeholder="お返事（次にアプリを開いた時に出ます）"></textarea><div style="display:flex;gap:6px;margin-top:4px"><button class="sub" data-tpl="${esc(f.id)}" data-k="${f.k}">お礼の文を入れる</button><button class="go" data-rs="${esc(f.id)}" style="flex:1">↩ 返事を送る</button></div></div>`}</div>`}).join("")||`<div class="card muted">まだ声はありません</div>`;
+ $("#fbv").innerHTML=h;
+ $("#fbv").querySelectorAll("[data-fk]").forEach(b=>b.onclick=()=>{V.fk=b.dataset.fk;draw()});
+ $("#fbv").querySelectorAll("[data-fi]").forEach(b=>b.onclick=()=>{V.fi=b.dataset.fi==="（選ばず）"?"":b.dataset.fi;draw()});
+ $("#fbv").querySelectorAll("td.c").forEach(b=>b.onclick=()=>{V.fk=b.dataset.mk;V.fi=b.dataset.mi==="（選ばず）"?"":b.dataset.mi;draw();scrollTo(0,0)});
+ $("#fbv").querySelectorAll("[data-tpl]").forEach(b=>b.onclick=()=>{const t=$(`[data-rt="${b.dataset.tpl}"]`);t.value=REPLY[b.dataset.k]||REPLY.fix});
+ $("#fbv").querySelectorAll("[data-rs]").forEach(b=>b.onclick=async()=>{const id=b.dataset.rs,t=$(`[data-rt="${id}"]`).value.trim();if(!t)return;b.disabled=true;
+  try{await API.reply(id,t.slice(0,1000));const f=FBS.find(x=>x.id===id);f.r=t;f.rt=Date.now();draw()}catch(e){b.disabled=false;alert("送れませんでした："+(e.code||e.message||e))}});
+}
+function draw(){document.querySelectorAll(".tabs [data-t]").forEach(b=>b.classList.toggle("on",b.dataset.t===V.t));$("#use").hidden=V.t!=="use";$("#fbv").hidden=V.t!=="fb";V.t==="use"?drawUse():drawFb()}
+document.querySelectorAll(".tabs [data-t]").forEach(b=>b.onclick=()=>{V.t=b.dataset.t;draw()});
+$("#reload").onclick=load;
+start();
+</script>
+</body>
+</html>

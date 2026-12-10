@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>/* 🔧 曲げアプリだけの入口（index.html?app=mage・ホーム画面は mage.webmanifest）：ほかのアプリへのボタンをしまう。開いている間は sessionStorage の pbm_solo で覚える（共有リンクで開き直しても曲げだけ）。2026-12-02 ユーザー：機能をしぼって売る */try{if(/[?&]app=mage\b/.test(location.search))sessionStorage.setItem("pbm_solo","1");if(sessionStorage.getItem("pbm_solo"))document.documentElement.dataset.solo="1"}catch(e){}</script>
+<script>/* 🛠 修正版の目印（2026-12-10 ユーザー：みんなが使う本番と修正版を分けたい）：本番（github.io）以外で開いた時だけ左下に赤い「修正版」の札 */try{if(!/github\.io$/.test(location.hostname))addEventListener("DOMContentLoaded",()=>{const d=document.createElement("div");d.textContent="修正版";d.style.cssText="position:fixed;left:6px;bottom:calc(6px + env(safe-area-inset-bottom,0px));z-index:99999;background:#dc2626;color:#fff;font:800 12px sans-serif;padding:3px 8px;border-radius:9px;pointer-events:none;opacity:.9";document.body.appendChild(d)})}catch(e){}</script>
 <script>/* 🏠 アプリを開いた時は入口（home.html）へ。共有リンク（?s= #z= など）で開いた時・入口から来た時・設定でオフの時は、そのまま曲げ共有 */try{if(!document.documentElement.dataset.solo&&localStorage.getItem("pbm_home")!=="0"&&!location.search&&!location.hash&&!sessionStorage.getItem("pbm_in"))location.replace("home.html");else sessionStorage.setItem("pbm_in","1")}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>冷媒配管の曲げ共有ver1.00</title>

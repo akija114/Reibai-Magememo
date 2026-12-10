@@ -58,9 +58,10 @@ textarea,input{font-family:inherit;font-size:16px;width:100%;border:1px solid #9
 <h1>📊 曲げ管理アプリ <span class="muted">（使った人とご意見・持ち主だけ）</span></h1>
 <div id="msg">読み込み中…</div>
 <div id="app" hidden>
- <div class="tabs"><button data-t="use" class="on">📊 使った人</button><button data-t="fb">📮 ご意見</button><button id="reload" style="flex:none;width:54px">↻</button></div>
+ <div class="tabs"><button data-t="use" class="on">📊 使った人</button><button data-t="fb">📮 ご意見</button><button data-t="nw">📢 お知らせ</button><button id="reload" style="flex:none;width:54px">↻</button></div>
  <div id="use"></div>
  <div id="fbv" hidden></div>
+ <div id="nwv" hidden></div>
 </div>
 <script>
 /* 曲げ共有の「使った回数・時間」（st_ses）と「ご意見」（st_fb）を見る画面（koe.js が送る・2026-12-10 ユーザー：自分しか見えないアプリ）
@@ -89,7 +90,10 @@ async function api(){if(window.__KANRIMOCK)return window.__KANRIMOCK();
   join:h=>F.setDoc(R("st_adm/owner"),{h,uids:F.arrayUnion(u.uid),at:Date.now()},{merge:true}),
   ses:async from=>{const s=await F.getDocs(F.query(F.collection(db,"st_ses"),F.where("s",">=",from),F.orderBy("s")));return s.docs.map(d=>Object.assign({id:d.id},d.data()))},
   fbs:async()=>{const s=await F.getDocs(F.query(F.collection(db,"st_fb"),F.orderBy("at","desc"),F.limit(1000)));return s.docs.map(d=>Object.assign({id:d.id},d.data()))},
-  reply:(id,r)=>F.updateDoc(R("st_fb/"+id),{r,rt:Date.now()})};
+  reply:(id,r)=>F.updateDoc(R("st_fb/"+id),{r,rt:Date.now()}),
+  news:async()=>{const s=await F.getDoc(R("st_news/cur"));return s.exists()?s.data():null},
+  newsSet:d=>F.setDoc(R("st_news/cur"),d),
+  newsDel:()=>F.deleteDoc(R("st_news/cur"))};
 }
 async function sha(t){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("pbm-kanri:"+t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
 function msg(h){$("#msg").innerHTML=h;$("#msg").hidden=false;$("#app").hidden=true}
@@ -130,7 +134,7 @@ function passForm(first){msg(`<div class="card" style="text-align:left"><b style
   if(first&&p!==$("#pw2").value){$("#pwE").textContent="2つの合言葉がちがいます";return}
   $("#pwGo").disabled=true;try{const h=await sha(p);first?await API.claim(h):await API.join(h);load()}catch(e){$("#pwGo").disabled=false;if(first&&denied(e))return prep();$("#pwE").textContent=first?"決められませんでした（ほかの端末が先に決めたかもしれません）":"合言葉がちがいます";$("#pwE").insertAdjacentHTML("beforeend",'<div class="muted" style="font-size:11px">しらべる用：'+esc(ecd(e))+'</div>')}}}
 
-async function load(){msg("読み込み中…");
+async function load(){msg("読み込み中…");NEWS=undefined;
  try{const from=Date.now()-800*864e5;[SES,FBS]=await Promise.all([API.ses(from),API.fbs()])}catch(e){msg("⚠️ 読めませんでした。<br><small>"+esc(e.code||e.message||e)+"</small><br><br>守りのルールを Firebase の画面で公開していないと読めません。");return}
  $("#msg").hidden=true;$("#app").hidden=false;draw()}
 
@@ -169,7 +173,7 @@ function drawUse(){const R=range(),nmOf=names(),mine=new Set(ME),ex={has:d=>V.me
  <div class="nav"><button data-s="-1">◀</button><b>${R.lb}</b><button data-s="1">▶</button></div>
  <div style="text-align:center;margin-top:4px"><button class="sub" id="today">今日にもどる</button></div></div>
  <div class="card tiles"><div class="tile"><small>使った人</small><b>${ppl.size}</b> 人</div><div class="tile"><small>開いた回数</small><b>${S.length}</b> 回</div><div class="tile"><small>使った時間の合計</small><b style="font-size:18px">${dur(tot)}</b></div><div class="tile"><small>1回の平均</small><b style="font-size:18px">${S.length?dur(tot/S.length):"—"}</b></div></div>`;
- h+=keepHtml(R,ppl,nmOf,ex)+featHtml(S)+errHtml(S,nmOf);
+ h+=keepHtml(R,ppl,nmOf,ex)+spreadHtml(S,ex)+verHtml(S,nmOf)+featHtml(S)+errHtml(S,nmOf);
  if(P.length)h+=`<div class="card"><b>📅 ${V.p==="y"?"月":"日"}ごと（人数・回数）</b>${bars(P)}</div>`;
  h+=`<div class="card"><b>🕘 時間ごと（何時に使ったか・人数・回数）</b>${bars(H.map((x,i)=>[i+"時",x[0].size,x[0].size?`${x[0].size}人・${x[1]}回`:""]),"b")}</div>`;
  h+=`<div class="card"><b>👤 一人ずつ（使った時間）</b><div class="muted">押すと、その人の使った日時が出ます</div><div style="overflow-x:auto"><table><tr><th>名前</th><th>回数</th><th>最短</th><th>最長</th><th>平均</th><th>合計</th></tr>${PR.map(p=>`<tr class="p" data-d="${esc(p.d)}"><td>${p.so?"🔧 ":""}${esc(p.n)}<div class="muted">${p.days}日・最後 ${ymd(p.last)} ${hm(p.last)}</div></td><td>${p.c}</td><td>${dur(p.mn)}</td><td>${dur(p.mx)}</td><td>${dur(p.av)}</td><td>${dur(p.t)}</td></tr>`).join("")||`<tr><td colspan="6" class="muted">この期間はだれも使っていません</td></tr>`}</table></div><div class="muted">🔧＝曲げアプリだけの入口から使った人</div></div>`;
@@ -194,8 +198,20 @@ function keepHtml(R,ppl,nmOf,ex){const D={};SES.forEach(s=>{if(ex.has(s.d))retur
  return `<div class="card"><b>🔁 続けて使ってくれているか</b><div class="muted">この期間</div><div class="tiles"><div class="tile"><small>はじめて使った人</small><b>${nw}</b> 人</div><div class="tile"><small>前にも使ってまた来た人</small><b>${ppl.size-nw}</b> 人</div></div>
  <div class="muted" style="margin-top:6px">これまでぜんぶ（${all.length}人）</div><div class="tiles"><div class="tile"><small>2日以上使った人</small><b>${two}</b> 人 <span class="muted">${pc(two)}</span></div><div class="tile"><small>この7日に使った人</small><b>${r7}</b> 人 <span class="muted">${pc(r7)}</span></div>
  <div class="tile" style="grid-column:1/3"><small>2週間より長く来ていない人</small><b>${lost.length}</b> 人 <span class="muted">${pc(lost.length)}</span>${lost.length?`<div class="muted" style="margin-top:2px">${lost.slice(0,15).map(d=>esc(nmOf(d))+"（最後 "+ymd(D[d].l).replace(/（.）/,"")+"・"+D[d].dy.size+"日）").join("、")}${lost.length>15?" ほか":""}</div>`:""}</div></div></div>`}
+/* ---------- 送った曲げから広がったか（f.snd＝LINEなどで送る・f.in＝送られたリンクから開いた） ---------- */
+function spreadHtml(S,ex){const sum=k=>S.reduce((x,s)=>x+((s.f||{})[k]||0),0),ppl=k=>new Set(S.filter(s=>s.f&&s.f[k]).map(s=>s.d)).size;
+ const F={};SES.forEach(s=>{if(ex.has(s.d))return;if(!F[s.d]||F[s.d].s>s.s)F[s.d]=s});
+ const nw=Object.values(F).filter(s=>S.some(x=>x.id===s.id)&&s.f&&s.f.in).length;
+ return `<div class="card"><b>📤 送った曲げから広がったか</b><div class="tiles" style="margin-top:4px"><div class="tile"><small>LINEなどで送った</small><b>${sum("snd")}</b> 回 <span class="muted">${ppl("snd")}人</span></div><div class="tile"><small>受け取ったリンクから開いた</small><b>${S.filter(s=>s.f&&s.f.in).length}</b> 回 <span class="muted">${ppl("in")}人</span></div>
+ <div class="tile" style="grid-column:1/3"><small>リンクから来た、はじめての人</small><b>${nw}</b> 人 <span class="muted">送った曲げを開いたのが最初の1回だった人</span></div></div></div>`}
+/* ---------- 古い版のままの人（端末ごとの最後の回の版） ---------- */
+const vn=v=>+(String(v||"").match(/(\d+)\s*$/)||[0,0])[1];
+function verHtml(S,nmOf){const L={};S.forEach(s=>{if(!L[s.d]||L[s.d].s<s.s)L[s.d]=s});const A=Object.values(L).filter(s=>vn(s.v));if(!A.length)return "";
+ const top=Math.max(...SES.map(s=>vn(s.v))),C={};A.forEach(s=>{const v=vn(s.v);C[v]=(C[v]||0)+1});const old=A.filter(s=>vn(s.v)<top).sort((a,b)=>vn(a.v)-vn(b.v));
+ return `<div class="card"><b>🆕 版（いちばん新しいのは ${top}）</b><div class="muted">この期間に使った人の、最後に開いた時の版</div>${bars(Object.keys(C).sort((a,b)=>b-a).map(v=>["版 "+v,C[v],C[v]+"人"+(+v===top?" ✅":"")]))}
+ ${old.length?`<div style="margin-top:6px;font-size:14px">古い版のままの人：<b>${old.length}人</b></div><div class="muted">${old.slice(0,20).map(s=>esc(nmOf(s.d))+"（版 "+vn(s.v)+"・"+ymd(s.s).replace(/（.）/,"")+"）").join("、")}</div><div class="muted" style="margin-top:2px">アプリを開き直して［更新する］を押してもらうと新しくなります</div>`:`<div class="muted" style="margin-top:4px">みんな新しい版です 🎉</div>`}</div>`}
 /* ---------- どの機能を使ったか（koe.js の FT と同じ名前） ---------- */
-const FTN={mk:"曲げを作る・足す",eg:"描いて曲げ",shp:"形から選ぶ",mot:"スマホを動かして描く",q45:"45°・30°で曲げる",goal:"残りの長さで合わせる",mj:"2本を斜め1本に",cut:"配管を切って分ける",gd:"曲げ手順を見る",ben:"ベンダーを選ぶ",sv:"保存する",op:"保存を開く（💾）",snd:"LINEなどで送る",cp:"文字でコピー",rcv:"受け取った曲げを開く",sz:"配管サイズを変える",dim:"寸法の出し方",lab:"文字の出し入れ（abc）",sup:"支持（吊りバンド）",help:"使い方（❓）",koe:"ご意見を送る",home:"ホーム（🏠）"};
+const FTN={in:"受け取ったリンクから開いた",nw:"お知らせを見た",mk:"曲げを作る・足す",eg:"描いて曲げ",shp:"形から選ぶ",mot:"スマホを動かして描く",q45:"45°・30°で曲げる",goal:"残りの長さで合わせる",mj:"2本を斜め1本に",cut:"配管を切って分ける",gd:"曲げ手順を見る",ben:"ベンダーを選ぶ",sv:"保存する",op:"保存を開く（💾）",snd:"LINEなどで送る",cp:"文字でコピー",rcv:"受け取った曲げを開く",sz:"配管サイズを変える",dim:"寸法の出し方",lab:"文字の出し入れ（abc）",sup:"支持（吊りバンド）",help:"使い方（❓）",koe:"ご意見を送る",home:"ホーム（🏠）"};
 function featHtml(S){const C={},P={};let any=SES.some(s=>s.f);S.forEach(s=>{if(!s.f)return;Object.entries(s.f).forEach(([k,n])=>{C[k]=(C[k]||0)+n;(P[k]=P[k]||new Set()).add(s.d)})});
  const ks=Object.keys(FTN).concat(Object.keys(C).filter(k=>!FTN[k])).sort((a,b)=>(C[b]||0)-(C[a]||0));
  const mx=Math.max(1,...ks.map(k=>C[k]||0));
@@ -209,6 +225,18 @@ function errHtml(S,nmOf){const G={};S.forEach(s=>(s.x||[]).forEach(x=>{const k=x
 function whoHtml(d,a,nmOf){const v=[...new Set(a.map(s=>s.v).filter(Boolean))].pop();return `<div class="card" id="who"><b>👤 ${esc(nmOf(d))}</b> <span class="muted">${v?"版 "+esc(String(v).replace(/^pbm-v/,"")):""}</span>
  <table><tr><th>日</th><th>時間</th><th>長さ</th></tr>${a.slice().sort((x,y)=>y.s-x.s).map(s=>`<tr><td>${ymd(s.s)}</td><td>${hm(s.s)}〜${hm(s.e||s.s)}</td><td>${dur(s.L)}</td></tr>`).join("")}</table>
  ${V.me?`<button class="sub" id="meOut" style="margin-top:8px">自分の端末から外す（「みんな」にもどす）</button>`:`<button class="sub" id="meBtn" style="margin-top:8px">🙋 これは自分の端末（「自分だけ」で数える）</button>`}</div>`}
+
+/* ---------- 📢 お知らせ（st_news/cur・曲げアプリを次に開いた人に1回だけ出る） ---------- */
+let NEWS;
+async function drawNews(){const el=$("#nwv");if(NEWS===undefined){el.innerHTML='<div class="card">読み込み中…</div>';try{NEWS=await API.news()}catch(e){NEWS=null;el.innerHTML=`<div class="card">⚠️ 読めませんでした（${esc(e.code||e.message||e)}）。決まりの入れ直しが要ります。<br><button class="sub" id="nwRp">🔧 決まりを入れ直す</button></div>`;$("#nwRp").onclick=()=>{DIAG="お知らせ";NEWS=undefined;prep()};return}}
+ const mine=new Set(ME),seen=NEWS?new Set(SES.filter(s=>s.s>=NEWS.at-6e5&&s.f&&s.f.nw&&!mine.has(s.d)).map(s=>s.d)).size:0;
+ el.innerHTML=`<div class="card"><b>📢 みんなへのお知らせ</b><div class="muted">曲げアプリを次に開いた人に、1回だけ出ます（新しくできた事・直した事・お願いなど）</div>
+ ${NEWS?`<div style="background:#eff6ff;border-radius:10px;padding:8px;margin-top:8px"><div class="muted">いま出しているお知らせ（${ymd(NEWS.at)} ${hm(NEWS.at)}）</div><div style="white-space:pre-wrap;font-size:15.5px">${esc(NEWS.t)}</div><div style="margin-top:4px"><b>👀 見た人 ${seen}人</b> <span class="muted">（自分の端末は数えない・アプリを閉じた後に数が入ります）</span></div><button class="sub" id="nwDel" style="margin-top:6px">🗑 このお知らせをやめる</button></div>`:`<p class="muted">いまは何も出していません</p>`}
+ <b style="display:block;margin-top:10px">${NEWS?"新しいお知らせに変える":"新しいお知らせ"}</b><textarea id="nwT" rows="5" maxlength="500" placeholder="例：曲げ手順でベンダーを選べるようになりました！"></textarea>
+ <button class="go" id="nwGo" style="width:100%;margin-top:6px">📢 みんなに出す</button><div id="nwE" class="muted" style="margin-top:4px"></div></div>`;
+ $("#nwGo").onclick=async()=>{const t=$("#nwT").value.trim().slice(0,500);if(!t){$("#nwE").textContent="お知らせの文を書いてください";return}if(!confirm("このお知らせを、曲げアプリを使うみんなに出しますか？"))return;
+  const d={t,at:Date.now(),id:Date.now().toString(36)};$("#nwGo").disabled=true;try{await API.newsSet(d);NEWS=d;drawNews()}catch(e){$("#nwGo").disabled=false;$("#nwE").textContent="出せませんでした（"+(e.code||e.message||e)+"）。決まりの入れ直しが要るかもしれません"}};
+ const dl=$("#nwDel");if(dl)dl.onclick=async()=>{if(!confirm("このお知らせをやめますか？（まだ見ていない人にも出なくなります）"))return;try{await API.newsDel();NEWS=null;drawNews()}catch(e){alert("やめられませんでした："+(e.code||e.message||e))}}}
 
 /* ---------- ご意見 ---------- */
 const REPLY={good:"使ってくださり、ありがとうございます！うれしいお言葉、はげみになります。これからも使いやすくしていきます。",bad:"教えてくださり、ありがとうございます！使いにくい所、直していきます。直したらアプリの更新でお知らせします。",fix:"ご意見ありがとうございます！直す方向で考えます。できたらアプリの更新でお知らせします。"};
@@ -231,7 +259,7 @@ function drawFb(){const its={},mx={};const F=FBS.filter(f=>(!V.fk||f.k===V.fk)&&
  $("#fbv").querySelectorAll("[data-rs]").forEach(b=>b.onclick=async()=>{const id=b.dataset.rs,t=$(`[data-rt="${id}"]`).value.trim();if(!t)return;b.disabled=true;
   try{await API.reply(id,t.slice(0,1000));const f=FBS.find(x=>x.id===id);f.r=t;f.rt=Date.now();draw()}catch(e){b.disabled=false;alert("送れませんでした："+(e.code||e.message||e))}});
 }
-function draw(){document.querySelectorAll(".tabs [data-t]").forEach(b=>b.classList.toggle("on",b.dataset.t===V.t));$("#use").hidden=V.t!=="use";$("#fbv").hidden=V.t!=="fb";V.t==="use"?drawUse():drawFb()}
+function draw(){document.querySelectorAll(".tabs [data-t]").forEach(b=>b.classList.toggle("on",b.dataset.t===V.t));$("#use").hidden=V.t!=="use";$("#fbv").hidden=V.t!=="fb";$("#nwv").hidden=V.t!=="nw";V.t==="use"?drawUse():V.t==="fb"?drawFb():drawNews()}
 document.querySelectorAll(".tabs [data-t]").forEach(b=>b.onclick=()=>{V.t=b.dataset.t;draw()});
 $("#reload").onclick=load;
 start();

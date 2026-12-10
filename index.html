@@ -751,11 +751,11 @@ html[data-app="bend"] #lfBar{align-items:stretch;row-gap:6px}html[data-app="bend
 <script>/* 詳細の切り替え（2026-11-28 ユーザー）：押すたびに 出す（1）→ 下の部分をしまう（0）→ 数字の欄ごとしまう（2）→ 出す…・pbm_det に覚える・初めは 2（2026-11-28 ユーザー：標準は ▼▼・前に覚えた物も1回だけ 2 に＝pbm_det2） */(function(){const b=document.getElementById("detBtn"),H=document.documentElement;if(!b)return;const LS=matchMedia("(orientation:landscape) and (max-height:540px)");/* 横向きは ▼▼ を使わない（▼ にする・2026-12-08 ユーザー） */const set=m0=>{const m=LS.matches&&m0==="2"?"0":m0;H.classList.toggle("nodet",m!=="1");H.classList.toggle("norows",m==="2");b.querySelector(".dti").textContent=m==="1"?"▲":m==="0"?"▼":"▼▼";b.setAttribute("aria-pressed",m==="1"?"false":"true");try{localStorage.setItem("pbm_det",m0)}catch(e){}window.dispatchEvent(new Event("resize"))};let m="2";try{m=localStorage.getItem("pbm_det2")?localStorage.getItem("pbm_det")||"2":"2";localStorage.setItem("pbm_det2","1")}catch(e){}if(!/^[012]$/.test(m))m="1";set(m);b.onclick=()=>{m=LS.matches?(m==="1"?"0":"1"):m==="1"?"0":m==="0"?"2":"1";set(m)};(LS.addEventListener?LS.addEventListener("change",()=>set(m)):LS.addListener(()=>set(m)))})()</script>
 <script src="core.js?v=429"></script>
 <script src="drain.js?v=272"></script>
-<script src="egaku.js?v=27"></script>
+<script src="egaku.js?v=28"></script>
 <script src="tanka.js?v=228"></script>
 <script src="mitsumori.js?v=294"></script>
 <script src="team.js?v=258"></script>
-<script src="koe.js?v=3"></script>
+<script src="koe.js?v=4"></script>
 <script src="pipes.js?v=7"></script>
 <script src="kiru.js?v=10"></script>
 <script>/* 曲げアプリだけの入口：まだ曲げが無い時（まっすぐ1本）は3Dの真ん中に案内（#ezStart・upd を包む）。2026-12-04 ユーザー：最初から1,000mm があって迷う */try{if(document.documentElement.dataset.solo){const u0=upd;upd=function(){const v=u0.apply(this,arguments);try{const r=st.rows||[];$("#ezStart").classList.toggle("on",r.length<=1&&!(r[0]&&r[0].a)&&!(st.cut&&st.cut.f))}catch(e){}return v};upd()}}catch(e){}</script>

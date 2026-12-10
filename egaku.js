@@ -370,7 +370,7 @@ function shpEdit(q){const S=q.s,dr=()=>{const a=D3[S[0].d];
 /* 📤 形を送る：リンク（?egs=）を LINE などへ。開いた人は「登録しますか？」 */
 function shpShare(q){const t=btoa(unescape(encodeURIComponent(JSON.stringify({nm:q.nm,s:q.s})))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""),u=location.origin+location.pathname.replace(/[^/]*$/,"")+"index.html?egs="+t,txt="📐 曲げの形「"+q.nm+"」（開くと登録できます）\n"+u;
  if(navigator.share)navigator.share({text:txt}).catch(()=>{});else{try{navigator.clipboard.writeText(txt);toast("📋 リンクをコピーしました。LINE などに貼ってください")}catch(e){prompt("このリンクを送ってください",u)}}}
-function shpRecv(){let t;try{t=new URLSearchParams(location.search).get("egs")}catch(e){}if(!t)return;try{history.replaceState(null,"",location.pathname)}catch(e){}
+function shpRecv(){let t;try{t=new URLSearchParams(location.search).get("egs")}catch(e){}if(!t)return;window.__KOE_IN=1;try{history.replaceState(null,"",location.pathname)}catch(e){}
  let q;try{q=JSON.parse(decodeURIComponent(escape(atob(t.replace(/-/g,"+").replace(/_/g,"/")))))}catch(e){toast("形のリンクが読めませんでした");return}if(!q||!q.nm||!Array.isArray(q.s)||!q.s.length||q.s.some(x=>!(x.d>=0&&x.d<6)))return;
  setTimeout(()=>{if(!confirm("曲げの形「"+q.nm+"」（"+q.s.length+"本）が届きました。この端末に登録しますか？"))return;let nm=String(q.nm).slice(0,30);const L=shpMine();if(L.some(x=>x.nm===nm))nm+="（届いた）";L.unshift({nm,s:q.s.map(x=>{const o={d:x.d};if(x.k===45||x.k===30)o.k=x.k;if(x.l>0)o.l=Math.round(x.l);return o}),t:Date.now()});shpSave(L);open();shpOpen();toast("🏷 「"+nm+"」を登録しました")},800)}
 

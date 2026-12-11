@@ -266,6 +266,7 @@ const GROUPS = [
   {id:'ac',   name:'空調',   col:'#2F8FD8', re:/冷媒|ドレン|空調|空気調和|機器|エアコン|室外機|室内機|冷温水|冷却水|冷水|温水|HVAC|メンテナンス|スリーブ|^M[-_ ]/i},
   {id:'duct', name:'ダクト', col:'#8B5CF6', re:/ダクト|DUCT|制気口|吹出|吸込|ガラリ|チャンバ/i},
   {id:'san',  name:'衛生',   col:'#14A38B', re:/給水|給湯|排水|汚水|雑排|通気|衛生|消火|スプリンクラ|ガス|上水|中水|雨水|散水|器具|^P[-_ ]/i},
+  {id:'fire', name:'消火',   col:'#E0412F', re:/消火|スプリンクラ|連結送水|SPヘッド/i}, // 2026-12-11 ユーザー：スプリンクラーなども分けて見たい（衛生から分ける）
   {id:'elec', name:'電気',   col:'#D49B00', re:/電気|電灯|電源|コンセント|照明|弱電|強電|動力|幹線|ケーブル|配線|分電|盤|^E[-_ ]/i},
   {id:'arch', name:'建築',   col:'#9A7B5F', re:/躯体|梁|柱|壁|スラブ|基礎|杭|建具|室名|天井|床|通り?芯|平面詳細|既設|隣家|方位|鉄骨|間仕切|RC|階段|窓|扉|建築|^A[-_ ]/i},
   {id:'etc',  name:'その他', col:'#8893A0', re:null},
@@ -276,9 +277,17 @@ try { for (const g of JSON.parse(localStorage.getItem('zumen-ugroups') || '[]'))
 function ugNew(){ const n = (prompt('新しいグループの名前（例：冷媒・11階の空調）') || '').trim().slice(0, 12); if (!n) return null; const ex = GROUPS.find(g => g.name === n); if (ex) return ex.id;
   let L = []; try { L = JSON.parse(localStorage.getItem('zumen-ugroups') || '[]'); } catch(e){} const g = {id:'u' + Date.now().toString(36), name:n, col:UG_COLS[L.length % UG_COLS.length]}; L.push(g); try { localStorage.setItem('zumen-ugroups', JSON.stringify(L)); } catch(e){} GROUPS.splice(GROUPS.length - 1, 0, {...g, re:null}); return g.id; }
 const UG_OPT = '<option value="__new">＋ 新しいグループを作る</option>';
-const GROUP_ORDER = ['duct','ac','san','elec','arch']; // match order: duct first so 空調ダクト goes to ダクト
+const GROUP_ORDER = ['fire','duct','ac','san','elec','arch']; // match order: duct first so 空調ダクト goes to ダクト・消火は衛生より先
 const gById = id => GROUPS.find(g => g.id === id) || GROUPS[GROUPS.length-1];
-function autoGroup(name){ const n = name.normalize('NFKC'); for (const id of GROUP_ORDER){ if (gById(id).re.test(n)) return id; } return 'etc'; }
+function autoGroup0(n){ for (const id of GROUP_ORDER){ if (gById(id).re.test(n)) return id; } return 'etc'; }
+/* 業者の頭の印（Rebro などの「[空調]排気ダクト」「[衛生]スリーブ」「[基本]0-AW」）で分ける（2026-12-11 ユーザー：12階天井配管ダクト図・空調とその他業者を分けて見たい）。
+   [空調]＝ダクトの言葉があればダクト・ほかは空調／[衛生]＝衛生（0- などの下図は中の名前で）／[電気]＝電気／[建築]＝建築／[基本]＝中の名前で（空調・ダクトにはしない・衛生機器は衛生）。消火・スプリンクラーはいつも消火 */
+function autoGroup(name){ const n = name.normalize('NFKC'); if (gById('fire').re.test(n)) return 'fire';
+  const m = n.match(/^\[(空調|衛生|電気|建築|基本)\]/); if (!m) return autoGroup0(n); const r = n.replace(/^(\[[^\]]*\]\s*)+/, '');
+  if (m[1] === '空調') return /ダクト|DUCT|制気口|吹出|吸込|ガラリ|チャンバ|排気|給気|外気|還気|換気|排煙/i.test(r) ? 'duct' : 'ac';
+  if (m[1] === '電気') return 'elec'; if (m[1] === '建築') return 'arch';
+  if (m[1] === '衛生' && !/^(0-|S-GRID|SUNPOU|A-)/i.test(r)) return 'san';
+  if (/衛生機器|SANR/i.test(r)) return 'san'; const g = autoGroup0(r); return m[1] === '基本' && (g === 'ac' || g === 'duct') ? 'arch' : g; }
 function loadGroupPrefs(){ try { return JSON.parse(localStorage.getItem('zumen-groups') || '{}') || {}; } catch(e){ return {}; } }
 function saveGroupPref(name, gid){ try { const m = loadGroupPrefs(); if (gid === autoGroup(name)) delete m[name]; else m[name] = gid; localStorage.setItem('zumen-groups', JSON.stringify(m)); } catch(e){} }
 const $ = s => document.querySelector(s);
@@ -1976,7 +1985,7 @@ function compOf(eids){ // 機器といっしょに動かす物：機器の四角
   for (const [e, q] of G.pbox){
     if (set.has(e) || gone(e) || isKiki(e) || q[0] < b[0] - m || q[2] > b[2] + m || q[1] < b[1] - m || q[3] > b[3] + m) continue;
     const ls = [...q[4]].map(i => G.L[i]), tx = /^文字/.test(partName(e));
-    if (ls.some(l => l.deleted || l.g === 'arch' || l.g === 'san' || l.g === 'elec')) continue;
+    if (ls.some(l => l.deleted || l.g === 'arch' || l.g === 'san' || l.g === 'fire' || l.g === 'elec')) continue;
     if (!tx && !ls.every(l => l.g === 'ac' && !PIPE_RE.test(l.name.normalize('NFKC')))) continue;
     out.push(e);
   }
@@ -4440,7 +4449,7 @@ function buildExport(name, opt = {}){
 function mageCheckHtml(){
   const live = G.L.filter(l => !l.deleted && l.on && l.count), tx = [];
   for (const l of live) for (const t of G.textsBy[l.idx]) for (const ln of t.lines) tx.push({s:ln.normalize('NFKC'), g:l.g});
-  const has = (re, noDS) => tx.find(t => (!noDS || (t.g !== 'duct' && t.g !== 'san')) && re.test(t.s.replace(/\s+/g, '')));   // noDS：ダクト・衛生の文字は使わない（FL+3700 などを配管の高さと間違えない）
+  const has = (re, noDS) => tx.find(t => (!noDS || (t.g !== 'duct' && t.g !== 'san' && t.g !== 'fire')) && re.test(t.s.replace(/\s+/g, '')));   // noDS：ダクト・衛生の文字は使わない（FL+3700 などを配管の高さと間違えない）
   const ind = has(/^(PLZ?|PKZ?|PCZ?|PEZ?|PMZ?|FDTC?|FDE|FDU|FDK|RC[IBS]|RP[IK]|SZ|SS|FH|FF|FX|AI|AK|GP|SE|PA|PZ|RCID)[A-Z]{0,5}-?[A-Z]{0,5}\d{2,3}[A-Z0-9-]*$/, true), fl = (() => { const v = []; [...tx.filter(t => t.g === 'ac'), ...tx.filter(t => t.g !== 'ac' && t.g !== 'duct' && t.g !== 'san')].forEach(t => { const m = t.s.replace(/\s+/g, '').match(/FL\+(\d{3,4})/); if (m && !v.includes(m[1])) v.push(m[1]); }); return v.length ? {s:v.slice(0, 3).map(x => 'FL+' + x).join('・') + (v.length > 3 ? ' など' : '')} : null; })(), ch = has(/C\.?H=?[1-6]\d{3}|天井高/);
   const ref = live.filter(l => /冷媒/.test(l.name.normalize('NFKC'))), out = live.some(l => /室外機|屋外機/.test(l.name)) || has(/室外機|屋外機/) || has(/^(PUZ|PUHY|PU|SUZ|MUZ|RZA?|RZRP|RXY|RAS|ROA|FDC|RAC|ROU|RCU)[A-Z]{0,5}-?[A-Z]{0,5}\d{2,3}[A-Z0-9-]*$/);
   const gr = findGrids(), walls = wallLayerSet().size, door = live.some(l => /建具|扉|窓|点検口/.test(l.name));

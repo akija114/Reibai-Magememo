@@ -37,6 +37,8 @@ const FT=[["mk",["add"],/曲げを1つ足す|数字で入れる/],["eg",["egOpen
  ["sv",["savePlan","ezSave"],null],["op",["cloudBtn"],null],["snd",["shSend","shareLink","quickShare"],null],["cp",["shCopy","copyTxt"],null],["rcv",["shPaste","doImp"],null],
  ["dim",["dimBtn"],null],["lab",["labBtn"],null],["sup",["supBtn"],null],["help",["helpBtn"],null],["koe",[],/ご意見を送る/],["home",["homeBtn"],null]];
 const fAdd=k=>{if(!S.id)return;S.f[k]=(S.f[k]||0)+1;if(S.f[k]>999)S.f[k]=999};
+/* 送られたリンク（短いリンク ?s=・長いリンク #z=・形 ?egs=・3D ?z3=）から開いた回は f.in（10秒より短くても送る） */
+if(!window.__KOE_OFF&&(window.__KOE_IN||/[?&](s|z3|egs)=/.test(location.search)||/^#(z|p)=/.test(location.hash))){fAdd("in");S.w=1}
 if(!window.__KOE_OFF){
  document.addEventListener("click",e=>{try{const el=e.target&&e.target.closest&&e.target.closest("button,a,[role=button]");if(!el)return;const id=el.id||"",tx=(el.textContent||"").slice(0,60);
   const m=FT.find(x=>(id&&x[1].includes(id))||(x[2]&&x[2].test(tx)));if(m)fAdd(m[0])}catch(x){}},true);
@@ -65,19 +67,33 @@ function koeOpen(){const ov=sheet(head("📮 ご意見を送る")+`<div style="f
 function koeForm(k){const K=KIND.find(x=>x[0]===k),sel=new Set();
  const ov=sheet(head(K[1])+`<div style="font-size:14px;font-weight:800;margin:4px 0">どこのことですか？（いくつでも）</div><div class="koeIt" style="display:flex;flex-wrap:wrap;gap:6px">${ITEMS.map(t=>`<button data-t="${esc(t)}" style="min-height:42px;padding:0 12px;border:2px solid #cbd5e1;border-radius:21px;background:#fff;font-size:14.5px;font-weight:700;color:#0f172a">${esc(t)}</button>`).join("")}</div>
  <div style="font-size:14px;font-weight:800;margin:10px 0 4px">くわしく（書かなくてもOK）</div><textarea class="koeTx" rows="4" maxlength="1000" placeholder="キーボードのマイクで話しても入れられます" style="width:100%;box-sizing:border-box;font-size:16px;border:1px solid #94a3b8;border-radius:10px;padding:8px"></textarea>
+ <div style="font-size:14px;font-weight:800;margin:8px 0 4px">画像（付けなくてもOK・3枚まで）</div><div class="koeImgs" style="display:flex;gap:6px;flex-wrap:wrap"></div><input class="koeF" type="file" accept="image/*" multiple hidden>
+ <button class="koePh" style="width:100%;min-height:48px;margin-top:4px;border:2px dashed #94a3b8;border-radius:12px;background:#f8fafc;font-size:15.5px;font-weight:800;color:#0f172a">📷 画像を付ける（画面の写真・スクリーンショット）</button>
  <div style="font-size:14px;font-weight:800;margin:8px 0 4px">お名前・会社（書かなくてもOK）</div><input class="koeNm" maxlength="20" value="${esc(nm())}" style="width:100%;box-sizing:border-box;height:46px;font-size:16px;border:1px solid #94a3b8;border-radius:10px;padding:0 10px">`+bigBtn("koeGo","📮 送る",K[2],"#fff"));
  ov.querySelector(".koeX").onclick=()=>ov.remove();
+ /* 📷 画像：長い辺1280・JPEG（60万文字より大きい時は質を下げる）・3枚まで（2026-12-10 ユーザー：画像を載せて報告） */
+ const IM=[],fi=ov.querySelector(".koeF"),imd=()=>{ov.querySelector(".koeImgs").innerHTML=IM.map((s,i)=>`<div style="position:relative"><img src="${s}" style="width:84px;height:84px;object-fit:cover;border-radius:10px;border:1px solid #cbd5e1"><button data-x="${i}" style="position:absolute;top:-6px;right:-6px;width:30px;height:30px;border:0;border-radius:15px;background:#0f172a;color:#fff;font-weight:900">✕</button></div>`).join("");
+  ov.querySelectorAll(".koeImgs [data-x]").forEach(b=>b.onclick=()=>{IM.splice(+b.dataset.x,1);imd()});ov.querySelector(".koePh").hidden=IM.length>=3};
+ ov.querySelector(".koePh").onclick=()=>fi.click();
+ fi.onchange=async()=>{for(const f of [...fi.files]){if(IM.length>=3)break;try{IM.push(await shrink(f))}catch(e){try{toast("この画像は読めませんでした")}catch(x){}}}fi.value="";imd()};
  ov.querySelectorAll(".koeIt button").forEach(b=>b.onclick=()=>{const t=b.dataset.t;sel.has(t)?sel.delete(t):sel.add(t);const on=sel.has(t);b.style.background=on?K[2]:"#fff";b.style.color=on?"#fff":"#0f172a";b.style.borderColor=on?K[2]:"#cbd5e1"});
  ov.querySelector(".koeGo").onclick=()=>{const tx=ov.querySelector(".koeTx").value.trim().slice(0,1000),n=ov.querySelector(".koeNm").value.trim().slice(0,20);
-  if(!sel.size&&!tx){try{toast("どこのことか選ぶか、くわしく書いてください")}catch(e){}return}
+  if(!sel.size&&!tx&&!IM.length){try{toast("どこのことか選ぶか、くわしく書いてください")}catch(e){}return}
   ls("pbm_koe_nm",n);const id=did+"_"+Date.now().toString(36)+rid(3),d={u:"",d:did,at:Date.now(),k,it:[...sel],tx,n,v:VERN()};
+  if(IM.length){try{localStorage.setItem("pbm_koe_img_"+id,JSON.stringify(IM));d.ph=IM.length}catch(e){try{toast("画像が大きすぎて付けられませんでした（文だけ送ります）")}catch(x){}}}
   const q=lj("pbm_koe_q",[]);q.push([id,d]);ls("pbm_koe_q",JSON.stringify(q.slice(-20)));
   const ids=lj("pbm_koe_ids",[]);ids.push(id);ls("pbm_koe_ids",JSON.stringify(ids.slice(-30)));
   ov.remove();koeThanks(k);koeFlush()}}
+function shrink(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const w=im.naturalWidth,h=im.naturalHeight,r=Math.min(1,1280/Math.max(w,h)),c=document.createElement("canvas");c.width=Math.max(1,Math.round(w*r));c.height=Math.max(1,Math.round(h*r));
+ const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);let q=.72,s=c.toDataURL("image/jpeg",q);while(s.length>600000&&q>.3){q-=.12;s=c.toDataURL("image/jpeg",q)}res(s)};im.onerror=e=>{URL.revokeObjectURL(u);rej(e)};im.src=u})}
 function koeThanks(k){const ov=sheet(`<div style="text-align:center;padding:10px 0"><div style="font-size:52px">🙏</div><b style="font-size:20px">ありがとうございます！</b><p style="margin:8px 0;font-size:15.5px">${k==="good"?"うれしいお言葉、はげみになります。":"教えてくださって助かります。直せる所から直していきます。"}<br>いただいた声はアプリ作りに使わせていただきます。</p><p style="font-size:13.5px;color:#475569">作った人からお返事がある時は、次にこのアプリを開いた時にお知らせします。</p></div>`+bigBtn("koeX","閉じる","#e2e8f0","#0f172a"));ov.querySelector(".koeX").onclick=()=>ov.remove()}
 let flushing=false;
 async function koeFlush(){if(flushing)return;const q=lj("pbm_koe_q",[]);if(!q.length)return;flushing=true;
- try{const f=await FX();for(const [id,d] of q){d.u=f.uid;await f.set("st_fb/"+id,d);const r=lj("pbm_koe_q",[]).filter(x=>x[0]!==id);ls("pbm_koe_q",JSON.stringify(r))}}catch(e){}flushing=false}
+ try{const f=await FX();for(const [id,d] of q){d.u=f.uid;
+  /* 画像は st_fbi/{番号_0..2} に先に入れる（決まりが前のままで断られたら、画像なしで声だけ送る） */
+  if(d.ph){const im=lj("pbm_koe_img_"+id,[]);try{for(let i=0;i<im.length;i++)await f.set("st_fbi/"+id+"_"+i,{u:f.uid,f:id,i:im[i],at:d.at});d.ph=im.length;if(!im.length)delete d.ph}catch(e){if(/permission|insufficient/i.test(e&&(e.code||e.message)||""))delete d.ph;else throw e}}
+  try{await f.set("st_fb/"+id,d)}catch(e){if(d.ph&&/permission|insufficient/i.test(e&&(e.code||e.message)||"")){delete d.ph;await f.set("st_fb/"+id,d)}else throw e}
+  try{localStorage.removeItem("pbm_koe_img_"+id)}catch(e){}const r=lj("pbm_koe_q",[]).filter(x=>x[0]!==id);ls("pbm_koe_q",JSON.stringify(r))}}catch(e){}flushing=false}
 /* 持ち主の返事：送った声の番号を1つずつ見る（返事を見た物はもう見ない） */
 async function koeReplies(){const ids=lj("pbm_koe_ids",[]),seen=lj("pbm_koe_seen",[]),qd=lj("pbm_koe_q",[]).map(x=>x[0]);const w=ids.filter(i=>!seen.includes(i)&&!qd.includes(i));if(!w.length)return;
  let f;try{f=await FX()}catch(e){return}
@@ -86,6 +102,12 @@ async function koeReplies(){const ids=lj("pbm_koe_ids",[]),seen=lj("pbm_koe_seen
   const done=()=>{const s=lj("pbm_koe_seen",[]);s.push(id);ls("pbm_koe_seen",JSON.stringify(s.slice(-30)));ov.remove()};ov.querySelector(".koeX").onclick=done;ov.querySelector(".koeOk").onclick=done;
   try{f.set("st_fb/"+id,{seen:Date.now()},true)}catch(e){}return}}
 if(!window.__KOE_OFF)setTimeout(()=>{koeFlush();koeReplies()},6000);
+/* 📢 持ち主からみんなへのお知らせ（st_news/cur＝{t 文, at, id}・1回だけ出す・見たら f.nw） */
+async function newsChk(){if(document.querySelector(".koeOv,.tmSheet"))return setTimeout(newsChk,20000);let f,d;try{f=await FX();d=await f.get("st_news/cur")}catch(e){return}
+ if(!d||!d.t||!d.id||lj("pbm_news_seen",[]).includes(d.id))return;
+ const ov=sheet(head("📢 お知らせ")+`<div style="white-space:pre-wrap;font-size:16.5px;margin:6px 0 10px">${esc(d.t)}</div><div style="font-size:12.5px;color:#64748b">${new Date(d.at).toLocaleDateString("ja-JP")}</div>`+bigBtn("koeOk","OK","#2563eb","#fff"));
+ const done=()=>{const s=lj("pbm_news_seen",[]);s.push(d.id);ls("pbm_news_seen",JSON.stringify(s.slice(-20)));fAdd("nw");ov.remove()};ov.querySelector(".koeX").onclick=done;ov.querySelector(".koeOk").onclick=done}
+if(!window.__KOE_OFF)setTimeout(newsChk,9000);
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")setTimeout(koeFlush,2000)});
 
 /* ❓ の画面の上に「📮 ご意見を送る」、案内係にも */
@@ -93,5 +115,5 @@ const hb=document.getElementById("helpBtn");
 if(hb&&hb.onclick){const o=hb.onclick;hb.onclick=function(){const r=o.apply(this,arguments);try{const ov=[...document.querySelectorAll("body > *")].reverse().find(x=>x.querySelector&&x.querySelector("#hvBox"));const a=ov&&ov.querySelector("#askRes");
  if(a&&!ov.querySelector(".koeBtn")){const b=document.createElement("button");b.className="koeBtn";b.innerHTML="📮 ご意見を送る<br><small style=\"font-weight:700\">使いやすい・使いにくい・直して欲しい</small>";b.style.cssText="width:100%;min-height:50px;margin:6px 0 2px;border:2px solid #16a34a;border-radius:12px;background:#f0fdf4;color:#166534;font-size:15px;font-weight:900";b.onclick=koeOpen;a.parentNode.after(b)}}catch(e){}return r}}
 try{ASK.push({t:"📮 ご意見を送る（使いやすい・使いにくい・直して欲しい）",k:["意見","いけん","要望","ようぼう","感想","かんそう","不具合","ふぐあい","直して","なおして","使いにくい","つかいにくい","使いやすい","お問い合わせ","問い合わせ","連絡"],d:"❓ の画面の「📮 ご意見を送る」。使いやすい点・使いにくい点・直して欲しい点を選んで送れます。作った人からのお返事は、次に開いた時に出ます。",go:koeOpen})}catch(e){}
-window.__KOE={koeOpen,koeFlush,koeReplies,S,did,sesPut,xAdd};
+window.__KOE={koeOpen,koeFlush,koeReplies,S,did,sesPut,xAdd,newsChk};
 })();

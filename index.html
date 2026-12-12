@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script>/* 🔧 曲げアプリだけの入口（index.html?app=mage・ホーム画面は mage.webmanifest）：ほかのアプリへのボタンをしまう。開いている間は sessionStorage の pbm_solo で覚える（共有リンクで開き直しても曲げだけ）。2026-12-02 ユーザー：機能をしぼって売る */try{if(/[?&]app=mage\b/.test(location.search))sessionStorage.setItem("pbm_solo","1");if(sessionStorage.getItem("pbm_solo"))document.documentElement.dataset.solo="1"}catch(e){}</script>
 <script>/* 🛠 修正版の目印（2026-12-10 ユーザー：みんなが使う本番と修正版を分けたい）：本番（github.io）以外で開いた時だけ左下に赤い「修正版」の札 */try{if(!/github\.io$/.test(location.hostname))addEventListener("DOMContentLoaded",()=>{const d=document.createElement("div");d.textContent="修正版";d.style.cssText="position:fixed;left:6px;bottom:calc(6px + env(safe-area-inset-bottom,0px));z-index:99999;background:#dc2626;color:#fff;font:800 12px sans-serif;padding:3px 8px;border-radius:9px;pointer-events:none;opacity:.9";document.body.appendChild(d)})}catch(e){}</script>
-<script>/* 🏠 アプリを開いた時は入口（home.html）へ。共有リンク（?s= #z= など）で開いた時・入口から来た時・設定でオフの時は、そのまま曲げ共有 */try{if(!document.documentElement.dataset.solo&&localStorage.getItem("pbm_home")!=="0"&&!location.search&&!location.hash&&!sessionStorage.getItem("pbm_in"))location.replace("home.html");else sessionStorage.setItem("pbm_in","1")}catch(e){}</script>
+<script>/* 🏠 アプリを開いた時は曲げ共有から（2026-12-12 ユーザー：ホームなしで曲げアプリだけ開く）。入口（home.html）の設定でオン（pbm_home＝"1"）にした時だけ入口へ。共有リンク（?s= #z= など）で開いた時・入口から来た時はそのまま */try{if(!document.documentElement.dataset.solo&&localStorage.getItem("pbm_home")==="1"&&!location.search&&!location.hash&&!sessionStorage.getItem("pbm_in"))location.replace("home.html");else sessionStorage.setItem("pbm_in","1")}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>冷媒配管の曲げ共有ver1.00</title>
 <script>/* ホーム画面に入れる時の設定（曲げアプリだけの入口は mage.webmanifest）。読み込みの初めから正しい物にする */document.write('<link rel="manifest" href="'+(document.documentElement.dataset.solo?"mage":"manifest")+'.webmanifest">')</script>
@@ -749,13 +749,13 @@ html[data-app="bend"] #lfBar{align-items:stretch;row-gap:6px}html[data-app="bend
 <script>const APP="bend";</script>
 <script src="models.js?v=322"></script>
 <script>/* 詳細の切り替え（2026-11-28 ユーザー）：押すたびに 出す（1）→ 下の部分をしまう（0）→ 数字の欄ごとしまう（2）→ 出す…・pbm_det に覚える・初めは 2（2026-11-28 ユーザー：標準は ▼▼・前に覚えた物も1回だけ 2 に＝pbm_det2） */(function(){const b=document.getElementById("detBtn"),H=document.documentElement;if(!b)return;const LS=matchMedia("(orientation:landscape) and (max-height:540px)");/* 横向きは ▼▼ を使わない（▼ にする・2026-12-08 ユーザー） */const set=m0=>{const m=LS.matches&&m0==="2"?"0":m0;H.classList.toggle("nodet",m!=="1");H.classList.toggle("norows",m==="2");b.querySelector(".dti").textContent=m==="1"?"▲":m==="0"?"▼":"▼▼";b.setAttribute("aria-pressed",m==="1"?"false":"true");try{localStorage.setItem("pbm_det",m0)}catch(e){}window.dispatchEvent(new Event("resize"))};let m="2";try{m=localStorage.getItem("pbm_det2")?localStorage.getItem("pbm_det")||"2":"2";localStorage.setItem("pbm_det2","1")}catch(e){}if(!/^[012]$/.test(m))m="1";set(m);b.onclick=()=>{m=LS.matches?(m==="1"?"0":"1"):m==="1"?"0":m==="0"?"2":"1";set(m)};(LS.addEventListener?LS.addEventListener("change",()=>set(m)):LS.addListener(()=>set(m)))})()</script>
-<script src="core.js?v=429"></script>
+<script src="core.js?v=430"></script>
 <script src="drain.js?v=272"></script>
-<script src="egaku.js?v=27"></script>
+<script src="egaku.js?v=28"></script>
 <script src="tanka.js?v=228"></script>
 <script src="mitsumori.js?v=294"></script>
 <script src="team.js?v=258"></script>
-<script src="koe.js?v=3"></script>
+<script src="koe.js?v=5"></script>
 <script src="pipes.js?v=7"></script>
 <script src="kiru.js?v=10"></script>
 <script>/* 曲げアプリだけの入口：まだ曲げが無い時（まっすぐ1本）は3Dの真ん中に案内（#ezStart・upd を包む）。2026-12-04 ユーザー：最初から1,000mm があって迷う */try{if(document.documentElement.dataset.solo){const u0=upd;upd=function(){const v=u0.apply(this,arguments);try{const r=st.rows||[];$("#ezStart").classList.toggle("on",r.length<=1&&!(r[0]&&r[0].a)&&!(st.cut&&st.cut.f))}catch(e){}return v};upd()}}catch(e){}</script>

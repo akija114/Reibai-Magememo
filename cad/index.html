@@ -2900,8 +2900,9 @@ function findGrids(){
   let labels = [];
   for (const l of G.L){ if (l.deleted) continue; for (const t of G.textsBy[l.idx]){ const s2 = t.lines[0].normalize('NFKC').replace(/\s+/g, ''); if (!/^[XY]\d{1,2}$|^[A-Z]\d{0,2}$|^\d{1,2}$/i.test(s2)) continue;
     const w = [...s2].length*t.h*0.75*t.wf; const cx = t.ha === 1 ? t.x : t.ha === 2 ? t.x - w/2 : t.x + w/2; const cy = t.va === 'mid' ? t.y : t.va === 'top' ? t.y - t.h/2 : t.y + t.h/2;
-    labels.push({name:s2.toUpperCase(), x:cx, y:cy, h:t.h, xy:/^X/i.test(s2) ? 'X' : /^Y/i.test(s2) ? 'Y' : ''}); } }
+    labels.push({name:s2.toUpperCase(), li:l.idx, x:cx, y:cy, h:t.h, xy:/^X/i.test(s2) ? 'X' : /^Y/i.test(s2) ? 'Y' : ''}); } }
   if (labels.some(l => l.xy)) labels = labels.filter(l => l.xy); // drawings with X1/Y1 style: ignore other short texts
+  { const eq = l => /^(ac|duct|san|fire|elec)$/.test(G.L[l.li].g) && !GRID_RE.test(G.L[l.li].name.normalize('NFKC')), k = labels.filter(l => !eq(l)); if (k.length >= 2) labels = k; } // 設備のレイヤーの1文字（冷媒サイズ表の A・B・D・E、冷媒の B、ドレンの D）は通り芯の記号にしない（2026-12-12 ユーザー：A・B が2つ）
   // long axis lines; grid lines drawn as separate dashes (一点鎖線) are joined first
   const S2 = G.baseSegs, lines = [], col = new Map(), q = Math.max(th*0.1, 1);
   for (let k = 0; k < S2.length; k += SS){
@@ -2921,8 +2922,8 @@ function findGrids(){
   for (const lb of labels){
     let best = null, bd = Infinity; const tol = Math.max(lb.h, th)*1.2, R = Math.max(lb.h, th)*10;
     for (const ln of lines){
-      if (ln.vert){ if (lb.xy === 'Y') continue; const x = (ln.x1+ln.x2)/2, off = Math.abs(lb.x - x); if (off > tol) continue; const lo = Math.min(ln.y1, ln.y2), hi = Math.max(ln.y1, ln.y2); const gap = lb.y > hi ? lb.y - hi : lb.y < lo ? lo - lb.y : -1; if (gap < 0 || gap > R) continue; if (off + gap*0.01 < bd){ bd = off + gap*0.01; best = {dir:'v', c:x}; } }
-      else { if (lb.xy === 'X') continue; const y = (ln.y1+ln.y2)/2, off = Math.abs(lb.y - y); if (off > tol) continue; const lo = Math.min(ln.x1, ln.x2), hi = Math.max(ln.x1, ln.x2); const gap = lb.x > hi ? lb.x - hi : lb.x < lo ? lo - lb.x : -1; if (gap < 0 || gap > R) continue; if (off + gap*0.01 < bd){ bd = off + gap*0.01; best = {dir:'h', c:y}; } }
+      if (ln.vert){ if (lb.xy === 'Y') continue; const x = (ln.x1+ln.x2)/2, off = Math.abs(lb.x - x); if (off > tol) continue; const lo = Math.min(ln.y1, ln.y2), hi = Math.max(ln.y1, ln.y2); let gap = lb.y > hi ? lb.y - hi : lb.y < lo ? lo - lb.y : -1; if (gap < 0 && Math.min(lb.y - lo, hi - lb.y) <= tol*4) gap = 0; if (gap < 0 || gap > R) continue; if (off + gap*0.01 < bd){ bd = off + gap*0.01; best = {dir:'v', c:x}; } }
+      else { if (lb.xy === 'X') continue; const y = (ln.y1+ln.y2)/2, off = Math.abs(lb.y - y); if (off > tol) continue; const lo = Math.min(ln.x1, ln.x2), hi = Math.max(ln.x1, ln.x2); let gap = lb.x > hi ? lb.x - hi : lb.x < lo ? lo - lb.x : -1; if (gap < 0 && Math.min(lb.x - lo, hi - lb.x) <= tol*4) gap = 0; if (gap < 0 || gap > R) continue; if (off + gap*0.01 < bd){ bd = off + gap*0.01; best = {dir:'h', c:y}; } }
     }
     if (!best) continue; const arr = best.dir === 'v' ? out.v : out.h;
     if (!arr.some(g => Math.abs(g.c - best.c) < th*0.5)) arr.push({c:best.c, name:lb.name});
@@ -3236,7 +3237,7 @@ const unitMM = () => ({mm:1, cm:10, m:1000, in:25.4, ft:304.8})[S.units] || 1;
 function gridLayerSet(){
   const live = G.L.filter(l => !l.deleted && l.count);
   if (gridPref && gridPref.length){ const set = new Set(live.filter(l => gridPref.includes(l.name)).map(l => l.idx)); if (set.size) return {set, by:'pref'}; }
-  return {set:new Set(live.filter(l => GRID_RE.test(l.name.normalize('NFKC'))).map(l => l.idx)), by:'name'};
+  return {set:new Set(live.filter(l => GRID_RE.test(l.name.normalize('NFKC')) && !/寸法/.test(l.name)).map(l => l.idx)), by:'name'}; // 「通芯寸法」の寸法線は通り芯にしない（2026-12-12 ユーザー：A・B が2つ）
 }
 function axisLines(set){ // そのレイヤーの縦・横の線を、同じ位置ごとに1本にまとめる（一点鎖線・途中で切れた線も1本。離れた所の線は別の区間 iv）
   const s = G.baseSegs, tol = 0.5/unitMM(), col = new Map(), B = G.bounds, gapMax = Math.min(B.x1 - B.x0, B.y1 - B.y0)*0.05;

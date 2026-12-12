@@ -2331,7 +2331,7 @@ function openCeilName(CE, o, tp){ openSheet('系統の名前', body => {
 }); }
 function gridColOn(){ try { return localStorage.getItem('zumen-gridcol') !== '0'; } catch(e){ return true; } }
 let GCC = null; // 通り芯の見つけた物（描くたびに探すと重いので覚える。図面・芯・レイヤーが変わったら探し直す）
-function gridColList(){ const k = [S.sins.filter(s => s.grid).map(s => s.id + s.c).join(), JSON.stringify(gridPref), S.units, S.textH, G.L.map(l => l.deleted ? 0 : l.count ? 1 : 2).join('')].join('|');
+function gridColList(){ const k = [S.sins.filter(s => s.grid).map(s => s.id + s.c).join(), JSON.stringify(gridPref), JSON.stringify(gridNo()), S.units, S.textH, G.L.map(l => l.deleted ? 0 : l.count ? 1 : 2).join('')].join('|');
   if (!GCC || GCC.G !== G || GCC.k !== k){ let v = {v:[], h:[]}; try { v = gridCands(); } catch(e){} GCC = {G, k, v}; } return GCC.v; }
 function drawGridCol(c){ if (sinHid()) return; // 通り芯を赤い一点鎖線と記号の札で目立たせる（図面の線の上に重ねる）
   if (!G || !gridColOn()) return; const gc = gridColList(); if (!gc.v.length && !gc.h.length) return;
@@ -2353,23 +2353,28 @@ function gridTap(p){ // 赤い通り芯の上をタップ（2026-11-16 ユーザ
   if (!hit){ S.gsel = null; return false; }
   const same = S.gsel && S.gsel.dir === hit.dir && Math.abs(S.gsel.c - hit.c) < 1e-6;
   S.pick = null; S.selDim = null; updateDimPanel(); updatePickBar();
-  if (!same){ S.gsel = hit; drawOverlay(); toast(`通り芯「${hit.name}」を選びました。もう1回タップで墨を出す`); return true; }
+  if (!same){ S.gsel = hit; drawOverlay(); toast(`通り芯「${hit.name}」を選びました。もう1回タップで墨を出す・消す`); return true; }
   drawOverlay(); openSumiQuick(hit); return true;
 }
 function openSumiQuick(g){ // 通り芯から ○mm 離した墨を出す（かんたん）
   let sg = 1, mm = (() => { try { return +localStorage.getItem('zumen-sumimm') || 1000; } catch(e){ return 1000; } })(); const v = g.dir === 'v', L = v ? ['右へ', '左へ'] : ['上へ', '下へ'];
-  openSheet(`${g.name} から墨を出す`, body => {
+  openSheet(`通り芯 ${g.name}（墨を出す・消す）`, body => {
     const draw = () => { const mine = S.sins.filter(x => !x.grid && x.dir === g.dir && x.base === g.name);
       body.innerHTML = `<div class="seg2"><button class="btn ${sg > 0 ? 'sel' : ''}" data-s="1" style="height:50px;font-size:18px">${L[0]}</button><button class="btn ${sg < 0 ? 'sel' : ''}" data-s="-1" style="height:50px;font-size:18px">${L[1]}</button></div>
         <div class="frow" style="align-items:center"><input id="smMM" type="number" inputmode="numeric" value="${mm}" style="flex:1;min-width:0;height:50px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);padding:0 12px;font:700 22px var(--font-ui);color:var(--ink)"><span style="font-size:16px">mm</span></div>
         <div class="frow">${[500, 1000, 1500, 2000].map(n => `<button class="btn" data-n="${n}" style="flex:1">${n}</button>`).join('')}</div>
         <div class="frow"><button class="btn pri" data-a="go" style="flex:1;height:52px;font-size:18px">墨を出す（青の点線）</button></div>
-        ${mine.length ? '<div class="grp">この通り芯から出した墨</div>' + mine.map(x => `<div class="row"><div class="grow"><div class="nm">${esc(sinName(x))}</div></div><button class="btn" data-x="${x.id}" aria-label="消す">✕</button></div>`).join('') : ''}`; };
+        ${mine.length ? '<div class="grp">この通り芯から出した墨</div>' + mine.map(x => `<div class="row"><div class="grow"><div class="nm">${esc(sinName(x))}</div></div><button class="btn" data-x="${x.id}" aria-label="消す">✕</button></div>`).join('') : ''}
+        <div class="frow" style="margin-top:14px"><button class="btn" data-a="no" style="flex:1;height:48px;color:#dc2626">🗑 これは通り芯じゃない（消す）</button></div>
+        ${gridNo().length ? `<div class="frow"><button class="btn" data-a="noback" style="flex:1">↩ 消した通り芯をぜんぶもどす（${gridNo().length}本）</button></div>` : ''}`; };
     draw();
     body.onclick = e => { const b = e.target.closest('[data-s],[data-n],[data-a],[data-x]'); if (!b) return; const ip = body.querySelector('#smMM'); if (ip) mm = +ip.value;
       if (b.dataset.s){ sg = +b.dataset.s; draw(); return; }
       if (b.dataset.n){ mm = +b.dataset.n; draw(); return; }
       if (b.dataset.x){ const x = S.sins.find(y => y.id === b.dataset.x); if (x){ exec(cmdSin('del', x)); toast('墨を消しました（↶で戻せます）'); } draw(); return; }
+      if (b.dataset.a === 'no'){ const own = S.sins.find(x => x.grid && x.dir === g.dir && Math.abs(x.c - g.c) < 1e-6); S.gsel = null; closeSheet();
+        if (own) exec(cmdSin('del', own)); else exec(cmdGridNo(gridNo().concat([{d:g.dir, c:Math.round(g.c*unitMM()*10)/10}]), '通り芯を消す')); drawOverlay(); toast(`通り芯「${g.name}」を消しました（↶で戻せます）`); return; }
+      if (b.dataset.a === 'noback'){ exec(cmdGridNo([], '消した通り芯をもどす')); closeSheet(); drawOverlay(); toast('消した通り芯をもどしました'); return; }
       if (!(mm > 0)){ toast('離す距離を mm で入れてください'); return; }
       try { localStorage.setItem('zumen-sumimm', String(mm)); } catch(e){}
       const s2 = {id:'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), dir:g.dir, c:g.c + sg*mm/unitMM(), base:g.name, off:sg*mm, t:Date.now()};
@@ -3252,6 +3257,10 @@ function axisLines(set){ // そのレイヤーの縦・横の線を、同じ位�
   for (const o of col.values()){ const m = []; for (const v of o.iv.sort((a, b) => a[0] - b[0])){ const q = m[m.length-1]; if (q && v[0] <= q[1] + gapMax) q[1] = Math.max(q[1], v[1]); else m.push(v.slice()); } o.iv = m; o.len = Math.max(...m.map(v => v[1] - v[0])); }
   return [...col.values()];
 }
+/* まちがった通り芯を消す（2026-12-12 ユーザー：通り芯を触って違った場合消せるように）：図面ごと zumen-gridno＝[{d 向き, c 位置（mm）}]。gridCands の最後で外す */
+function gridNo(){ try { return ((JSON.parse(localStorage.getItem('zumen-gridno') || '{}') || {})[S.srcName || ''] || []).filter(x => x && x.d); } catch(e){ return []; } }
+function gridNoSet(a){ try { const o = JSON.parse(localStorage.getItem('zumen-gridno') || '{}') || {}; if (a.length) o[S.srcName || ''] = a; else delete o[S.srcName || '']; localStorage.setItem('zumen-gridno', JSON.stringify(o)); } catch(e){} }
+function cmdGridNo(a, lab){ const b = gridNo(); return {kind:'note', label:lab, do(){ gridNoSet(a); }, undo(){ gridNoSet(b); }}; }
 function gridCands(sumi){
   const B = G.bounds, size = Math.min(B.x1 - B.x0, B.y1 - B.y0), tol = 0.5/unitMM();
   const {set, by} = gridLayerSet(), out = {v:[], h:[], by};
@@ -3272,6 +3281,7 @@ function gridCands(sumi){
     for (const g of out[dir].sort((a, b) => a.c - b.c)){ const q = m[m.length-1]; if (q && g.c - q.c <= tol){ if (!q.name) q.name = g.name; q.iv = q.iv.concat(g.iv); } else m.push({...g}); }
     out[dir] = m;
   }
+  { const no = gridNo(), u = unitMM(); if (no.length) for (const dir of ['v', 'h']) out[dir] = out[dir].filter(g => g.sumi || !no.some(x => x.d === dir && Math.abs(x.c - g.c*u) < 1)); }
   return out;
 }
 const G4K = ['u', 'd', 'l', 'r'], G4N = {u:'上', d:'下', l:'左', r:'右'};

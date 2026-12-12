@@ -222,6 +222,7 @@ body.v3split #v3dN{display:none}
     <button class="tb" id="f3Br"><span class="ti">🌿</span>枝を<br>足す</button>
     <button class="tb" id="f3Del"><span class="ti">✂️</span>消す</button>
     <button class="tb" id="f3Fix"><span class="ti">📍</span>ここを<br>直す</button>
+    <button class="tb" id="f3Pin"><span class="ti">📌</span>ピン<br>送る</button>
     <button class="tb" id="f3Hl"><span class="ti">🔴</span>赤丸を<br>出す</button>
     <button class="tb" id="f3Sin"><span class="ti">📏</span>通り芯<br>墨</button>
     <button class="tb" id="f3Log"><span class="ti">🕘</span>直した<br>所</button>
@@ -1168,6 +1169,8 @@ function tapSelect(p){
   if (S.lkPick && S.mode === 'pan'){ lkPickAt(p); return; } // つなぐ相手の管をタップ
   if (S.delPick && S.mode === 'pan'){ ceilDelTap(p); return; }
   if (S.brPick && S.mode === 'pan'){ ceilBrTap(p); return; }   // ⑂ 分岐管だけ外す   // ✂ 消す：タップした管を消す（続けて消せる・2026-11-23 ユーザー）
+  if (S.pinPick && S.mode === 'pan'){ pinTap(p); return; }   // 📌 ピン
+  if (S.mode === 'pan' && fixMode() && v3Mk().length){ const i = pinAt(p); if (i >= 0){ pinEdit(i); return; } }
   if (S.fixPick && S.mode === 'pan'){ S.fixPick = false; const u0 = unitMM(), w0 = s2w(p[0], p[1]); fixPointSheet([w0[0]*u0, w0[1]*u0], null); return; } // 📍 好きな所を直す
   let best = null, bd = 22;
   for (const d of S.dims) if (d.to && dimLabelHit(d, p, 1)){ best = d; bd = 0; } // 動かした数字をタップしても、その寸法を選ぶ
@@ -6424,9 +6427,9 @@ function v3MkSet(a){ try { const o = JSON.parse(localStorage.getItem('zumen-v3ma
 function v3dMkDraw(){ if (!V3.sc || !V3.TH) return; const TH = V3.TH, old = V3.sc.getObjectByName('v3mk'); if (old) V3.sc.remove(old); const g = new TH.Group(); g.name = 'v3mk'; const M = v3Mk(); $('#v3dMkL').textContent = `📋 印の一覧（${M.length}）`; if (!M.length) return;
   const mt = new TH.MeshBasicMaterial({color:0xdc2626, depthTest:false, transparent:true, opacity:.9}), lm = new TH.LineBasicMaterial({color:0xdc2626, depthTest:false});
   M.forEach((m, i) => { const x = m.p[0] - V3.cx, z = V3.cy - m.p[1], h = m.h || 0, b = new TH.Mesh(new TH.SphereGeometry(110, 16, 12), mt); b.position.set(x, h, z); b.renderOrder = 8; g.add(b);
-    g.add(new TH.Line(new TH.BufferGeometry().setFromPoints([new TH.Vector3(x, 0, z), new TH.Vector3(x, h + 600, z)]), lm)); g.add(v3dLabel(TH, `📌${i + 1}${m.m ? ' ' + m.m : ''}`, new TH.Vector3(x, h + 650, z), 0, '#dc2626')); });
+    g.add(new TH.Line(new TH.BufferGeometry().setFromPoints([new TH.Vector3(x, 0, z), new TH.Vector3(x, h + 600, z)]), lm)); g.add(v3dLabel(TH, `📌${i + 1}${m.m ? ' ' + (m.m.length > 16 ? m.m.slice(0, 15) + '…' : m.m) : ''}`, new TH.Vector3(x, h + 650, z), 0, '#dc2626')); });
   V3.sc.add(g); }
-function v3dMkAdd(pw){ if (!pw){ toast('そこには何もありません。配管や機械をタップしてください'); return; } const m = prompt('どこがおかしい？（メモ・なくてもOK）', ''); if (m === null) return; const M = v3Mk(); M.push({p:[Math.round(pw[0]), Math.round(pw[1])], h:Math.round(pw[2] || 0), m:m.trim().slice(0, 30), t:Date.now()}); v3MkSet(M); v3dMkDraw(); v3dDraw(); toast(`📌${M.length} を付けました（続けてタップで付けられます・やめる時はもう1回「📌 ここおかしい」）`); }
+function v3dMkAdd(pw){ if (!pw){ toast('そこには何もありません。配管や機械をタップしてください'); return; } const m = prompt('どこがおかしい？（メモ・なくてもOK）', ''); if (m === null) return; const M = v3Mk(); M.push({p:[Math.round(pw[0]), Math.round(pw[1])], h:Math.round(pw[2] || 0), m:m.trim().slice(0, 300), t:Date.now()}); v3MkSet(M); v3dMkDraw(); v3dDraw(); toast(`📌${M.length} を付けました（続けてタップで付けられます・やめる時はもう1回「📌 ここおかしい」）`); }
 function v3dMkList(){ let bar = $('#ceilSel'); if (!bar){ bar = document.createElement('div'); bar.id = 'ceilSel'; bar.style.cssText = 'position:absolute;left:8px;right:8px;top:8px;z-index:3;background:var(--panel);border:2px solid #dc2626;border-radius:12px;padding:8px 10px;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.18);max-height:60%;overflow:auto'; $('#v3dS').appendChild(bar); }
   const M = v3Mk(), B = 'height:38px;padding:0 10px;font-size:14px';
   bar.innerHTML = `<div style="display:flex;gap:8px;align-items:center"><b style="flex:1;font-size:16px">📌 おかしい所の印（${M.length}）</b><button class="btn" data-m="x" style="${B}">✕</button></div>` + (M.length ? M.map((m, i) => `<div style="display:flex;gap:6px;align-items:center;margin-top:6px"><b style="flex:1">📌${i + 1} ${esc(m.m || '（メモなし）')}</b><button class="btn" data-m="g${i}" style="${B};color:#c2410c">📍 図面で直す</button><button class="btn" data-m="d${i}" style="${B}">✕</button></div>`).join('') + `<div style="margin-top:8px"><button class="btn" data-m="all" style="${B};color:#dc2626">🗑 印をぜんぶ消す</button></div>` : '<div style="margin-top:6px">まだありません。「📌 ここおかしい」を押して3Dの変な所をタップすると印が付きます。</div>');
@@ -6435,7 +6438,49 @@ function v3dMkList(){ let bar = $('#ceilSel'); if (!bar){ bar = document.createE
     v3dMkDraw(); v3dDraw(); v3dMkList(); }; }
 function drawV3Mk(c){ if (!G) return; const M = v3Mk(); if (!M.length) return; const u = unitMM(); c.save(); c.font = `800 13px ${FONT}`; c.textBaseline = 'middle';
   M.forEach((m, i) => { const q = w2s(m.p[0]/u, m.p[1]/u); c.fillStyle = '#dc2626'; c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.arc(q[0], q[1], 11, 0, Math.PI*2); c.fill(); c.stroke(); c.fillStyle = '#fff'; c.textAlign = 'center'; c.fillText(String(i + 1), q[0], q[1] + 1);
-    if (m.m){ c.textAlign = 'left'; const w = c.measureText(m.m).width + 10; c.fillStyle = 'rgba(255,255,255,.92)'; c.fillRect(q[0] + 14, q[1] - 10, w, 20); c.fillStyle = '#dc2626'; c.fillText(m.m, q[0] + 19, q[1] + 1); } }); c.restore(); }
+    if (m.m){ c.textAlign = 'left'; const mt = m.m.length > 16 ? m.m.slice(0, 15) + '…' : m.m, w = c.measureText(mt).width + 10; c.fillStyle = 'rgba(255,255,255,.92)'; c.fillRect(q[0] + 14, q[1] - 10, w, 20); c.fillStyle = '#dc2626'; c.fillText(mt, q[0] + 19, q[1] + 1); } }); c.restore(); }
+/* 📌 ピンを付けて Claudeに送る（2026-12-12 ユーザー：図面通りじゃない所に複数ピン・ピンごとに何が変かコメント・Claudeに送って直してもらい、その後の図面にも効くように）：3Dの 📌 と同じ zumen-v3mark。3D化の修正の段の #f3Pin → S.pinPick（図面をタップ＝ピン・ピンをタップ＝直す）・pinSheet（一覧・📤 送る＝pinSend：ピンごとのまわり1.5mの線・文字・読めた配管の JSON と、ピンのまわりの絵） */
+const PIN_Q = ['配管が無い', '配管がずれている', 'つながっていない', '分岐管がちがう', '高さがちがう', '継手（エルボ・チーズ）がちがう', '室内機・室外機がちがう', '配管じゃない線を読んでいる'];
+function pinAt(p){ const M = v3Mk(), u = unitMM(); let hit = -1, bd = 22; M.forEach((m, i) => { const q = w2s(m.p[0]/u, m.p[1]/u), d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (d < bd){ bd = d; hit = i; } }); return hit; }
+function pinPick(on){ delPickOff(); if (on) $('#mPan').click(); S.pinPick = !!on; const b = $('#f3Pin'); if (b) b.classList.toggle('on2', !!on); if (on) toast('図面とちがう所をタップしてください（続けて何か所でも・やめる時はもう1回「📌 ピン」）'); }
+function pinTap(p){ const i = pinAt(p); if (i >= 0){ pinEdit(i); return; } const u = unitMM(), w = s2w(p[0], p[1]), M = v3Mk(); M.push({p:[Math.round(w[0]*u), Math.round(w[1]*u)], h:0, m:'', t:Date.now()}); v3MkSet(M); drawOverlay(); pinEdit(M.length - 1); }
+function pinGo(p){ const u = unitMM(), st = $('#stage'); view.s = Math.max(view.s, st.clientWidth/(5000/u)); const c = w2s(p[0]/u, p[1]/u); view.tx += st.clientWidth/2 - c[0]; view.ty += st.clientHeight/2 - c[1]; viewChanged(); }
+function pinEdit(i){ const m = v3Mk()[i]; if (!m) return; openSheet(`📌${i + 1} 何が変？`, body => {
+  body.innerHTML = `<div class="note">図面とどこがちがうか書いてください（短くてOK）。下の言葉を押すと入ります。</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0">${PIN_Q.map(q => `<button class="btn" data-q="${esc(q)}" style="height:36px;padding:0 10px;font-size:14px">${esc(q)}</button>`).join('')}</div><textarea id="pinTx" rows="4" placeholder="例：ここは分岐管じゃなくてまっすぐ" style="width:100%;box-sizing:border-box;font-size:16px;padding:8px;border-radius:8px;border:1px solid #94a3b8">${esc(m.m || '')}</textarea>${m.h ? `<div class="sub">3Dで付けた印（高さ FL+${m.h}）</div>` : ''}<div class="frow" style="margin-top:10px"><button class="btn pri" data-k="ok" style="height:48px;flex:1;font-size:16px">✅ 決める</button><button class="btn" data-k="del" style="height:48px;color:#dc2626">🗑 ピンを消す</button></div><div class="frow"><button class="btn" data-k="list" style="height:42px;flex:1">📋 ピンの一覧・📤 Claudeに送る</button></div>`;
+  const ta = body.querySelector('#pinTx');
+  body.onclick = ev => { const q = ev.target.closest('[data-q]'); if (q){ ta.value = (ta.value.trim() ? ta.value.trim() + '・' : '') + q.dataset.q; return; } const b = ev.target.closest('[data-k]'); if (!b) return; const M2 = v3Mk();
+    if (b.dataset.k === 'del'){ M2.splice(i, 1); v3MkSet(M2); closeSheet(); drawOverlay(); toast('ピンを消しました'); return; }
+    if (M2[i]){ M2[i].m = ta.value.trim().slice(0, 300); v3MkSet(M2); } drawOverlay(); if (b.dataset.k === 'list'){ pinSheet(); return; } closeSheet(); toast(S.pinPick ? `📌${i + 1} を決めました（続けて図面をタップで次のピン）` : `📌${i + 1} を決めました`); }; }); }
+function pinSheet(){ const M = v3Mk(); openSheet('📌 図面とちがう所のピン', body => {
+  let h = `<div class="note">図面とちがう所にピンを付けて、何が変か書いてください。「📤 Claudeに送る」で、ピンとまわりの図面をファイルと絵にします。Claudeのチャットに付けて送ってください。Claudeが読み方の決まりを直すので、直った版からはほかの図面も同じ所が正しく読めるようになります。</div>
+  <div class="frow"><button class="btn${S.pinPick ? '' : ' pri'}" data-k="pick" style="height:48px;flex:1;font-size:16px">${S.pinPick ? '✋ ピンを付けるのをやめる' : '📌 ピンを付ける（図面をタップ）'}</button></div>
+  <div class="frow"><button class="btn pri" data-k="send" style="height:50px;flex:1;font-size:16px;background:#dc2626;border-color:#dc2626"${M.length ? '' : ' disabled'}>📤 Claudeに送る（${M.length} か所）</button></div><div class="ghead"><b>ピン ${M.length} か所</b></div>`;
+  M.forEach((m, i) => { h += `<div class="row"><div class="grow" data-k="e${i}"><div class="nm">📌${i + 1} ${esc(m.m || '（何が変か まだ書いていません・押して書く）')}</div><div class="sub">${new Date(m.t || 0).toLocaleString('ja-JP')}${m.h ? '・3Dで付けた' : ''}</div></div><button class="btn" data-k="e${i}">✏️</button><button class="btn" data-k="g${i}">📍</button><button class="btn" data-k="d${i}">✕</button></div>`; });
+  if (M.length) h += `<div class="frow"><button class="btn" data-k="all" style="color:#dc2626">🗑 ピンをぜんぶ消す</button></div>`;
+  body.innerHTML = h;
+  body.onclick = ev => { const b = ev.target.closest('[data-k]'); if (!b) return; const k = b.dataset.k, M2 = v3Mk();
+    if (k === 'pick'){ closeSheet(); pinPick(!S.pinPick); return; } if (k === 'send'){ pinSend(); return; }
+    if (k === 'all'){ if (!confirm('ピンをぜんぶ消しますか？')) return; v3MkSet([]); } else if (k[0] === 'd'){ M2.splice(+k.slice(1), 1); v3MkSet(M2); } else if (k[0] === 'e'){ pinEdit(+k.slice(1)); return; } else if (k[0] === 'g'){ const m = M2[+k.slice(1)]; closeSheet(); if (m) pinGo(m.p); return; }
+    drawOverlay(); pinSheet(); }; }); }
+function pinShot(p){ const u = unitMM(), sv = {...view}; try { view.s = cw/(4000/u); const c = w2s(p[0]/u, p[1]/u); view.tx += cw/2 - c[0]; view.ty += ch/2 - c[1]; renderBase(); drawDisplay(); const W = Math.min(800, cv.width), H = Math.round(cv.height*W/cv.width), o = document.createElement('canvas'); o.width = W; o.height = H; const x = o.getContext('2d'); x.drawImage(cv, 0, 0, W, H); x.drawImage($('#ov'), 0, 0, W, H); return o; } catch(e){ return null; } finally { Object.assign(view, sv); renderBase(); drawDisplay(); } }
+async function pinSend(){ const M = v3Mk(); if (!M.length || !G){ toast('ピンがありません'); return; } toast('送るファイルを作っています…'); await new Promise(r => setTimeout(r, 40));
+  const u = unitMM(), sg = G.segs, R = 1500, near = (p, a, b) => { const c = closestOnSeg(p[0], p[1], a[0], a[1], b[0], b[1]); return Math.hypot(c[0] - p[0], c[1] - p[1]) < R; }, r = v => Math.round(v), num = v => typeof v === 'number' && isFinite(v) ? r(v) : undefined;
+  let CE = null; try { CE = ceilColCE(); } catch(e){} const kOf = CE ? CE.kOf : {}, base = 'pin_' + (S.srcName || 'zumen').replace(/\.[^.]+$/, '').replace(/[\\/:*?"<>|\s]+/g, '_'), files = [];
+  const pins = M.map((m, i) => { const p = m.p, segs = [], tx = [];
+    for (let j = 0; j < sg.length && segs.length < 2500; j += SS){ const a = [sg[j]*u, sg[j+1]*u], b = [sg[j+2]*u, sg[j+3]*u]; if (near(p, a, b)) segs.push([r(a[0]), r(a[1]), r(b[0]), r(b[1]), sg[j+4], sg[j+5]]); }
+    G.L.forEach((l, li) => { for (const t of G.textsBy[li] || []){ const x = t.x*u, y = t.y*u; if (Math.hypot(x - p[0], y - p[1]) < R) tx.push([r(x), r(y), li, t.lines.join(' ')]); } });
+    const pp = k => (CE && CE[k] || []).filter(e => e && e.a && e.b && near(p, e.a, e.b)).map(e => ({a:e.a.map(r), b:e.b.map(r), h:num(e.h), ha:num(e.ha), hb:num(e.hb), w:num(e.w)}));
+    const pe = k => (CE && CE[k] || []).filter(e => e && e.p && Math.hypot(e.p[0] - p[0], e.p[1] - p[1]) < R).map(e => e.p.map(r));
+    return {no:i + 1, p, h:m.h || 0, memo:m.m || '', t:m.t, img:base + '_' + (i + 1) + '.jpg', segs, texts:tx, read:CE ? {ref:pp('ref'), drn:pp('drn'), br:pe('br'), rEnds:pe('rEnds'), dEnds:pe('dEnds')} : null}; });
+  const out = {app:'zumen-pin', v:1, ver:(typeof VER !== 'undefined' ? VER : ''), date:new Date().toISOString(), drawing:S.srcName || '', pdf:!!S.pdfInfo, mm_per_unit:u, ask:'ピンごとの memo（図面とちがう所）を見て、図面の読み方の決まりを直してください', layers:G.L.map((l, li) => ({i:li, name:l.name, on:l.on, kind:kOf[li] || ''})), pins, fixes:(() => { const A = fixAll(); return {...A, n:undefined}; })(), note:'segs=[x1,y1,x2,y2,layer,kind(1=円弧)] mm・texts=[x,y,layer,文字]・read＝アプリが読んだ配管（ピンから1.5m）・img＝ピンのまわりの絵（横4m）'};
+  files.push(new File([JSON.stringify(out)], base + '.json', {type:'application/json'}));
+  for (let i = 0; i < M.length && i < 12; i++){ const c = pinShot(M[i].p); if (!c) continue; const bl = await new Promise(res => c.toBlob(res, 'image/jpeg', 0.8)); if (bl) files.push(new File([bl], base + '_' + (i + 1) + '.jpg', {type:'image/jpeg'})); }
+  const text = `図面修正のピン ${M.length} か所です。` + M.map((m, i) => `\n📌${i + 1} ${m.m || '（コメントなし）'}`).join('') + '\nピンの所の読み方を直してください。';
+  window.__pinOut = {out, files, text};
+  try { if (navigator.canShare && navigator.canShare({files})){ await navigator.share({files, title:'図面とちがう所', text}); return; } } catch(e){ if (e && e.name === 'AbortError') return; if (e && e.name === 'NotAllowedError'){ toast('もう1回「📤 Claudeに送る」を押してください'); return; } }
+  for (const f of files){ const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); await new Promise(r => setTimeout(r, 300)); }
+  try { await navigator.clipboard.writeText(text); } catch(e){}
+  toast(`ファイル ${files.length} 個を保存しました。Claudeのチャットに付けて送ってください`); }
 $('#v3dMk').onclick = () => { if (!V3.fixOk){ toast('この3Dでは使えません'); return; } V3.mkPick = !V3.mkPick; V3.fixPick = false; $('#v3dFix').classList.remove('sel'); $('#v3dMk').classList.toggle('sel', V3.mkPick); toast(V3.mkPick ? 'おかしい所をタップすると 📌 印が付きます' : '印を付けるのをやめました'); };
 $('#v3dMkL').onclick = () => { if (!V3.fixOk){ toast('この3Dでは使えません'); return; } v3dMkList(); };
 /* ⬒ 図面と並べる（2026-12-12 ユーザー：全部追加）：上に3D・下に図面。図面で直すと（zumen-ceil* などが変わると）同じ見え方で3Dを作り直す（v3dSpPoll） */
@@ -6446,7 +6491,7 @@ function v3dSplit(on){ V3.split = !!on; const el = $('#v3d'); el.style.bottom = 
 $('#v3dSp').onclick = () => { if (!V3.fixOk){ toast('この3Dでは使えません'); return; } v3dSplit(!V3.split); if (V3.split) toast('下の図面で直すと、上の3Dも作り直します'); };
 /* ✂ 間違って読んだ配管を消す（2026-11-23 ユーザー：一部消して繋ぎ直す・全部消して一から作り直した方が早い時もある）：zumen-ceildel に入れる（3Dで消すのと同じ）。DEL_ST＝この画面で消した順（1つもどす用） */
 const DEL_ST = [];
-function delPickOff(){ S.psel = null; S.delPick = false; S.brPick = false; const b = $('#f3Del'); if (b) b.classList.remove('on2'); }
+function delPickOff(){ S.psel = null; S.delPick = false; S.brPick = false; S.pinPick = false; { const b = $('#f3Pin'); if (b) b.classList.remove('on2'); } const b = $('#f3Del'); if (b) b.classList.remove('on2'); }
 function ceilDelAdd(keys, msg){ keys = keys.filter(k => k); if (!keys.length){ toast('消す配管がありません'); return; } const D = ceilDels(); ceilDelsSet(D.concat(keys.filter(k => !D.includes(k)))); DEL_ST.push(keys); toast(msg); renderTabs(); drawOverlay(); }
 function ceilDelTap(p){ let CE = null; try { CE = ceilColCE(); } catch(e){} const u = unitMM();
   { const F = ceilFits(); let fi = -1, fd = 26; F.forEach((f, i) => { const q = w2s(f.p[0]/u, f.p[1]/u), d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (d < fd){ fd = d; fi = i; } }); if (fi >= 0){ ceilFitsSet(F.filter((x, i) => i !== fi)); toast('直しの印（チーズ・エルボなど）を消しました'); renderTabs(); drawOverlay(); return; } }   // 間違えて足した直しの印も消せる（2026-11-23 ユーザー）
@@ -6544,6 +6589,7 @@ function ftOpen(){ openSheet('📊 よく使う機能', body => { const o = ftAl
   $('#f3Sin').onclick = () => { try { localStorage.setItem('zumen-sinhide', sinHid() ? '0' : '1'); } catch(e){} $('#f3Sin').classList.toggle('on2', !sinHid()); drawOverlay(); toast(sinHid() ? '通り芯・墨を隠しました（もう1回押すと出ます）' : '通り芯・墨を出しました'); };
   $('#f3Hl').onclick = () => { try { localStorage.setItem('zumen-readhl', readHlOn() ? '0' : '1'); } catch(e){} $('#f3Hl').classList.toggle('on2', readHlOn()); drawOverlay(); toast(readHlOn() ? '読めた物は水色・つながっていない所は赤丸で出します' : '赤丸・水色を消しました'); };
   $('#f3Log').onclick = () => { if (G) fixSheet(); };
+  $('#f3Pin').onclick = () => { if (!G) return; if (S.pinPick){ pinPick(false); pinSheet(); return; } if (v3Mk().length) pinSheet(); else pinPick(true); };
   let t0 = 0; try { t0 = +localStorage.getItem('zumen-tooltag') || 0; } catch(e){} toolTagSet(t0); }
 /* 曲げ共有へ渡す：IndexedDB pbmShare / f / "pipes" → ../index.html?from=cadpipes（曲げ共有の pipes.js が受け取る）。
    長さは mm・図面の座標（x 右・y 上）、高さは床から。配管は点の並び [x, y, 高さ]（高さの変わる所はたて管の2点） */

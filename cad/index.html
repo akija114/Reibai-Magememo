@@ -7772,6 +7772,18 @@ updateUi();
 $('#bShare').onclick = () => openShareSheet();
 </script>
 
-<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){window.addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js",{scope:"./"}).catch(()=>{})}catch(e){}})}</script>
+<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){
+ /* オフライン用の登録と更新の知らせ（2026-12-12 ユーザー：図面修正は更新のボタンが出たことない）：アプリに戻った時に新しい版を確かめ、切り替わったら「新しい版があります［更新する］」（描きかけを消さないよう自動では読み直さない） */
+ const SWC=navigator.serviceWorker;let had=!!SWC.controller,VERN="";
+ const ask=()=>{try{SWC.controller&&SWC.controller.postMessage("ver")}catch(e){}};
+ SWC.addEventListener("message",e=>{const v=e.data&&e.data.ver;if(v){VERN=v;window.CAD_VER=v;const t=document.querySelector("#updBar .uv");if(t)t.textContent="（版 "+v.replace(/^cad-v/,"")+"）"}});
+ SWC.addEventListener("controllerchange",()=>{ask();if(!had){had=true;return}
+  if(document.getElementById("updBar"))return;const b=document.createElement("div");b.id="updBar";
+  b.style.cssText="position:fixed;left:10px;right:10px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:9999;display:flex;align-items:center;gap:10px;background:#0f172af2;color:#fff;border-radius:14px;padding:8px 8px 8px 14px;font-size:15px;font-weight:800;box-shadow:0 6px 20px #0005";
+  b.innerHTML='<span style="flex:1">🔄 新しい版があります<span class="uv"></span></span><button style="height:44px;padding:0 14px;border-radius:12px;background:#22c55e;color:#fff;font-weight:900;font-size:15px;border:0">更新する</button><button aria-label="あとで" style="width:44px;height:44px;color:#cbd5e1;font-size:18px;background:none;border:0">✕</button>';
+  b.children[1].onclick=()=>location.reload();b.children[2].onclick=()=>b.remove();document.body.appendChild(b)});
+ window.addEventListener("load",()=>{try{SWC.register("sw.js",{scope:"./",updateViaCache:"none"}).then(r=>{ask();
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")r.update().catch(()=>{})})}).catch(()=>{})}catch(e){}});
+}</script>
 </body>
 </html>

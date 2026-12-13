@@ -1,0 +1,21 @@
+const {start}=require('./lib.js');
+(async()=>{const R=await start({name:'v_memo',rows:[{l:1000,a:0,t:0}]});const p=R.p;
+ const dial=async(to)=>{const d=await p.evaluate(()=>{const r=document.getElementById('dirSvg').getBoundingClientRect();return [DV.sx+r.left,DV.sy+r.top,DV.R,DV.t]});const [cx,cy,r,t0]=d;let dt=((to-t0)%360+540)%360-180;const P=[];for(let k=0;k<=18;k++){const a=(t0+dt*Math.min(1,k/14))*Math.PI/180;P.push([cx+(r-4)*Math.sin(a),cy-(r-4)*Math.cos(a)])}await R.swipe(P,70);await R.cap(300)};
+ const ang=async a=>{const b=await p.$(`#dirAngs button:has-text("${a}°")`);await R.tap(b,600)};
+ await R.card('🔢','長さだけ先にメモ','測った長さを先に書いて<br>角度はあとで決める');await R.say('測った長さだけを先にメモして、角度はあとで決めるやり方です。');await R.card();
+ await R.top('「曲げを追加」→「長さだけ先にメモ」');
+ await R.say('曲げを追加から、長さだけ先にメモ、を選びます。',async()=>{await R.tap('#add',700);await R.cap(300);await R.tap('text=長さだけ先にメモ（角度はあとで決める）',700);await p.waitForTimeout(600);await p.evaluate(()=>{scrollTo(0,0);document.scrollingElement.scrollLeft=0});await R.cap(300)});
+ await R.top('測った長さを順に入れる','入れたら「次」で次の欄へ');
+ await R.say('測った長さを、順に入れます。',async()=>{const nw=await p.$('#lfMode [data-v="new"]');if(nw&&await nw.isVisible())await R.tap(nw,500);
+  for(const v of ['800','600','900']){const ins=await p.$$('#lfList input');const h=ins[ins.length-1];const [x,y]=await R.box(h);await R.dot(x,y);await R.cap(300);await R.dot();await h.focus();await p.evaluate(()=>{document.scrollingElement.scrollLeft=0});for(const ch of v){await p.keyboard.type(ch);await R.cap(130)}if(v!=='900'){await p.keyboard.press('Enter');await p.waitForTimeout(200)}}
+  await p.evaluate(()=>document.activeElement&&document.activeElement.blur());await p.waitForTimeout(300);await R.cap(300)});
+ await R.top('「角度を決める」を押す');
+ await R.say('角度を決める、を押します。',async()=>{await R.tap('#lfGo',700);await p.waitForTimeout(1000);await R.cap(300)});
+ await R.top('1つ目の曲げ：角度と向き');
+ await R.say('1つ目の曲げの、角度と向きを決めます。',async()=>{await ang(90);await dial(270)});
+ await R.say('この向きにする、を押すと、次の曲げへ進みます。',async()=>{await R.tap('#dirOk',700);await p.waitForTimeout(1200);await R.cap(300)});
+ await R.top('2つ目の曲げ：角度と向き');
+ await R.say('2つ目の曲げも、同じように決めます。',async()=>{await ang(90);await dial(90);await R.tap('#dirOk',700);await p.waitForTimeout(1200);await p.evaluate(()=>fitT());await p.waitForTimeout(300);await R.cap(300)});
+ await R.top('メモした長さで曲げができました');await R.say('メモした長さで、曲げができました。');
+ await R.top();await R.card('📱','曲げアプリ','長さだけ先にメモ','❓ からいつでも見られます');await R.say('使い方の動画は、はてなのボタンから、いつでも見られます。');
+ await R.end()})();

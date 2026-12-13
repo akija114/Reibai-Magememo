@@ -112,7 +112,7 @@ html.nodet #rows .row .gauge,html.nodet #rows .row .inf{display:none!important}h
 #selAct .gh2{background:#fff;color:#334155;border:1.5px solid #94a3b8}#selAct .gh2.on{background:#e2e8f0}
 .stage.guidemode #selAct,.stage.dirmode #selAct{display:none!important}
 #mtog[hidden]{display:none!important}#lfBar #legbar{flex:none;flex-wrap:nowrap;padding:0;gap:4px;margin-bottom:6px}#lfBar .legundo{width:44px;height:46px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0}#lfBar .legundo .ic{margin:0;width:28px;height:28px}#lfBar .legundo small{font-size:10px;line-height:1.1}#lfBar #lfOpen,#lfBar #lfAng{display:none!important}#lfBar #egOpen{flex:1.5;position:relative;background:linear-gradient(#3b8ff7,#0b57d0);color:#fff;border:0;font-size:16px;font-weight:900;box-shadow:0 3px 10px rgba(11,87,208,.35)}#lfBar #egOpen .ic{width:32px;height:32px}#egOpen .rec{position:absolute;top:-9px;left:8px;background:#fbbf24;color:#78350f;font-size:11px;font-weight:900;line-height:1;padding:3px 8px;border-radius:999px;box-shadow:0 1px 4px rgba(0,0,0,.2)}
-.lfrow{display:flex;align-items:center;gap:8px;margin-bottom:6px}.lfrow b{flex:none;width:3.6em;font-size:14px;white-space:nowrap}.lfrow input{flex:1;height:42px;font-size:18px;border-radius:10px;padding:0 10px}.lfrow button{width:40px;height:40px;border-radius:20px;background:var(--bg)}
+.lfrow{display:flex;align-items:center;gap:8px;margin-bottom:6px}.lfrow b{flex:none;width:3.6em;font-size:14px;white-space:nowrap}.lfrow input{flex:1;min-width:0;height:42px;font-size:18px;border-radius:10px;padding:0 10px}.lfrow button{width:40px;height:40px;border-radius:20px;background:var(--bg)}
 .legadd{flex:1;height:40px;border:2px dashed #94a3b8;border-radius:12px;background:#fff;color:#334155;font-size:14px;font-weight:800}
 .legtabs{flex:1;min-width:0;display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
 .legtabs::-webkit-scrollbar{display:none}
@@ -749,7 +749,7 @@ html[data-app="bend"] #lfBar{align-items:stretch;row-gap:6px}html[data-app="bend
 <script>const APP="bend";</script>
 <script src="models.js?v=322"></script>
 <script>/* 詳細の切り替え（2026-11-28 ユーザー）：押すたびに 出す（1）→ 下の部分をしまう（0）→ 数字の欄ごとしまう（2）→ 出す…・pbm_det に覚える・初めは 2（2026-11-28 ユーザー：標準は ▼▼・前に覚えた物も1回だけ 2 に＝pbm_det2） */(function(){const b=document.getElementById("detBtn"),H=document.documentElement;if(!b)return;const LS=matchMedia("(orientation:landscape) and (max-height:540px)");/* 横向きは ▼▼ を使わない（▼ にする・2026-12-08 ユーザー） */const set=m0=>{const m=LS.matches&&m0==="2"?"0":m0;H.classList.toggle("nodet",m!=="1");H.classList.toggle("norows",m==="2");b.querySelector(".dti").textContent=m==="1"?"▲":m==="0"?"▼":"▼▼";b.setAttribute("aria-pressed",m==="1"?"false":"true");try{localStorage.setItem("pbm_det",m0)}catch(e){}window.dispatchEvent(new Event("resize"))};let m="2";try{m=localStorage.getItem("pbm_det2")?localStorage.getItem("pbm_det")||"2":"2";localStorage.setItem("pbm_det2","1")}catch(e){}if(!/^[012]$/.test(m))m="1";set(m);b.onclick=()=>{m=LS.matches?(m==="1"?"0":"1"):m==="1"?"0":m==="0"?"2":"1";set(m)};(LS.addEventListener?LS.addEventListener("change",()=>set(m)):LS.addListener(()=>set(m)))})()</script>
-<script src="core.js?v=431"></script>
+<script src="core.js?v=432"></script>
 <script src="drain.js?v=272"></script>
 <script src="egaku.js?v=28"></script>
 <script src="tanka.js?v=228"></script>

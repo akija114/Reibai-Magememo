@@ -1,0 +1,18 @@
+const {start}=require('./lib.js');
+(async()=>{const R=await start({name:'v_calc',rows:[{l:1000,a:0,t:0}]});const p=R.p;
+ const ty=async v=>{for(const ch of v){await p.keyboard.type(ch);await R.cap(130)}};
+ const op=async o=>{const [x,y]=await R.box(`#calcBar [data-op="${o}"]`);await R.dot(x,y);await R.cap(500);await R.dot();await p.click(`#calcBar [data-op="${o}"]`);await p.waitForTimeout(200);await R.cap(200)};
+ const fo=async sel=>{const [x,y,h]=await R.box(sel);await R.dot(x,y);await R.cap(400);await R.dot();await h.click({clickCount:3});await p.keyboard.press('Backspace');await p.waitForTimeout(300);await R.cap(300)};
+ await R.card('🧮','長さの欄で計算','600+250 や 300×2 を<br>そのまま入れられる');await R.say('長さの欄で、足し算やかけ算をするやり方です。');await R.card();
+ await R.top('長さの欄を押す','例：曲げを1つ足す');
+ await R.say('曲げを追加から、曲げを1つ足すを開いて、長さの欄を押します。',async()=>{await R.tap('#add',600);await R.tap('text=曲げを1つ足す（向きを決める）',600);await p.waitForTimeout(800);await fo('#dirL1')});
+ await R.top('キーボードの上に','＋ − × ÷ の帯が出ます');await R.say('キーボードの上に、足す、引く、かける、わるの帯が出ます。');
+ await R.top('測った数をたして入れる','600 ＋ 250');
+ await R.say('測った数を、たして入れられます。600たす250。',async()=>{await ty('600');await op('+');await ty('250');await R.cap(300)});
+ await R.top('合計が出ます','帯の右に 850');await R.say('帯の右に、合計が出ます。');
+ await R.top('かけ算もできます','300 × 2');
+ await R.say('かけ算もできます。300かける2。',async()=>{await fo('#dirL2');await ty('300');await op('×');await ty('2');await R.cap(300)});
+ await R.top('欄から出ると合計に置きかわる','入れた式は下に小さく残ります');
+ await R.say('欄から出ると、合計に置きかわります。入れた式は、下に小さく残ります。',async()=>{await p.evaluate(()=>document.activeElement.blur());await p.waitForTimeout(400);await R.cap(300)});
+ await R.top();await R.card('📱','曲げアプリ','長さの欄で計算','❓ からいつでも見られます');await R.say('使い方の動画は、はてなのボタンから、いつでも見られます。');
+ await R.end()})();

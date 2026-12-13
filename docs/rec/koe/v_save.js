@@ -1,0 +1,15 @@
+const {start}=require('./lib.js');
+(async()=>{const R=await start({name:'v_save',rows:[{l:900,a:90,t:0},{l:600,a:90,t:90},{l:800,a:0,t:0}]});const p=R.p;
+ await R.card('💾','保存して開く','現場の名前で保存<br>いつでも呼び出せる');await R.say('作った曲げを、名前を付けて保存して、あとで開くやり方です。');await R.card();
+ await R.top('上の 💾 を押す');
+ await R.say('上の、保存のボタンを押します。',async()=>{await R.tap('#cloudBtn',700);await p.waitForTimeout(600);await R.cap(300)});
+ await R.top('名前を入れて「保存」','例：A様邸 1F');
+ await R.say('現場の名前を入れて、保存を押します。',async()=>{const [x,y,h]=await R.box('#planTitle');await R.dot(x,y);await R.cap(400);await R.dot();await h.click();for(const ch of ['A','様','邸',' ','1','F']){await p.keyboard.type(ch);await R.cap(140)}await p.evaluate(()=>document.activeElement.blur());await R.tap('#savePlan',700);await p.waitForTimeout(700);await R.cap(300)});
+ await R.top('保存した曲げが一覧に','日付・時間・形の絵つき');await R.say('保存した曲げが、一覧に出ます。日付と時間、形の絵も出ます。');
+ await R.top('「新規」で別の曲げを作っても…');
+ await R.say('新規で、別の曲げを作っても、大丈夫です。',async()=>{await p.click('#closeCloud');await p.waitForTimeout(400);await R.tap('[aria-label="新規作成"]',600);await p.waitForTimeout(400);const b=await p.$('button:has-text("配管から作る")');await R.tap(b,600);await p.waitForTimeout(600);await p.evaluate(()=>fitT());await R.cap(300)});
+ await R.top('💾 の一覧から押せば開けます');
+ await R.say('保存のボタンの一覧から、押せば開けます。',async()=>{await R.tap('#cloudBtn',700);await p.waitForTimeout(600);await R.cap(300);const it=await p.$('#cloudOv >> text=A様邸 1F >> visible=true');await R.tap(it,700);await p.waitForTimeout(800);const ok=await p.$('button:has-text("開く") >> visible=true');if(ok){await R.tap(ok,600)}await p.waitForTimeout(600);await p.evaluate(()=>{const c=document.getElementById('closeCloud');if(c&&c.offsetParent)c.click();fitT()});await p.waitForTimeout(400);await R.cap(300)});
+ await R.top('保存した曲げが開きました');await R.say('保存した曲げが、開きました。');
+ await R.top();await R.card('📱','曲げアプリ','保存して開く','❓ からいつでも見られます');await R.say('使い方の動画は、はてなのボタンから、いつでも見られます。');
+ await R.end()})();

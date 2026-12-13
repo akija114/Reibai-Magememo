@@ -1,0 +1,21 @@
+const {start}=require('./lib.js');
+(async()=>{const R=await start({name:'v_goal',rows:[{l:600,a:90,t:0},{l:400,a:90,t:90},{l:800,a:0,t:0}]});const p=R.p;
+ await R.card('📏','残りの配管の長さで合わせる','配管の残りをぴったり使い切る<br>最後の1本の長さを自動で出す');await R.say('残りの配管の長さに、ぴったり合わせるやり方です。');await R.card();
+ await R.top('どんな時に使う？','配管が残り2.5mの時<br>最後の1本を何mmにすれば<br>ぴったり使い切れるか知りたい時');await R.say('たとえば、配管が残り2.5メートルの時。最後の1本を何ミリにすれば、ぴったり使い切れるか知りたい時に使います。');
+ await R.top('長さを変えたい配管を選ぶ','例：最後の③');
+ await R.say('長さを変えたい配管を、タップして選びます。',async()=>{const [x,y]=await R.seg(2);await R.tapXY(x,y,800);await R.cap(500)});
+ await R.top('「曲げを追加」→「描いて曲げ」');
+ await R.say('曲げを追加から、描いて曲げを開きます。',async()=>{await R.tap('#add',700);await R.cap(500);await R.tap('text=描いて曲げ（指でなぞる）',700);await p.waitForTimeout(600);await R.cap(300)});
+ await R.top('「形から選ぶ」');
+ await R.say('形から選ぶ、を押します。',async()=>{await R.tap('#egShp',700);await p.waitForTimeout(500);await R.cap(300)});
+ await R.top();await R.bot('いちばん下の','「残りの配管の長さで合わせる」');
+ await R.say('いちばん下に、残りの配管の長さで合わせる、があります。',async()=>{await p.evaluate(()=>document.getElementById('goalBox').scrollIntoView({block:'end'}));await p.waitForTimeout(400);await R.cap(300)});
+ await R.bot();await R.top('残りの配管の長さを入れる','例：残り2.5m → 2500');
+ await R.say('残りの配管の長さを入れます。2.5メートルなら、2500です。',async()=>{await R.tap('#goalIn',700);
+  for(const s of ['2','25','250','2500']){await p.fill('#goalIn',s);await p.dispatchEvent('#goalIn','input');await R.cap(300)}
+  await p.evaluate(()=>{const e=document.activeElement;e&&e.blur&&e.blur()});await p.waitForTimeout(300);await R.cap(300)});
+ await R.top('③を何mmにすればいいか出ます','下に答えが出ます');await R.say('最後の配管を、何ミリにすればいいかが出ます。');
+ await R.say('合わせる、を押します。',async()=>{await R.tap('#goalApply',700);await p.waitForTimeout(700);await p.evaluate(()=>{window.scrollTo(0,0);document.scrollingElement.scrollLeft=0;fitT()});await p.waitForTimeout(400);await R.cap(300)});
+ await R.top('③が1500mmになり<br>残りの2500mmをぴったり使い切る','ほかの長さはそのまま');await R.say('最後の配管が1500ミリになって、残りの配管をぴったり使い切れます。ほかの長さは、そのままです。');
+ await R.top();await R.card('📱','曲げアプリ','残りの配管の長さで合わせる','❓ からいつでも見られます');await R.say('使い方の動画は、はてなのボタンから、いつでも見られます。');
+ await R.end()})();

@@ -9,7 +9,7 @@ const OV=`(()=>{const s=document.createElement('style');s.textContent=\`
 #rcCard .i{font-size:52px;line-height:1.1;margin-bottom:14px}#rcCard .t{font-size:27px;font-weight:800;line-height:1.35}#rcCard .s{color:#fde68a;font-size:15.5px;font-weight:800;margin-top:14px;line-height:1.6}#rcCard .s2{font-size:13.5px;font-weight:700;margin-top:8px}\`;
 document.head.appendChild(s);[...document.body.children].forEach(e=>{if(e.textContent==='修正版')e.remove()});for(const id of ['rcTop','rcBot','rcDot','rcCard']){const d=document.createElement('div');d.id=id;document.body.appendChild(d)}})()`;
 async function start(o){
- const b=await chromium.launch();const c=await b.newContext({viewport:{width:360,height:640},deviceScaleFactor:3,hasTouch:true,isMobile:true});const p=await c.newPage();const er=[];p.on('pageerror',e=>er.push(e.message));
+ const b=await chromium.launch();const c=await b.newContext({viewport:{width:390,height:693},deviceScaleFactor:3,hasTouch:true,isMobile:true});const p=await c.newPage();const er=[];p.on('pageerror',e=>er.push(e.message));
  await p.route(/three(\.min)?\.js/,r=>r.fulfill({path:SP+'package/build/three.min.js',contentType:'text/javascript'}));await p.route(/firebase|liff|line-scdn|gstatic/,r=>r.abort());
  await p.addInitScript(o.init||(()=>{}));await p.addInitScript(()=>localStorage.setItem('pbm_tut','1'));
  await p.goto('http://localhost:8765/index.html?s=x0');await p.waitForTimeout(2500);

@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="曲げ共有 v1.00">
 <!-- 🏠 入口：アプリを開いた最初の画面。現場の一覧 → 現場を選ぶと「現場カード・現調・図面と3D・材料・みんなに送る・曲げ依頼」を順番に。
-     すぐ曲げを送りたい時は上の大きいボタン。入口を出すかどうかは下の設定（pbm_home、初めは出さない＝曲げ共有から・2026-12-12 ユーザー）。
+     すぐ曲げを送りたい時は上の大きいボタン。アプリを開いた時はいつも曲げ共有から（入口を出す設定はやめた・2026-12-13 ユーザー）。
      データは今のまま（現場は genba.html と同じ IndexedDB「genba」の sites を読むだけ・ここでは書くのは「新しい現場」だけ） -->
 <style>
 :root{--bg:#eef3f7;--card:#fff;--ink:#0f172a;--sub:#5b6b7e;--line:#c9d5e0;--acc:#0369a1;--panel:#e2e8f0;--line2:#06c755;--bend:#0f766e}
@@ -111,13 +111,11 @@ async function renderList(){
  ${old.length?`<button class="more" id="bOld">${showOld?"▲ 終わった現場をしまう":"▼ 終わった現場（"+old.length+"件）"}</button>${showOld?old.map(card).join(""):""}`:""}
  <h2>🧰 道具（仕事ごと）</h2>
  ${toolsHtml()}
- <h2>⚙️ 設定</h2>
- <div class="set"><div class="grow">アプリを開いた時にこの画面を出す<small>オフの時は曲げ共有から始まります（🏠 でこの画面へ）</small></div><button class="sw${homeOn()?" on":""}" id="swHome" aria-label="入口を出す"></button></div>`;
+`;
  document.querySelectorAll(".site").forEach(b=>b.onclick=()=>{location.hash=b.dataset.id});
  $("#bNew").onclick=async()=>{const s=newSite();try{await dbDo("readwrite",st=>st.put(s))}catch(e){alert("作れませんでした");return}location.href="genba.html#"+s.id};
  const bo=$("#bOld");if(bo)bo.onclick=()=>{showOld=!showOld;renderList()};
  const bu=$("#bUp");if(bu)bu.onclick=()=>{showUp=!showUp;renderList()};
- $("#swHome").onclick=()=>{try{localStorage.setItem("pbm_home",homeOn()?"0":"1")}catch(e){}renderList()};
 }
 async function renderSite(id){
  const s=await getSite(id);if(!s){location.hash="";return}

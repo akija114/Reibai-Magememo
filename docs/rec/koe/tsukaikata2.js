@@ -1,0 +1,13 @@
+const {start}=require('./lib.js');
+(async()=>{const R=await start({name:'tsukaikata2',init:()=>{navigator.share=()=>new Promise(r=>setTimeout(r,2500));navigator.canShare=()=>true},rows:[{l:900,a:90,t:0},{l:600,a:90,t:90},{l:800,a:0,t:0}]});const p=R.p;
+ await R.card('📤','作った曲げをLINEで送る','リンク1本で<br>相手も同じ曲げが見られる');await R.say('作った曲げを、LINEなどで仲間に送るやり方です。');await R.card();
+ await R.top('下の 📤 を押す');
+ await R.say('下の、送るボタンを押します。',async()=>{await R.tap('#quickShare',700);await p.waitForTimeout(500);await R.cap(300)});
+ await R.top('「LINEなどで送る」');
+ await R.say('ラインなどで送る、を押します。',async()=>{await R.tap('#shSend',700);await p.waitForTimeout(500);await R.cap(300)});
+ await R.top('名前を入れる','現場の名前など');
+ await R.say('現場の名前を入れて、この名前で送る、を押します。',async()=>{const [x,y,h]=await R.box('#snName');await R.dot(x,y);await R.cap(300);await R.dot();await h.click();for(const ch of ['A','様','邸']){await p.keyboard.type(ch);await R.cap(150)}await p.evaluate(()=>document.activeElement.blur());const b=await p.$('button:has-text("この名前で送る")');await R.tap(b,700);await R.cap(300)});
+ await R.top('送る先に LINE を選ぶ','相手を選んで送信');await R.say('送る先にラインを選んで、相手を選んで送ります。');
+ await R.top('相手はリンクを押すだけ','同じ曲げが開きます');await R.say('相手は、届いたリンクを押すだけで、同じ曲げが開きます。');
+ await R.top();await R.card('📱','曲げアプリ','作った曲げをLINEで送る','❓ からいつでも見られます');await R.say('使い方の動画は、はてなのボタンから、いつでも見られます。');
+ await R.end()})();

@@ -1,0 +1,15 @@
+const {start}=require('./lib.js');
+(async()=>{const R=await start({name:'v_basic',rows:[{l:800,a:90,t:0},{l:600,a:0,t:0}]});const p=R.p;
+ await R.card('🔧','サイズ・新規・戻す','はじめに知っておく<br>上と下のボタン');await R.say('はじめに知っておきたい、上と下のボタンです。');await R.card();
+ await R.bot('左上：配管のサイズ','ガス管と、となりの赤い欄が液管');
+ await R.say('左上で、配管のサイズを選びます。左がガス管、となりの赤い欄が液管です。',async()=>{const [x,y]=await R.box('#sz');await R.dot(x,y);await R.cap(700);await R.dot();await p.selectOption('#sz','3');await p.waitForTimeout(600);await R.cap(500);const q=await p.$('#psz');if(q&&await q.isVisible()){const [a,b]=await R.box(q);await R.dot(a,b);await R.cap(700);await R.dot()}});
+ await R.bot('右上：全部の長さ','定尺の何本分か・残り');
+ await R.say('右上は、配管全部の長さです。',async()=>{await R.dot(318,30);await R.cap(900);await R.dot()});
+ await R.bot('「戻す」：1つ前にもどる','「進む」でやり直し');
+ await R.say('戻すで、1つ前にもどります。進むで、やり直せます。',async()=>{await R.tap('#undoBtn',700);await p.waitForTimeout(400);await R.cap(500);await R.tap('#redoBtn',700);await p.waitForTimeout(400);await R.cap(300)});
+ await R.bot('「詳細」：曲げの一覧を出す','押すたびに 出す・しまう');
+ await R.say('詳細のボタンで、曲げの一覧を出したり、しまったりできます。',async()=>{await R.tap('#detBtn',700);await p.waitForTimeout(500);await R.cap(800);await p.click('#detBtn');await p.waitForTimeout(200);await p.click('#detBtn');await p.waitForTimeout(400);await R.cap(300)});
+ await R.bot('「新規」：1から作り直す');
+ await R.say('新規で、1から作り直せます。',async()=>{await R.tap('[aria-label="新規作成"]',700);await p.waitForTimeout(500);await R.cap(500);const b=await p.$('button:has-text("配管から作る")');await R.tap(b,700);await p.waitForTimeout(600);await p.evaluate(()=>fitT());await R.cap(300)});
+ await R.bot();await R.card('📱','曲げアプリ','サイズ・新規・戻す','❓ からいつでも見られます');await R.say('使い方の動画は、はてなのボタンから、いつでも見られます。');
+ await R.end()})();

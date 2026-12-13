@@ -6527,7 +6527,8 @@ async function pinSend(){ const M = v3Mk(); if (!M.length || !G){ toast('ピン�
   const u = unitMM(), sg = G.segs, R = 1500, near = (p, a, b) => { const c = closestOnSeg(p[0], p[1], a[0], a[1], b[0], b[1]); return Math.hypot(c[0] - p[0], c[1] - p[1]) < R; }, r = v => Math.round(v), num = v => typeof v === 'number' && isFinite(v) ? r(v) : undefined;
   let CE = null; try { CE = ceilColCE(); } catch(e){} const kOf = CE ? CE.kOf : {}, base = 'pin_' + (S.srcName || 'zumen').replace(/\.[^.]+$/, '').replace(/[\\/:*?"<>|\s]+/g, '_'), files = [];
   const pins = M.map((m, i) => { const p = m.p, segs = [], tx = [];
-    for (let j = 0; j < sg.length && segs.length < 2500; j += SS){ const a = [sg[j]*u, sg[j+1]*u], b = [sg[j+2]*u, sg[j+3]*u]; if (near(p, a, b)) segs.push([r(a[0]), r(a[1]), r(b[0]), r(b[1]), sg[j+4], sg[j+5]]); }
+    const SD = []; for (let j = 0; j < sg.length; j += SS){ const a = [sg[j]*u, sg[j+1]*u], b = [sg[j+2]*u, sg[j+3]*u], c = closestOnSeg(p[0], p[1], a[0], a[1], b[0], b[1]), d = Math.hypot(c[0] - p[0], c[1] - p[1]); if (d < R) SD.push([d, [r(a[0]), r(a[1]), r(b[0]), r(b[1]), sg[j+4], sg[j+5]]]); }
+    SD.sort((x, y) => x[0] - y[0]); for (const x of SD.slice(0, 2500)) segs.push(x[1]);   /* ピンに近い線から2500本（2026-12-13：前は図面の頭から2500本で、ピンのそばの配管の線が入っていなかった） */
     G.L.forEach((l, li) => { for (const t of G.textsBy[li] || []){ const x = t.x*u, y = t.y*u; if (Math.hypot(x - p[0], y - p[1]) < R) tx.push([r(x), r(y), li, t.lines.join(' ')]); } });
     const pp = k => (CE && CE[k] || []).filter(e => e && e.a && e.b && near(p, e.a, e.b)).map(e => ({a:e.a.map(r), b:e.b.map(r), h:num(e.h), ha:num(e.ha), hb:num(e.hb), w:num(e.w)}));
     const pe = k => (CE && CE[k] || []).filter(e => e && e.p && Math.hypot(e.p[0] - p[0], e.p[1] - p[1]) < R).map(e => e.p.map(r));

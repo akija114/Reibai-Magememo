@@ -1,0 +1,14 @@
+const {start}=require('./lib.js');
+(async()=>{const R=await start({name:'v_cvk',init:()=>localStorage.setItem('pbm1',JSON.stringify({s:5,ps:3,rows:[{l:1000,a:90,t:0},{l:60,a:90,t:180},{l:1000,a:0,t:0}]})),after:()=>{upd();build3D();fitT()}});const p=R.p;
+ await R.card('↗','短いクランクを45°に','90°で曲げられない時は<br>45°・30°に変える');await R.say('間が短くて、90度で曲げられないクランクを、45度に変えるやり方です。');await R.card();
+ await R.top('間が短いクランク','90°・90°だと曲げられない時');await R.say('間が短いと、90度と90度では、曲げられません。');
+ await R.top('真ん中の配管をタップ');
+ await R.say('真ん中の配管を、タップします。',async()=>{const [x,y]=await R.seg(1);await R.tapXY(x,y,700);await p.waitForTimeout(500);await R.cap(300)});
+ await R.top('「↗ 45°・30°・15°に」を押す');
+ await R.say('45度、30度、15度に、のボタンを押します。',async()=>{const b=await p.$('.cv45 >> visible=true');await R.tap(b,700);await p.waitForTimeout(500);await p.evaluate(()=>{const e=[...document.querySelectorAll('button')].find(b=>b.offsetParent&&/両側を半分ずつ/.test(b.textContent));let a=e;while(a&&a.scrollHeight<=a.clientHeight+2)a=a.parentElement;if(a)a.scrollTop=0});await p.waitForTimeout(200);await R.cap(300)});
+ await R.top('どこを縮めるか選ぶ','ふつうは「両側を半分ずつ」');await R.say('どこを縮めるかを選びます。ふつうは、両側を半分ずつ、で大丈夫です。');
+ await R.top('「45°・45°に変える」');
+ await R.say('45度、45度に変える、を押します。',async()=>{const b=await p.$('button:has-text("45°・45°に変える")');await R.tap(b,700);await p.waitForTimeout(800);await p.evaluate(()=>fitT());await p.waitForTimeout(300);await R.cap(300)});
+ await R.top('45°のクランクになりました','終わりの位置は同じ');await R.say('45度のクランクになりました。配管の終わりの位置は、同じです。');
+ await R.top();await R.card('📱','曲げアプリ','短いクランクを45°に','❓ からいつでも見られます');await R.say('使い方の動画は、はてなのボタンから、いつでも見られます。');
+ await R.end()})();

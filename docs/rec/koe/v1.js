@@ -1,0 +1,21 @@
+const {start}=require('./lib.js');
+(async()=>{const R=await start({name:'tsukaikata1'});const p=R.p;
+ const type=async(sel,i,v)=>{const h=(await p.$$(sel))[i];const [x,y]=await R.box(h);await R.dot(x,y);await R.cap(500);await R.dot();await h.click();for(const ch of v){await p.keyboard.type(ch);await R.cap(160)}};
+ await R.card('✏️','描いて曲げ〜曲げ手順','いちばん早い作り方');await R.say('描いて曲げから、曲げ手順まで。いちばん早い作り方です。');await R.card();
+ await R.say('まず、下の、曲げを追加を押します。',async()=>{await R.top('①「曲げを追加」を押す');await R.cap(500);await R.tap('#add')});
+ await R.say('おすすめの、描いて曲げを選びます。',async()=>{await R.cap(300);await R.tap('text=描いて曲げ（指でなぞる）');await p.waitForTimeout(700);await R.cap(300)});
+ await R.top('② 指で形をなぞる','たて・横・奥に自動でまっすぐ');
+ await R.say('方眼の上を、指でなぞって形を描きます。たて、横、おくに、自動でまっすぐになります。',async()=>{
+  const sx=100,sy=300,P=[[sx,sy]];for(let k=1;k<=16;k++)P.push([sx+k*8.5*0.866,sy+k*8.5*0.5]);for(let k=1;k<=12;k++)P.push([sx+136*0.866,sy+68-k*8.5]);
+  await R.swipe(P,70);await R.cap(500)});
+ await R.top('③ 長さを入れる','600+250 のような計算もOK');
+ await R.say('下の欄に、線ごとの長さを入れます。',async()=>{await type('#egList input',0,'600')});
+ await R.say('600たす250のような、計算もできます。',async()=>{await type('#egList input',1,'300');await p.evaluate(()=>document.activeElement&&document.activeElement.blur());await p.waitForTimeout(400);await R.cap(300)});
+ await R.top();await R.say('この形で曲げを作る、を押します。',async()=>{await R.tap('text=この形で曲げを作る');await p.waitForTimeout(800);await p.evaluate(()=>document.activeElement&&document.activeElement.blur());await p.evaluate(()=>fitT());await p.waitForTimeout(300);await R.cap(300)});
+ await R.top('④ 3Dで形をたしかめる','印の位置（シュー）も自動で計算');
+ await R.say('3Dで形をたしかめます。曲げる印の位置も、自動で計算されます。',async()=>{await R.cap(400)});
+ await R.top('⑤「曲げ手順」で','ベンダーの曲げ方を動きで見る');
+ await R.say('曲げ手順を押すと、ベンダーで曲げる寸法と動きが、1つずつ見られます。',async()=>{await R.tap('#open3');await R.anim(4000,120)});
+ await R.say('曲げが2つ以上ある時は、次の曲げで進みます。最後は、終わりを押します。',async()=>{await R.cap(1500);await R.tap('#gdNext');await R.cap(1200)});
+ await R.top();await R.card('📱','曲げアプリ','描いて曲げ〜曲げ手順','❓ からいつでも見られます');await R.say('使い方の動画は、はてなのボタンから、いつでも見られます。');
+ await R.end()})();

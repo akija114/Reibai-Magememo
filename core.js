@@ -2453,7 +2453,7 @@ if(APP==="bend")$("#helpBtn").onclick=()=>{if(EZ){openTut();return}const ov=shee
  el.addEventListener("touchend",e=>{if(sx===null)return;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;sx=null;
   if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5){if(dx<0)$("#tutNext").click();else $("#tutPrev").click()}},{passive:true});
 })();
-try{if(APP==="bend"&&!localStorage.getItem(EZ?"pbm_tut_easy":"pbm_tut")&&!location.hash.match(/^#p=/))setTimeout(openTut,400)}catch(e){}
+try{if(APP==="bend"&&!localStorage.getItem(EZ?"pbm_tut_easy":"pbm_tut")&&!location.hash.match(/^#p=/))setTimeout(()=>{if(window.rsStart)rsStart(1);else if(EZ)openTut();else window.rsAuto=1},400)}catch(e){}   /* 曲げ共有は4枚の案内の代わりに 🎓 使い方の練習（renshu.js・まだ読み込んでいない時は rsAuto で renshu.js が始める・2026-12-14 ユーザー） */
 /* ===== かんたん表示（初心者モード） =====
    画面の出し分けは index.html の html[data-mode="easy"] のCSS。ここは文字の更新と、曲げ入力を1つずつ出す段の切り替えだけ。
    計算（calc）・3D（build3D）・保存（save・現場の保存）は、くわしい表示と同じ物をそのまま使う */

@@ -22,6 +22,7 @@ const css=document.createElement("style");css.textContent=`
 #rsCard .rw{background:#fef3c7d8;border-radius:10px;padding:8px 10px;font-size:13.5px;margin-top:8px;line-height:1.5}
 #rsCard small{color:#475569;font-size:13.5px}
 #rsCard.cp{padding:8px 12px;font-size:14px;line-height:1.45}#rsCard.cp b.rt{font-size:16px}#rsCard.cp .rh{margin-bottom:0}#rsCard.cp .rx,#rsCard.cp .rm{height:30px}#rsCard.cp .rb{flex-direction:row;margin-top:6px}#rsCard.cp .rb button{min-height:40px;flex:1;font-size:15px}
+#rsCard.bub::before{content:"";position:absolute;top:-14px;left:calc(var(--ax,50%) - 12px);border:12px solid transparent;border-top:0;border-bottom:14px solid #2563eb}
 #rsCard.mn{padding:6px 8px;background:rgba(255,255,255,.62)}#rsCard.mn .rtx{display:none}#rsCard.mn .rh{margin:0}#rsCard.mn .rx,#rsCard.mn .rm{height:30px}#rsCard.mn .rb{margin-top:6px;flex-direction:row;flex-wrap:wrap}#rsCard.mn .rb button{min-height:40px;flex:1 1 40%;font-size:14px}`;document.head.appendChild(css);
 const $$=s=>document.querySelector(s),vis=e=>!!(e&&e.getClientRects().length&&getComputedStyle(e).visibility!=="hidden"),on=s=>{const e=$$(s);return!!(e&&e.classList.contains("on"))};
 const sheetBtn=t=>[...document.querySelectorAll("body > div button")].find(b=>!b.closest("#rsCard")&&b.textContent.trim().startsWith(t)&&vis(b));
@@ -31,9 +32,11 @@ const WARN='<div class="rw">⚠️ 計算・3Dは<b>目安</b>です。曲げる
 const dimOthers=b=>{b&&[...b.parentNode.children].forEach(x=>{if(x!==b){x.style.opacity=".3";x.style.pointerEvents="none"}})};
 const EGB="⭐ おすすめ",sites=()=>{try{return loadSites()}catch(e){return[]}},newest=()=>Math.max(0,...sites().map(p=>p.savedAt||0));
 /* 練習の名前と中身（手順：t 題・h 説明・el 光らせる所・ok 次へ進む時・b ボタン・go 始めた時・back もどる時・bto もどる先） */
-const NM={base:"使い方の練習",eg:"✏️ 描いて曲げの練習",save:"💾 保存の練習",load:"📂 開く練習",send:"📤 送る練習"};
+const NM={q:"はじめての方へ",base:"使い方の練習",eg:"✏️ 描いて曲げの練習",save:"💾 保存の練習",load:"📂 開く練習",send:"📤 送る練習"};
 const endB=nx=>()=>[...(nx?[nx]:[]),["ほかの練習を選ぶ","menu"],...(RS.had&&(RS.c==="base"||RS.c==="eg")?[["元の曲げにもどして終わる","back"]]:[]),["終わる","fin"]];
 const CO={
+/* 💡 はじめて開いた人：❓ を光らせて吹き出し（2026-12-15 ユーザー：操作方法と練習をしてからがおすすめ・大丈夫ならスキップで消す）。❓ を押して開いたら消す */
+q:[{k:"q",t:"上の ❓ に、使い方があります",h:"<b>使い方の動画</b>と <b>🎓 使い方の練習</b>（本物の画面で1本作る・2分くらい）があります。<br>はじめての方は、<b>練習してから使うのがおすすめ</b>です。<br><small>大丈夫な方は「スキップ」で消せます。あとからでも ❓ からできます。</small>",el:()=>$$("#helpBtn"),mid:1,bub:1,b:[["🎓 いま練習する ▶","go:base","p"],["大丈夫（スキップ）","skip"]]}],
 base:[
  {k:"hi",t:"いっしょに1本作ってみましょう",h:"本物の画面で、曲げを作って曲げる寸法を見るまで練習します（2分くらい）。<br><small>光っている所を押すだけで進みます。上の「🙈 文字をしまう」で説明をしまえます。</small>"+WARN,b:[["はじめる ▶",1,"p"],["スキップ（あとで ❓ からできます）","skip"]]},
  {k:"sz",t:"① 配管のサイズ",h:"上の「ガス ○分」を押して、曲げる管のサイズにします。<br><small>このままでよければ「次へ」。</small>",el:()=>$$("#sz"),ok:()=>RS.sz!==$$("#sz").value,b:[["次へ ▶",1,"p"]]},
@@ -98,12 +101,12 @@ function place(){if(!RS.on)return;const s=ST[RS.i];if(s.kb&&$$("#egList input:fo
  const box=(d,x)=>{const r=x.getBoundingClientRect();d.style.display="block";d.style.left=(r.left-6)+"px";d.style.top=(r.top-6)+"px";d.style.width=(r.width+12)+"px";d.style.height=(r.height+12)+"px";return r};
  RS.spot2.style.display="none";
  if(e&&vis(e)){const r=box(sp,e);if(e2&&vis(e2)){box(RS.spot2,e2);RS.spot2.style.animation="none";sp.style.boxShadow=RS.spot2.style.boxShadow="0 0 0 4px #facc15";sp.style.animation="none"}   // 2つの時は暗くしないで両方に枠
-  const up=s.top||(r.top+r.bottom)/2>innerHeight/2;cd.style.top=s.mid?"calc(env(safe-area-inset-top,0px) + 76px)":up?T0:"";cd.style.bottom=up||s.mid?"":B0;return}
+  const up=s.top||(r.top+r.bottom)/2>innerHeight/2;cd.style.top=s.mid?"calc(env(safe-area-inset-top,0px) + 76px)":up?T0:"";cd.style.bottom=up||s.mid?"":B0;cd.classList.toggle("bub",!!s.bub);if(s.bub){const c=cd.getBoundingClientRect();cd.style.setProperty("--ax",Math.max(20,Math.min(c.width-20,(r.left+r.right)/2-c.left))+"px")}return}
  if(s.top||s.el||s.bot){sp.style.display="none";cd.style.top=s.mid?"calc(env(safe-area-inset-top,0px) + 62px)":s.top?T0:"";cd.style.bottom=s.top?"":B0;return}
  sp.style.display="block";sp.style.left="50%";sp.style.top="50%";sp.style.width="0";sp.style.height="0";sp.style.animation="none";sp.style.boxShadow="0 0 0 9999px rgba(2,6,23,.42)";cd.style.top="16vh";cd.style.bottom=""}
 function draw(){const s=ST[RS.i],v=x=>typeof x==="function"?x():x,ed=/end$/.test(s.k);
  RS.card.classList.toggle("cp",!!s.cp);RS.card.classList.toggle("mn",!!RS.min);
- RS.card.innerHTML=`<div class="rh"><span>🎓 ${NM[RS.c]}</span><button class="rm">${RS.min?"👁 文字を出す":"🙈 文字をしまう"}</button>${s.k!=="hi"&&!ed?'<button class="rx">やめる ✕</button>':""}</div><div class="rtx"><b class="rt">${v(s.t)}</b>${s.h?`<div style="margin-top:4px">${v(s.h)}</div>`:""}</div>${s.b?`<div class="rb">${v(s.b).map(([t,a,c])=>`<button data-a="${a}" class="${c||""}">${t}</button>`).join("")}</div>`:""}`;
+ RS.card.innerHTML=`<div class="rh"><span>🎓 ${NM[RS.c]}</span><button class="rm">${RS.min?"👁 文字を出す":"🙈 文字をしまう"}</button>${s.k!=="hi"&&s.k!=="q"&&!ed?'<button class="rx">やめる ✕</button>':""}</div><div class="rtx"><b class="rt">${v(s.t)}</b>${s.h?`<div style="margin-top:4px">${v(s.h)}</div>`:""}</div>${s.b?`<div class="rb">${v(s.b).map(([t,a,c])=>`<button data-a="${a}" class="${c||""}">${t}</button>`).join("")}</div>`:""}`;
  const x=RS.card.querySelector(".rx");if(x)x.onclick=()=>end("skip");
  RS.card.querySelector(".rm").onclick=()=>{RS.min=RS.min?0:1;try{localStorage.setItem("pbm_rs_min",RS.min?"1":"0")}catch(e){}draw()};
  RS.card.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>act(b.dataset.a));
@@ -118,7 +121,8 @@ function act(a){if(a==="1")return goI(RS.i+1);if(a==="gdx"){try{closeGuide()}cat
  if(a==="menu"){stop();setTimeout(menu,150);return}
  if(a==="back"||a==="clr"){end("fin");try{if(RS.s0==null)localStorage.removeItem("pbm1");else localStorage.setItem("pbm1",RS.s0)}catch(e){}location.reload();return}
  end("fin")}
-function tick(){if(!RS.on)return;const s=ST[RS.i];
+function tick(){if(!RS.on)return;const s=ST[RS.i];if(RS.c==="q"&&$$("#hvBox")){stop();return}   // ❓ を開いたら吹き出しを消す
+
  if(RS.c==="base"&&["one","dial","len","ok"].includes(s.k)&&!on("#dirOv")&&(typeof DV==="undefined"||!DV)&&nBend()>RS.nb){goI(idx("more"));return}   // 先に ✅ を押した時も次へ
  if(s.k==="dial"&&RS.t0==null&&typeof DV!=="undefined"&&DV)RS.t0=DV.t;
  if(s.k==="dial"&&(typeof DV==="undefined"||!DV||!on("#dirOv"))&&!s.back()){place();return}   // 寄っていく間は待つ
@@ -161,7 +165,7 @@ function menu(){sheetMsg('<b style="font-size:17px">🎓 使い方の練習</b><
 window.rsStart=function(a){if(typeof a==="string")return start(a);if(!a)return menu();
  if(hasBend()||/[?&](s|egs|from|z3)=/.test(location.search)||location.hash){try{const ov=askSave("本物の画面で1本作ってみます（2分くらい）。練習はまっすぐ1本から始めて、終わったら今の曲げにもどせます。",()=>start("base",{asked:1}),{t:"🎓 使い方の練習をしますか？"});
   const bs=ov.querySelectorAll(".smb button");bs[0].textContent="💾 今の曲げを保存して練習する";bs[1].textContent="保存しないで練習する";bs[2].textContent="あとで（❓ からできます）";bs[2].onclick=()=>{ov.remove();try{localStorage.setItem("pbm_tut","1")}catch(e){}}}catch(e){}return}
- start("base")};
+ start("q")};
 window.rsMenu=menu;
 /* ❓ の画面のいちばん上に「🎓 使い方の練習」 */
 const hb=document.getElementById("helpBtn");

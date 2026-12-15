@@ -174,7 +174,7 @@ function drawUse(){const R=range(),nmOf=names(),mine=new Set(ME),ex={has:d=>V.me
  <div class="nav"><button data-s="-1">◀</button><b>${R.lb}</b><button data-s="1">▶</button></div>
  <div style="text-align:center;margin-top:4px"><button class="sub" id="today">今日にもどる</button></div></div>
  <div class="card tiles"><div class="tile"><small>使った人</small><b>${ppl.size}</b> 人</div><div class="tile"><small>開いた回数</small><b>${S.length}</b> 回</div><div class="tile"><small>使った時間の合計</small><b style="font-size:18px">${dur(tot)}</b></div><div class="tile"><small>1回の平均</small><b style="font-size:18px">${S.length?dur(tot/S.length):"—"}</b></div></div>`;
- h+=keepHtml(R,ppl,nmOf,ex)+spreadHtml(S,ex)+verHtml(S,nmOf)+featHtml(S)+errHtml(S,nmOf);
+ h+=keepHtml(R,ppl,nmOf,ex)+spreadHtml(S,ex)+verHtml(S,nmOf)+featHtml(S)+rsHtml(S)+errHtml(S,nmOf);
  if(P.length)h+=`<div class="card"><b>📅 ${V.p==="y"?"月":"日"}ごと（人数・回数）</b>${bars(P)}</div>`;
  h+=`<div class="card"><b>🕘 時間ごと（何時に使ったか・人数・回数）</b>${bars(H.map((x,i)=>[i+"時",x[0].size,x[0].size?`${x[0].size}人・${x[1]}回`:""]),"b")}</div>`;
  h+=`<div class="card"><b>👤 一人ずつ（使った時間）</b><div class="muted">押すと、その人の使った日時が出ます</div><div style="overflow-x:auto"><table><tr><th>名前</th><th>回数</th><th>最短</th><th>最長</th><th>平均</th><th>合計</th></tr>${PR.map(p=>`<tr class="p" data-d="${esc(p.d)}"><td>${p.so?"🔧 ":""}${esc(p.n)}<div class="muted">${p.days}日・最後 ${ymd(p.last)} ${hm(p.last)}</div></td><td>${p.c}</td><td>${dur(p.mn)}</td><td>${dur(p.mx)}</td><td>${dur(p.av)}</td><td>${dur(p.t)}</td></tr>`).join("")||`<tr><td colspan="6" class="muted">この期間はだれも使っていません</td></tr>`}</table></div><div class="muted">🔧＝曲げアプリだけの入口から使った人</div></div>`;
@@ -214,10 +214,24 @@ function verHtml(S,nmOf){const L={};S.forEach(s=>{if(!L[s.d]||L[s.d].s<s.s)L[s.d
 /* ---------- どの機能を使ったか（koe.js の FT と同じ名前） ---------- */
 const FTN={in:"受け取ったリンクから開いた",nw:"お知らせを見た",mk:"曲げを作る・足す",eg:"描いて曲げ",shp:"形から選ぶ",mot:"スマホを動かして描く",q45:"45°・30°で曲げる",goal:"残りの長さで合わせる",mj:"2本を斜め1本に",cut:"配管を切って分ける",gd:"曲げ手順を見る",ben:"ベンダーを選ぶ",sv:"保存する",op:"保存を開く（💾）",snd:"LINEなどで送る",cp:"文字でコピー",rcv:"受け取った曲げを開く",sz:"配管サイズを変える",dim:"寸法の出し方",lab:"文字の出し入れ（abc）",sup:"支持（吊りバンド）",help:"使い方（❓）",koe:"ご意見を送る",home:"ホーム（🏠）"};
 function featHtml(S){const C={},P={};let any=SES.some(s=>s.f);S.forEach(s=>{if(!s.f)return;Object.entries(s.f).forEach(([k,n])=>{C[k]=(C[k]||0)+n;(P[k]=P[k]||new Set()).add(s.d)})});
+ Object.keys(C).forEach(k=>{if(RSK.test(k))delete C[k]});   // 練習の回数は下の 🎓 の欄
  const ks=Object.keys(FTN).concat(Object.keys(C).filter(k=>!FTN[k])).sort((a,b)=>(C[b]||0)-(C[a]||0));
  const mx=Math.max(1,...ks.map(k=>C[k]||0));
  return `<div class="card"><b>🧩 どの機能が使われているか（押した回数）</b><div class="muted">0回の物は、しまうか分かりやすくする手がかりに</div>${any?`<div class="bars" style="margin-top:4px">${ks.map(k=>`<div class="bar"><span class="lb" style="width:128px;${C[k]?"":"color:#94a3b8"}">${esc(FTN[k]||k)}</span><span class="tr"><i style="width:${(C[k]||0)/mx*100}%"></i></span><span class="nv" style="${C[k]?"":"color:#94a3b8"}">${C[k]?C[k]+"回・"+P[k].size+"人":"0回"}</span></div>`).join("")}</div>`
  :`<p class="muted">まだ記録がありません。版 677 から数えます（決まりの入れ直しも要ります）。</p><button class="sub" id="rulesAgain">🔧 決まりを入れ直す</button>`}</div>`}
+/* ---------- 🎓 使い方の練習（renshu.js の fa・rs_ 始めた／rd_ 最後まで／rk_ やめた／rx_練習_段 やめた所／rq_ はじめの吹き出し・2026-12-15 ユーザー） ---------- */
+const RSK=/^r[sdkxq]_/,RSC={base:"🔢 数字で入れる練習",eg:"✏️ 描いて曲げの練習",save:"💾 保存の練習",load:"📂 開く練習",send:"📤 送る練習"};
+const RSS={hi:"はじめの説明",sz:"① 配管のサイズ",add:"② 曲げを追加",one:"③ 曲げを1つ足す",dial:"④ 赤い丸で向き",len:"⑤ 長さ",ok:"⑥ この向きにする",more:"もう1つ？",gd:"⑦ 曲げ手順",gd2:"曲げる寸法",save:"⑧ 保存と送る",
+ ea:"① 曲げを追加",eb:"② 描いて曲げを押す",e1:"③ 見本をなぞる",e3:"④ 長さを入れる",e4:"⑤ この形で曲げを作る",sa:"① 💾 を押す",sb:"② 名前",sc:"③ 保存を押す",sd:"保存できた",la:"① 💾 を押す",lb:"② 曲げを選ぶ",na:"① 📤 を押す",nb:"② LINEなどで送る",nc:"③ この名前で送る",nd:"相手の開き方"};
+function rsHtml(S){const C={},P={};S.forEach(s=>{if(!s.f)return;Object.entries(s.f).forEach(([k,n])=>{if(!RSK.test(k))return;C[k]=(C[k]||0)+n;(P[k]=P[k]||new Set()).add(s.d)})});
+ if(!Object.keys(C).length)return `<div class="card"><b>🎓 使い方の練習</b><p class="muted">まだ記録がありません。版 708 から数えます。</p></div>`;
+ const n=k=>P[k]?P[k].size:0,q=n("rs_q");
+ let h=`<div class="card"><b>🎓 使い方の練習</b><div class="muted">人数（同じ人が何回やっても1人）。始めた − 最後まで − やめた ＝ 途中でアプリを閉じた人など</div>`;
+ if(q)h+=`<div style="margin-top:6px"><b>はじめての吹き出し</b>（出た ${q}人）</div>`+bars([["✏️ 描いて曲げ",n("rq_eg"),n("rq_eg")+"人"],["🔢 数字で入れる",n("rq_base"),n("rq_base")+"人"],["スキップ",n("rq_k"),n("rq_k")+"人"],["❓ を開いた",n("rq_h"),n("rq_h")+"人"]]);
+ Object.keys(RSC).forEach(c=>{const st=n("rs_"+c);if(!st)return;const dn=n("rd_"+c),kk=n("rk_"+c);
+  const X=Object.keys(C).filter(k=>k.startsWith("rx_"+c+"_")).map(k=>[RSS[k.slice(4+c.length)]||k.slice(4+c.length),n(k),n(k)+"人"]).sort((a,b)=>b[1]-a[1]);
+  h+=`<div style="margin-top:8px;border-top:1px solid #e2e8f0;padding-top:6px"><b>${RSC[c]}</b>　始めた ${st}人・<b style="color:#16a34a">最後まで ${dn}人（${Math.round(dn/st*100)}%）</b>・やめた ${kk}人</div>`+(X.length?`<div class="muted">やめた所</div>`+bars(X):"")});
+ return h+`</div>`}
 /* ---------- アプリの不具合 ---------- */
 function errHtml(S,nmOf){const G={};S.forEach(s=>(s.x||[]).forEach(x=>{const k=x.m+"|"+x.w,g=G[k]||(G[k]={m:x.m,w:x.w,c:0,p:new Set(),v:new Set(),t:0});g.c+=x.c||1;g.p.add(s.d);if(s.v)g.v.add(String(s.v).replace(/^pbm-v/,""));g.t=Math.max(g.t,x.t||s.s)}));
  const L=Object.values(G).sort((a,b)=>b.p.size-a.p.size||b.c-a.c);

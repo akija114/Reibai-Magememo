@@ -36,11 +36,11 @@ const FT=[["mk",["add"],/曲げを1つ足す|数字で入れる/],["eg",["egOpen
  ["goal",["goalApply"],/残りの配管の長さ/],["mj",[],/斜め1本に/],["cut",[],/ここで切る|ごとに分ける|ぴったりにする/],["gd",["open3","ezGuide"],null],["ben",["gdBen"],null],
  ["sv",["savePlan","ezSave"],null],["op",["cloudBtn"],null],["snd",["shSend","shareLink","quickShare"],null],["cp",["shCopy","copyTxt"],null],["rcv",["shPaste","doImp"],null],
  ["dim",["dimBtn"],null],["lab",["labBtn"],null],["sup",["supBtn"],null],["help",["helpBtn"],null],["koe",[],/ご意見を送る/],["home",["homeBtn"],null]];
-const fAdd=k=>{if(!S.id)return;S.f[k]=(S.f[k]||0)+1;if(S.f[k]>999)S.f[k]=999};
+const fAdd=k=>{if(!S.id)return;if(!(k in S.f)&&Object.keys(S.f).length>=38)return;S.f[k]=(S.f[k]||0)+1;if(S.f[k]>999)S.f[k]=999};   // 決まりは40種類まで
 /* 送られたリンク（短いリンク ?s=・長いリンク #z=・形 ?egs=・3D ?z3=）から開いた回は f.in（10秒より短くても送る） */
 if(!window.__KOE_OFF&&(window.__KOE_IN||/[?&](s|z3|egs)=/.test(location.search)||/^#(z|p)=/.test(location.hash))){fAdd("in");S.w=1}
 if(!window.__KOE_OFF){
- document.addEventListener("click",e=>{try{const el=e.target&&e.target.closest&&e.target.closest("button,a,[role=button]");if(!el)return;const id=el.id||"",tx=(el.textContent||"").slice(0,60);
+ document.addEventListener("click",e=>{try{const el=e.target&&e.target.closest&&e.target.closest("button,a,[role=button]");if(!el||el.closest("#rsCard"))return;const id=el.id||"",tx=(el.textContent||"").slice(0,60);
   const m=FT.find(x=>(id&&x[1].includes(id))||(x[2]&&x[2].test(tx)));if(m)fAdd(m[0])}catch(x){}},true);
  document.addEventListener("change",e=>{const t=e.target;if(t&&(t.id==="sz"||t.id==="psz"))fAdd("sz")},true);
 }
@@ -115,5 +115,5 @@ const hb=document.getElementById("helpBtn");
 if(hb&&hb.onclick){const o=hb.onclick;hb.onclick=function(){const r=o.apply(this,arguments);try{const ov=[...document.querySelectorAll("body > *")].reverse().find(x=>x.querySelector&&x.querySelector("#hvBox"));const a=ov&&ov.querySelector("#askRes");
  if(a&&!ov.querySelector(".koeBtn")){const b=document.createElement("button");b.className="koeBtn";b.innerHTML="📮 ご意見を送る<br><small style=\"font-weight:700\">使いやすい・使いにくい・直して欲しい</small>";b.style.cssText="width:100%;min-height:50px;margin:6px 0 2px;border:2px solid #16a34a;border-radius:12px;background:#f0fdf4;color:#166534;font-size:15px;font-weight:900";b.onclick=koeOpen;a.parentNode.after(b)}}catch(e){}return r}}
 try{ASK.push({t:"📮 ご意見を送る（使いやすい・使いにくい・直して欲しい）",k:["意見","いけん","要望","ようぼう","感想","かんそう","不具合","ふぐあい","直して","なおして","使いにくい","つかいにくい","使いやすい","お問い合わせ","問い合わせ","連絡"],d:"❓ の画面の「📮 ご意見を送る」。使いやすい点・使いにくい点・直して欲しい点を選んで送れます。作った人からのお返事は、次に開いた時に出ます。",go:koeOpen})}catch(e){}
-window.__KOE={koeOpen,koeFlush,koeReplies,S,did,sesPut,xAdd,newsChk};
+window.__KOE={koeOpen,koeFlush,koeReplies,S,did,sesPut,xAdd,newsChk,fAdd};
 })();

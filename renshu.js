@@ -36,7 +36,7 @@ const NM={q:"はじめての方へ",base:"使い方の練習",eg:"✏️ 描い�
 const endB=nx=>()=>[...(nx?[nx]:[]),["ほかの練習を選ぶ","menu"],...(RS.had&&(RS.c==="base"||RS.c==="eg")?[["元の曲げにもどして終わる","back"]]:[]),["終わる","fin"]];
 const CO={
 /* 💡 はじめて開いた人：❓ を光らせて吹き出し（2026-12-15 ユーザー：操作方法と練習をしてからがおすすめ・大丈夫ならスキップで消す）。❓ を押して開いたら消す */
-q:[{k:"q",t:"上の ❓ に、使い方があります",h:"<b>使い方の動画</b>と <b>🎓 使い方の練習</b>（本物の画面で1本作る・2分くらい）があります。<br>はじめての方は、<b>練習してから使うのがおすすめ</b>です。<br><small>大丈夫な方は「スキップ」で消せます。あとからでも ❓ からできます。</small>",el:()=>$$("#helpBtn"),mid:1,bub:1,b:[["🎓 いま練習する ▶","go:base","p"],["大丈夫（スキップ）","skip"]]}],
+q:[{k:"q",t:"上の ❓ に、使い方があります",h:"<b>使い方の動画</b>と <b>🎓 使い方の練習</b>（本物の画面で1本作る・2分くらい）があります。<br>はじめての方は、<b>練習してから使うのがおすすめ</b>です。<br><small>大丈夫な方は「スキップ」で消せます。あとからでも ❓ からできます。</small>",el:()=>$$("#helpBtn"),mid:1,bub:1,b:[["✏️ 描いて曲げで練習（おすすめ）▶","go:eg","o"],["🔢 数字で入れる練習 ▶","go:base","p"],["大丈夫（スキップ）","skip"]]}],
 base:[
  {k:"hi",t:"いっしょに1本作ってみましょう",h:"本物の画面で、曲げを作って曲げる寸法を見るまで練習します（2分くらい）。<br><small>光っている所を押すだけで進みます。上の「🙈 文字をしまう」で説明をしまえます。</small>"+WARN,b:[["はじめる ▶",1,"p"],["スキップ（あとで ❓ からできます）","skip"]]},
  {k:"sz",t:"① 配管のサイズ",h:"上の「ガス ○分」を押して、曲げる管のサイズにします。<br><small>このままでよければ「次へ」。</small>",el:()=>$$("#sz"),ok:()=>RS.sz!==$$("#sz").value,b:[["次へ ▶",1,"p"]]},
@@ -111,17 +111,18 @@ function draw(){const s=ST[RS.i],v=x=>typeof x==="function"?x():x,ed=/end$/.test
  RS.card.querySelector(".rm").onclick=()=>{RS.min=RS.min?0:1;try{localStorage.setItem("pbm_rs_min",RS.min?"1":"0")}catch(e){}draw()};
  RS.card.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>act(b.dataset.a));
  place()}
-function goI(i){RS.i=i;const s=ST[i];if(s.k!=="e1")ghostOff();RS.key=s.k;RS.bk=0;if(s.k==="sz")RS.sz=$$("#sz").value;if(s.k==="add")RS.nb=nBend();if(s.k==="dial")RS.t0=typeof DV!=="undefined"&&DV?DV.t:null;if(s.go)try{s.go()}catch(e){}draw()}
+const fa=k=>{try{window.__KOE&&__KOE.fAdd(k)}catch(e){}};   // 練習の回数（曲げ管理アプリで見る・2026-12-15 ユーザー）
+function goI(i){RS.i=i;const s=ST[i];if(/end$/.test(s.k))fa("rd_"+RS.c);if(s.k!=="e1")ghostOff();RS.key=s.k;RS.bk=0;if(s.k==="sz")RS.sz=$$("#sz").value;if(s.k==="add")RS.nb=nBend();if(s.k==="dial")RS.t0=typeof DV!=="undefined"&&DV?DV.t:null;if(s.go)try{s.go()}catch(e){}draw()}
 const idx=k=>ST.findIndex(s=>s.k===k);
 function act(a){if(a==="1")return goI(RS.i+1);if(a==="gdx"){try{closeGuide()}catch(e){}return goI(RS.i+1)}if(a==="skip")return end("skip");if(a==="again")return goI(idx("add"));
  if(a==="e1x"){if(!(EG.segs.length>=2)){try{toast("線を2本以上（曲がる所が1つ以上）描いてください")}catch(e){}return}return goI(RS.i+1)}
  if(a==="e3"){const m=EG.segs.findIndex(s=>!(s.l>0));if(m>=0){try{toast((m+1)+"本目の長さを入れてください")}catch(e){}const ip=$$(`#egList input[data-i="${m}"]`);if(ip)ip.focus();return}return goI(RS.i+1)}
  if(a==="nskip"){const b=sheetBtn("やめる");if(b)b.click();return}
- if(a.startsWith("go:")){const c=a.slice(3);stop();setTimeout(()=>start(c,{pr:1}),250);return}
+ if(a.startsWith("go:")){const c=a.slice(3);if(RS.c==="q")fa("rq_"+c);stop();setTimeout(()=>start(c,{pr:1}),250);return}
  if(a==="menu"){stop();setTimeout(menu,150);return}
  if(a==="back"||a==="clr"){end("fin");try{if(RS.s0==null)localStorage.removeItem("pbm1");else localStorage.setItem("pbm1",RS.s0)}catch(e){}location.reload();return}
  end("fin")}
-function tick(){if(!RS.on)return;const s=ST[RS.i];if(RS.c==="q"&&$$("#hvBox")){stop();return}   // ❓ を開いたら吹き出しを消す
+function tick(){if(!RS.on)return;const s=ST[RS.i];if(RS.c==="q"&&$$("#hvBox")){fa("rq_h");stop();return}   // ❓ を開いたら吹き出しを消す
 
  if(RS.c==="base"&&["one","dial","len","ok"].includes(s.k)&&!on("#dirOv")&&(typeof DV==="undefined"||!DV)&&nBend()>RS.nb){goI(idx("more"));return}   // 先に ✅ を押した時も次へ
  if(s.k==="dial"&&RS.t0==null&&typeof DV!=="undefined"&&DV)RS.t0=DV.t;
@@ -149,12 +150,12 @@ function begin(c,o){RS.c=c;ST=CO[c];
  if(!o.pr){RS.s0=P1();RS.had=hasBend()&&P1()!==RS.pS?1:0}
  RS.n=0;if(c==="base")reset(0);if(c==="eg")reset(1);
  RS.on=1;RS.spot=document.createElement("div");RS.spot.id="rsSpot";RS.spot2=document.createElement("div");RS.spot2.id="rsSpot2";RS.card=document.createElement("div");RS.card.id="rsCard";document.body.append(RS.spot,RS.spot2,RS.card);
- goI(0);RS.tm=setInterval(tick,250);addEventListener("resize",place);addEventListener("scroll",place,true)}
+ fa("rs_"+c);goI(0);RS.tm=setInterval(tick,250);addEventListener("resize",place);addEventListener("scroll",place,true)}
 function stop(){if(!RS.on)return;RS.on=0;ghostOff();clearInterval(RS.tm);removeEventListener("resize",place);removeEventListener("scroll",place,true);RS.spot.remove();RS.spot2.remove();RS.card.remove();
  document.querySelectorAll("body > div button").forEach(b=>{if(b.style.pointerEvents==="none"){b.style.opacity="";b.style.pointerEvents=""}});
  if(RS.c==="base"||RS.c==="eg")RS.pS=P1();
  try{localStorage.setItem("pbm_tut","1")}catch(e){}}
-function end(how){if(!RS.on)return;const c=RS.c;stop();
+function end(how){if(!RS.on)return;const c=RS.c;if(how==="skip"){if(c==="q")fa("rq_k");else{fa("rk_"+c);fa("rx_"+c+"_"+ST[RS.i].k)}}stop();
  if(how==="skip"&&(c==="base"||c==="eg")&&RS.had&&RS.s0!=null){try{localStorage.setItem("pbm1",RS.s0)}catch(e){}location.reload();return}
  try{toast("❓ からいつでも練習できます")}catch(e){}}
 /* ❓ から：練習の一覧 */

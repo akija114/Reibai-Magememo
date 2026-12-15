@@ -80,6 +80,7 @@ function build(){
  cv.addEventListener("touchstart",down,{passive:false});cv.addEventListener("touchmove",move,{passive:false});cv.addEventListener("touchend",up);cv.addEventListener("touchcancel",up);
  cv.addEventListener("mousedown",down);cv.addEventListener("mousemove",e=>{if(on||(PH&&PH.ln))move(e)});window.addEventListener("mouseup",up);
  window.addEventListener("resize",()=>{if(ov.classList.contains("on"))draw()});
+ {const L=ov.querySelector("#egList"),k=()=>{kbFit();setTimeout(kbFit,120);setTimeout(kbFit,400);setTimeout(kbFit,800)};L.addEventListener("focusin",k);L.addEventListener("focusout",()=>setTimeout(kbFit,150));if(window.visualViewport){visualViewport.addEventListener("resize",()=>{if(KB||ov.querySelector("#egList input:focus"))kbFit()});visualViewport.addEventListener("scroll",()=>{if(KB)kbFit()})}}
 }
 function open(){if(!ov)build();ov.classList.add("on");const fr=fromRows();
  if(fr&&fr.length){if(EG.segs.length&&JSON.stringify(EG.segs.map(q=>[q.d,q.l]))!==JSON.stringify(fr.map(q=>[q.d,q.l])))EG.undo.push(JSON.stringify(EG.segs));EG.segs=fr;EG.O=null}   // 今の曲げ（図面から来た物・手で入れた物）を絵にして出す
@@ -161,6 +162,15 @@ function draw(){if(!cv)return;dpr=window.devicePixelRatio||1;const W=cv.clientWi
 function list(){if(!ov)return;const L=ov.querySelector("#egList");L.innerHTML=EG.segs.map((s,i)=>`<label style="flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:800;color:#334155">${i+1}・${DN[s.d]}<input data-i="${i}" inputmode="numeric" pattern="[0-9]*" value="${s.l||""}" placeholder="${s.k?"差":"mm"}" style="width:78px;height:42px;border-radius:10px;border:1.5px solid ${s.k?"#eab308":s.l?"#0f766e":"#cbd5e1"};text-align:center;font-size:17px;font-weight:800">${i>0?`<button type="button" data-k="${i}" style="width:86px;height:30px;white-space:nowrap;border-radius:9px;border:1.5px solid ${s.k?"#dc2626":"#cbd5e1"};background:${s.k?"#fee2e2":"#fff"};color:${s.k?"#dc2626":"#475569"};font-size:12px;font-weight:800;padding:0">${s.k?s.k+"° 斜め"+(s.l?Math.round(s.l/Math.sin(s.k*Math.PI/180)):""):"90° ▸45°"}</button>`:""}</label>`).join("")||'<div style="font-size:13px;color:#94a3b8">描くと、ここに線ごとの長さの欄が出ます</div>';
  L.querySelectorAll("button[data-k]").forEach(b=>b.onclick=e=>{e.preventDefault();kTog(+b.dataset.k)});
  L.querySelectorAll("input").forEach(e=>{e.onfocus=()=>{e.select();EG.last=EG.hl=+e.dataset.i;e.style.boxShadow="0 0 0 3px #2563eb";draw();setTimeout(()=>show(EG.hl),350)};e.onblur=()=>{e.style.boxShadow="";setTimeout(()=>{if(!ov.querySelector("#egList input:focus")){EG.hl=-1;draw()}},80)};e.oninput=()=>{const s=EG.segs[+e.dataset.i];if(s){s.l=Math.max(0,Math.round(uParse(e.value)||0));e.style.borderColor=s.k?"#eab308":s.l?"#0f766e":"#cbd5e1";const kb=L.querySelector(`button[data-k="${e.dataset.i}"]`);if(kb&&s.k)kb.textContent=s.k+"° 斜め"+(s.l?Math.round(s.l/Math.sin(s.k*Math.PI/180)):"");draw()}};e.onkeydown=ev=>{if(ev.key==="Enter"){ev.preventDefault();const n=L.querySelector(`input[data-i="${+e.dataset.i+1}"]`);if(n)n.focus();else e.blur()}};if(typeof calcAttach==="function"){const s=EG.segs[+e.dataset.i];calcAttach(e,()=>s&&s.ex,x=>{if(s)s.ex=x},()=>remSeg(+e.dataset.i))}})}
+/* ⌨️ 長さを入れる間も絵が見えるように（2026-12-15 ユーザー：入力すると下にずれて、どこの寸法か分からない）：キーボードが出ている間は画面を見えている所（visualViewport）に合わせ、上の説明・形から選ぶ・下のボタンをしまって、図を小さく残す（光った線は show で見える所へ） */
+let KB=0;
+function kbFit(){if(!ov)return;const f=ov.querySelector("#egList input:focus"),vv=window.visualViewport,on=!!(f&&ov.classList.contains("on")&&vv&&vv.height<innerHeight*0.85);
+ if(on){const cb=document.getElementById("calcBar"),ch=cb&&cb.style.display!=="none"&&cb.offsetHeight?cb.offsetHeight+6:0;ov.style.top=vv.offsetTop+"px";ov.style.bottom="auto";ov.style.height=Math.max(220,vv.height-ch)+"px"}
+ else{ov.style.top="";ov.style.bottom="";ov.style.height=""}
+ if(on===!!KB)return;KB=on?1:0;const L=ov.querySelector("#egList");
+ [ov.querySelector(".shead"),ov.querySelector("#egHint"),ov.querySelector("#egShp").parentElement,ov.querySelector("#egGo").parentElement].forEach(e=>{if(e)e.style.display=on?"none":""});
+ L.style.height=on?"auto":"20vh";L.style.maxHeight=on?"92px":"";ov.querySelector(".sheet").style.paddingTop=on?"6px":"";
+ if(!EG.zoomed)EG.O=null;draw();if(on){setTimeout(()=>{const g=ov.querySelector("#egList input:focus");if(g)g.scrollIntoView({block:"nearest"});if(EG.hl>=0)show(EG.hl)},60)}}
 /* 線の角度を 90° → 45° → 30° → 90° と変える（その線＝斜めの線。長さの欄は「差（高さ）」、行には斜めの長さが入る） */
 function kTog(i){const s=EG.segs[i],p=EG.segs[i-1],n=EG.segs[i+1];if(!s||!p)return;
  if(!s.k){if(p.k){toast("斜めの線のすぐ後は、斜めにできません");return}if(n&&n.d===OPP[p.d]){toast("この形は斜めにできません（前とうしろの線が反対向き）");return}}

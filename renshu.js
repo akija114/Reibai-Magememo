@@ -51,10 +51,9 @@ base:[
 eg:[
  {k:"ea",t:"① 「➕ 曲げを追加」を押します",h:"<small>描いて曲げも、ここから始めます。</small>",el:()=>$$("#add"),ok:()=>!!sheetBtn(EGB)||on("#egOv")},
  {k:"eb",t:"② 「⭐ おすすめ：✏️ 描いて曲げ」を押します",el:()=>sheetBtn(EGB),go:()=>dimOthers(sheetBtn(EGB)),ok:()=>on("#egOv"),back:()=>!sheetBtn(EGB)&&!on("#egOv"),bto:"ea"},
- {k:"e1",t:"③ 方眼を指でなぞって、線を1本描きます",h:"<small>指を置いて、管の進む向きへまっすぐ動かして離します。方眼の線に吸い付きます。</small>",bot:1,cp:1,ok:()=>window.EG&&EG.segs.length>=1,back:()=>!on("#egOv"),bto:"ea"},
- {k:"e2",t:"④ 線の先から、曲げたい向きへもう1本",h:"<small>まちがえた時は図の右下の「↩ 戻す」。</small>",bot:1,cp:1,ok:()=>window.EG&&EG.segs.length>=2,back:()=>!on("#egOv"),bto:"ea"},
- {k:"e3",t:"⑤ 下の欄に、線ごとの長さを入れます",h:"<small>欄を押すと、その線が青く光ります。入れたら「次へ」。</small>",top:1,cp:1,el:()=>$$("#egList"),b:[["入れた（次へ ▶）","e3","p"]],back:()=>!on("#egOv"),bto:"ea"},
- {k:"e4",t:"⑥ 「✅ この形で曲げを作る」を押します",top:1,cp:1,el:()=>$$("#egGo"),ok:()=>!on("#egOv")&&hasBend(),back:()=>!on("#egOv")&&!hasBend(),bto:"ea"},
+ {k:"e1",t:"③ うすい見本の線を、指でなぞって描きます",h:"<small>緑の●に指を置いて、動く光を追いかけるようになぞります。形は見本どおりでなくても大丈夫。まちがえた時は「↩ 戻す」。</small>",bot:1,cp:1,el:()=>$$("#egCv"),go:ghostOn,ok:()=>window.EG&&EG.segs.length>=GH.length&&!EG.cur,b:[["描けた（次へ ▶）","e1x","p"]],back:()=>!on("#egOv"),bto:"ea"},
+ {k:"e3",t:"④ 下の欄に、線ごとの長さを入れます",h:"欄を押すと、その線が<b>青く光ります</b>（入れている間も図が見えます）。<br>キーボードの上の <b>＋ − × ÷</b> で計算もできます（例：<b>600+250</b>）。<br><b>「残り」</b>＝定尺（1本の配管の長さ）から、前の線までの長さを引いた<b>残りの長さ</b>を入れます。最後の線を残りの配管ぜんぶにする時に使います。",kb:1,el:()=>$$("#egList"),b:[["入れた（次へ ▶）","e3","p"]],back:()=>!on("#egOv"),bto:"ea"},
+ {k:"e4",t:"⑤ 「✅ この形で曲げを作る」を押します",top:1,cp:1,el:()=>$$("#egGo"),ok:()=>!on("#egOv")&&hasBend(),back:()=>!on("#egOv")&&!hasBend(),bto:"ea"},
  {k:"eend",t:"🎉 描いて曲げで曲げができました！",h:"3Dで形を確かめて、「曲げ手順」で曲げる寸法を見ます。<br><small>よく使う形は、描いて曲げの「📚 形から選ぶ」からも選べます。</small>"+WARN,b:endB(["💾 次は保存の練習 ▶","go:save","p"])}
 ],
 save:[
@@ -76,8 +75,25 @@ send:[
  {k:"nd",t:"相手の開き方",h:"相手は<b>リンクを押すだけ</b>で、同じ曲げが開きます。<br>文章でもらった時は「📥 貼り付けて読込」に貼ると開きます。",el:()=>on("#shareOv")?$$("#shPaste"):null,b:[["次へ ▶",1,"p"]]},
  {k:"nend",t:"🎉 送る練習はおしまい",go:()=>{try{closeShare()}catch(e){}},b:endB()}
 ]};
+/* ✏️ 見本の線（残像のように光が動く・2026-12-15 ユーザー：例えばの配管を残像風に映してなぞる・形は適当でいい）：右奥4ます → 上3ます → 右奥3ます（描いて曲げの方眼と同じ向き・1ますは EG.cell）。緑の●の近くから描き始めたら、線の始まりを●に合わせる */
+const GH=[[5,4],[2,3],[5,3]];let GHC=null,GHR=0;
+function ghostPts(){const cv=$$("#egCv");if(!cv)return null;const W=cv.clientWidth,H=cv.clientHeight,c=(window.EG&&EG.cell)||34,C=Math.cos(Math.PI/6),D=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]],sv=k=>{const d=D[k];return[(d[0]-d[2])*C,(d[0]+d[2])*.5-d[1]]};
+ let p=[0,0];const P=[p];GH.forEach(([k,n])=>{const v=sv(k);p=[p[0]+v[0]*n*c,p[1]+v[1]*n*c];P.push(p)});const xs=P.map(q=>q[0]),ys=P.map(q=>q[1]),ox=(W-Math.max(...xs)-Math.min(...xs))/2,oy=(H-Math.max(...ys)-Math.min(...ys))/2-16;return P.map(q=>[q[0]+ox,q[1]+oy])}
+function ghostOn(){ghostOff();const cv=$$("#egCv");if(!cv)return;GHC=document.createElement("canvas");GHC.id="rsGhost";GHC.style.cssText="position:fixed;z-index:70;pointer-events:none";document.body.appendChild(GHC);
+ if(!cv._rsg){cv._rsg=1;const sn=()=>{try{if(!RS.on||ST[RS.i].k!=="e1"||!window.EG||EG.segs.length||!EG.cur||!EG.O)return;const g=ghostPts()[0];if(Math.hypot(EG.O[0]-g[0],EG.O[1]-g[1])<48)EG.O=[g[0],g[1]]}catch(e){}};cv.addEventListener("touchstart",sn,{passive:true});cv.addEventListener("mousedown",sn)}
+ const t0=performance.now(),fr=now=>{if(!GHC)return;GHR=requestAnimationFrame(fr);const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;if(!r.width){GHC.style.display="none";return}GHC.style.display="";
+  if(GHC.width!==Math.round(r.width*d)||GHC.height!==Math.round(r.height*d)){GHC.width=Math.round(r.width*d);GHC.height=Math.round(r.height*d)}GHC.style.left=r.left+"px";GHC.style.top=r.top+"px";GHC.style.width=r.width+"px";GHC.style.height=r.height+"px";
+  const x=GHC.getContext("2d"),P=ghostPts(),dr=window.EG&&(EG.segs.length||EG.cur);x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,r.width,r.height);if(!P)return;
+  const seg=[],Ls=P.slice(1).map((q,i)=>{const l=Math.hypot(q[0]-P[i][0],q[1]-P[i][1]);seg.push(l);return l}),TL=Ls.reduce((a,b)=>a+b,0),at=u=>{u=Math.max(0,Math.min(TL,u));for(let i=0;i<seg.length;i++){if(u<=seg[i]||i===seg.length-1){const f=seg[i]?u/seg[i]:0;return[P[i][0]+(P[i+1][0]-P[i][0])*f,P[i][1]+(P[i+1][1]-P[i][1])*f]}u-=seg[i]}};
+  x.lineCap=x.lineJoin="round";x.strokeStyle=dr?"rgba(245,158,11,.22)":"rgba(245,158,11,.4)";x.lineWidth=14;x.setLineDash([]);x.beginPath();P.forEach((q,i)=>i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));x.stroke();
+  if(!dr){const T=(now-t0)%2800,h=Math.min(1,T/2000)*TL;for(let k=0;k<14;k++){const a=at(h-k*TL*0.025);x.fillStyle=`rgba(234,88,12,${(0.55*(1-k/14)).toFixed(3)})`;x.beginPath();x.arc(a[0],a[1],11-k*0.45,0,7);x.fill()}
+   const a=at(h);x.fillStyle="#fff";x.strokeStyle="#ea580c";x.lineWidth=3;x.beginPath();x.arc(a[0],a[1],8,0,7);x.fill();x.stroke()}
+  x.fillStyle="#16a34a";x.beginPath();x.arc(P[0][0],P[0][1],10,0,7);x.fill();x.font="800 13px sans-serif";x.fillStyle="#15803d";x.fillText("ここから",P[0][0]-30,P[0][1]+28);
+  const E=P[P.length-1];x.font="800 12px sans-serif";x.fillStyle="#b45309";x.fillText("見本",E[0]-14,E[1]-16)};GHR=requestAnimationFrame(fr)}
+function ghostOff(){if(GHR)cancelAnimationFrame(GHR);GHR=0;if(GHC)GHC.remove();GHC=null}
 let ST=CO.base;
-function place(){if(!RS.on)return;const s=ST[RS.i],e=s.el&&s.el(),e2=s.el2&&s.el2(),sp=RS.spot,cd=RS.card,T0="calc(env(safe-area-inset-top,0px) + 10px)",B0="calc(env(safe-area-inset-bottom,0px) + 10px)";
+function place(){if(!RS.on)return;const s=ST[RS.i];if(s.kb&&$$("#egList input:focus")){RS.spot.style.display=RS.spot2.style.display=RS.card.style.display="none";return}RS.card.style.display="";   // 長さを入れている間は札と暗くするのをしまう（図とキーボードの上の計算が見えるように）
+ const e=s.el&&s.el(),e2=s.el2&&s.el2(),sp=RS.spot,cd=RS.card,T0="calc(env(safe-area-inset-top,0px) + 10px)",B0="calc(env(safe-area-inset-bottom,0px) + 10px)";
  sp.style.animation="";sp.style.boxShadow="";
  const box=(d,x)=>{const r=x.getBoundingClientRect();d.style.display="block";d.style.left=(r.left-6)+"px";d.style.top=(r.top-6)+"px";d.style.width=(r.width+12)+"px";d.style.height=(r.height+12)+"px";return r};
  RS.spot2.style.display="none";
@@ -92,9 +108,10 @@ function draw(){const s=ST[RS.i],v=x=>typeof x==="function"?x():x,ed=/end$/.test
  RS.card.querySelector(".rm").onclick=()=>{RS.min=RS.min?0:1;try{localStorage.setItem("pbm_rs_min",RS.min?"1":"0")}catch(e){}draw()};
  RS.card.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>act(b.dataset.a));
  place()}
-function goI(i){RS.i=i;const s=ST[i];RS.key=s.k;RS.bk=0;if(s.k==="sz")RS.sz=$$("#sz").value;if(s.k==="add")RS.nb=nBend();if(s.k==="dial")RS.t0=typeof DV!=="undefined"&&DV?DV.t:null;if(s.go)try{s.go()}catch(e){}draw()}
+function goI(i){RS.i=i;const s=ST[i];if(s.k!=="e1")ghostOff();RS.key=s.k;RS.bk=0;if(s.k==="sz")RS.sz=$$("#sz").value;if(s.k==="add")RS.nb=nBend();if(s.k==="dial")RS.t0=typeof DV!=="undefined"&&DV?DV.t:null;if(s.go)try{s.go()}catch(e){}draw()}
 const idx=k=>ST.findIndex(s=>s.k===k);
 function act(a){if(a==="1")return goI(RS.i+1);if(a==="gdx"){try{closeGuide()}catch(e){}return goI(RS.i+1)}if(a==="skip")return end("skip");if(a==="again")return goI(idx("add"));
+ if(a==="e1x"){if(!(EG.segs.length>=2)){try{toast("線を2本以上（曲がる所が1つ以上）描いてください")}catch(e){}return}return goI(RS.i+1)}
  if(a==="e3"){const m=EG.segs.findIndex(s=>!(s.l>0));if(m>=0){try{toast((m+1)+"本目の長さを入れてください")}catch(e){}const ip=$$(`#egList input[data-i="${m}"]`);if(ip)ip.focus();return}return goI(RS.i+1)}
  if(a==="nskip"){const b=sheetBtn("やめる");if(b)b.click();return}
  if(a.startsWith("go:")){const c=a.slice(3);stop();setTimeout(()=>start(c,{pr:1}),250);return}
@@ -129,7 +146,7 @@ function begin(c,o){RS.c=c;ST=CO[c];
  RS.n=0;if(c==="base")reset(0);if(c==="eg")reset(1);
  RS.on=1;RS.spot=document.createElement("div");RS.spot.id="rsSpot";RS.spot2=document.createElement("div");RS.spot2.id="rsSpot2";RS.card=document.createElement("div");RS.card.id="rsCard";document.body.append(RS.spot,RS.spot2,RS.card);
  goI(0);RS.tm=setInterval(tick,250);addEventListener("resize",place);addEventListener("scroll",place,true)}
-function stop(){if(!RS.on)return;RS.on=0;clearInterval(RS.tm);removeEventListener("resize",place);removeEventListener("scroll",place,true);RS.spot.remove();RS.spot2.remove();RS.card.remove();
+function stop(){if(!RS.on)return;RS.on=0;ghostOff();clearInterval(RS.tm);removeEventListener("resize",place);removeEventListener("scroll",place,true);RS.spot.remove();RS.spot2.remove();RS.card.remove();
  document.querySelectorAll("body > div button").forEach(b=>{if(b.style.pointerEvents==="none"){b.style.opacity="";b.style.pointerEvents=""}});
  if(RS.c==="base"||RS.c==="eg")RS.pS=P1();
  try{localStorage.setItem("pbm_tut","1")}catch(e){}}

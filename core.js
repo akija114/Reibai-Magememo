@@ -39,10 +39,10 @@ function calcBar(){let b=document.getElementById("calcBar");if(b)return b;b=docu
 function calcShow(inp){const b=calcBar(),r=document.getElementById("calcRes");b.querySelector('[data-op="rem"]').style.display=inp._cr?"":"none";b.querySelector('[data-op="ok"]').style.display=typeof APP!=="undefined"&&APP==="bend"&&(inp.id==="dirL1"||inp.id==="dirL2")?"":"none";const x=calcExpr(inp.value);r.textContent=x!=null&&isFinite(x)?"＝ "+Math.round(x):"";}
 /* 定尺の残り（＋−×÷ の帯の「残り」・2026-11-24 ユーザー）：前の行までの合計の長さ（上の「合計／定尺」と同じ数え方＝定尺超えにならない）から、定尺の残り */
 function calcRem(prev,back){const {lim}=cur();if(!(lim>0))return null;const T=(Math.floor(Math.max(0,Math.round(prev))/lim)+1)*lim,u=Math.round(prev),k=Math.round(back||0);return T+(u?"-"+u:"")+(k?"+"+k:"")}
-function calcAttach(inp,getEx,setEx,rem,host){if(!inp)return;inp._cg=getEx;inp._cs=setEx;inp._cr=rem;let sp=inp._cx;if(!sp){sp=document.createElement("span");sp.className="calcEx";sp.style.cssText="display:none;font-size:11px;font-weight:700;color:#94a3b8;line-height:1.2;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%";if(host)host.appendChild(sp);else inp.insertAdjacentElement("afterend",sp);inp._cx=sp}
+function calcAttach(inp,getEx,setEx,rem,host){if(!inp)return;inp._cg=getEx;inp._cs=setEx;inp._cr=rem;let sp=inp._cx;if(!sp){sp=document.createElement("span");sp.className="calcEx";sp.style.cssText="display:none;font-size:11px;font-weight:700;color:#94a3b8;line-height:1.2;text-align:center;white-space:normal;word-break:break-all;max-width:100%";if(host)host.appendChild(sp);else inp.insertAdjacentElement("afterend",sp);inp._cx=sp}
  const ex=getEx&&getEx();sp.textContent=ex?ex+" ＝":"";sp.style.display=ex?"block":"none";if(inp._calc)return;inp._calc=1;
  inp.addEventListener("focus",()=>{if(IN())return;const b=calcBar();calcBar.cur=inp;b.style.display="flex";b.pos();calcShow(inp)});
- inp.addEventListener("input",()=>{if(calcBar.cur===inp)calcShow(inp)});
+ inp.addEventListener("input",()=>{if(calcBar.cur===inp)calcShow(inp);const o=inp._cg&&inp._cg();if(o&&Math.round(calcExpr(o.replace(/×/g,"*").replace(/÷/g,"/")))!==+uParse(inp.value)){inp._cx.style.display="none";if(calcExpr(inp.value)==null)inp._cs&&inp._cs("")}});   /* 手で変えたら前の式を出さない（2026-12-16） */
  inp.addEventListener("blur",()=>{setTimeout(()=>{if(calcBar.cur===inp&&document.activeElement!==inp){calcBar().style.display="none";calcBar.cur=null}},60);if(IN())return;const v=inp.value,x=calcExpr(v);
   if(x!=null&&isFinite(x)){const e=String(v).normalize("NFKC").replace(/\*/g,"×").replace(/\//g,"÷").replace(/\s/g,"");inp.value=String(Math.max(0,Math.round(x)));inp._cs&&inp._cs(e);inp._cx.textContent=e+" ＝";inp._cx.style.display="block";inp.dispatchEvent(new Event("input",{bubbles:true}))}
   else{const o=inp._cg&&inp._cg();if(o&&Math.round(calcExpr(o.replace(/×/g,"*").replace(/÷/g,"/")))!==+uParse(v)){inp._cs&&inp._cs("");inp._cx.style.display="none"}}})}
@@ -407,7 +407,7 @@ function render(){
   el.addEventListener("pointerdown",()=>{if(sel!==i){sel=i;upd()}});
   inp.oninput=()=>{r.l=Math.max(0,uParse(inp.value)||0);save(true);upd()};
   inp.onfocus=()=>{sel=i;upd();inp.select()};
-  if(typeof calcAttach==="function"){const W=calcAttach.W||(calcAttach.W=new WeakMap());calcAttach(inp,()=>W.get(r),e=>W.set(r,e),()=>calcRem(LR().slice(0,i).reduce((c,x)=>c+x.l,0)),el)}
+  if(typeof calcAttach==="function"){const W=calcAttach.W||(calcAttach.W=new WeakMap());calcAttach(inp,()=>W.get(r),e=>W.set(r,e),()=>calcRem(LR().reduce((c,x,j)=>j===i?c:c+x.l,0)),el)}
   el.querySelector(".ang").onclick=()=>{sel=i;r.a=ANG[(ANG.indexOf(r.a)+1)%ANG.length];save();render()};
   const tb=el.querySelector(".twb");if(tb&&r.a)tb.onclick=e=>{e.stopPropagation();sel=i;openDirView(i)};
   const gi=el.querySelector(".gauge input");
@@ -1577,8 +1577,21 @@ function fitT(keep){
  if(!keep){T.vi=0;T.th=0.8;T.ph=1.1}
  T.dist=(T.ext/2)/Math.tan(THREE.MathUtils.degToRad(T.cam.fov/2))*1.5;
  T.cam.near=Math.max(1,T.ext*0.01);T.cam.far=T.ext*100;T.cam.updateProjectionMatrix();
- T.dirty=true;
+ T.dirty=true;fitIn();
 }
+/* 曲げ共有：配管の全部が右のボタン・上の矢印をよけて画面に入るように寄せて引く（2026-12-16 ユーザー：4曲げ以降、寸法の札が切れる・配管がはみ出す） */
+function fitIn(){
+ if(typeof APP==="undefined"||APP!=="bend"||!T||!T.cam||T.custom||GUIDE||DV||!(T.w>0&&T.h>0))return;
+ const P=[];(T.segs||[]).forEach(g=>{P.push(g.a,g.b)});if(P.length<4)return;
+ const cam=T.cam,t=$("#tools"),tw=T.full||!t||t.classList.contains("hide")?0:(t.offsetWidth+6)/T.w*2,
+  xL=-0.84,xR=Math.max(0.2,0.9-tw-0.08),yB=-0.8,yT=0.66,R=new THREE.Vector3(),U=new THREE.Vector3(),v=new THREE.Vector3(),d0=T.dist;
+ const put=()=>{const {th,ph,dist}=T,tg=T.tg;cam.up.set(0,1,0);cam.position.set(tg.x+dist*Math.sin(ph)*Math.sin(th),tg.y+dist*Math.cos(ph),tg.z+dist*Math.sin(ph)*Math.cos(th));cam.lookAt(tg);cam.updateMatrixWorld();cam.matrixWorldInverse.copy(cam.matrixWorld).invert()};
+ try{for(let it=0;it<5;it++){put();let a=[9,-9,9,-9];for(const q of P){v.copy(q).project(cam);a=[Math.min(a[0],v.x),Math.max(a[1],v.x),Math.min(a[2],v.y),Math.max(a[3],v.y)]}
+  const hy=Math.tan(THREE.MathUtils.degToRad(cam.fov/2))*T.dist,hx=hy*cam.aspect;R.setFromMatrixColumn(cam.matrixWorld,0);U.setFromMatrixColumn(cam.matrixWorld,1);
+  T.tg.addScaledVector(R,((a[0]+a[1])/2-(xL+xR)/2)*hx).addScaledVector(U,((a[2]+a[3])/2-(yB+yT)/2)*hy);
+  const f=Math.max((a[1]-a[0])/(xR-xL),(a[3]-a[2])/(yT-yB));if(isFinite(f)&&f>0)T.dist=Math.max(d0*0.8,T.dist*Math.max(0.9,f))}
+ }catch(e){}
+ T.dirty=true}
 
 function loop(){
  if(window.__genRec)T.dirty=true;   // 現調モードの録画中は毎フレーム描く
@@ -1608,7 +1621,7 @@ $("#close3").onclick=()=>setFull(false);
 const VIEWS=[["斜め",.8,1.1],["正面（横から）",0,Math.PI/2],["真上",0,0.05],["側面（前から）",Math.PI/2,Math.PI/2]];
 $("#viewBtn").onclick=()=>{
  if(!T)return;T.vi=(T.vi+1)%VIEWS.length;
- const v=VIEWS[T.vi];fitT(true);T.th=v[1];T.ph=v[2];T.dirty=true;toast("🔄 "+v[0]);
+ const v=VIEWS[T.vi];T.th=v[1];T.ph=v[2];fitT(true);T.dirty=true;toast("🔄 "+v[0]);
 };
 /* 文字のオンオフ */
 const LABCATS=[["dim","📏 寸法（500mm など）"],["ang","📐 角度（90° など）"],["size","🔵 配管サイズ・分岐の名前"],["ofs","↔ 差（ずらす距離）"],["bend","🧭 曲げ方向（上・右・下・左）"],["unit","🏠 機器の名前"],["ubolt","@udim|吊りピッチ（紫の矢印）"],["uopen","@udim|天井開口（オレンジの矢印）"],["upanel","@udim|パネル（青の矢印）"],["upipe","@udim|ガス・液・ドレンの位置"],["udim","@udim|その他の機器の寸法"],["neko","@neko|ネコ（吊り金具）の高さ"],["bld","🧱 建物・障害物の名前と大きさ"],["drl","💧 ドレンの寸法（💧①350・掃除口など）"],["drh","💧 ドレンの高さ（支 FL+・出口 FL）"],["sgap","🔩 冷媒の支持の間隔（↔1,000）"],["drs","💧 ドレンの支持の間隔（↔1,000）"],["dlenE","🚽 衛生の寸法（芯から芯）"],["fitE","🚽 衛生の継手の名前（エルボ・チーズ）"],["dlenD","🌀 ダクトの寸法（芯から芯）"],["fitD","🌀 ダクトの継手の名前（エルボ・径違い）"],["ductEq","🌀 ダクトの機器（ロスナイ・ベントキャップなど）"],["kabe","📏 配管の位置（壁から何mm）"],["flag","🚩 起点・終点の旗"],["gnd","↕ 地面からの高さ"],["info","📝 現場情報（左下）"]];
@@ -1902,7 +1915,7 @@ function setupDirLens(){
  if(n){$("#dirL2t").textContent=nm(i+1)+" 曲げた後の長さ mm";$("#dirL2").value=uVal(n.l)}
  const on=(inp,row,re,hr)=>{inp.onfocus=()=>{inp.select();if(EZ&&DV&&DV.hl!==hr){DV.hl=hr;build3D();T.dirty=true}};inp.oninput=()=>{row.l=Math.max(0,uParse(inp.value)||0);build3D();if(re||EZ)placeDirCam();T.dirty=true;drawDial()}};
  on($("#dirL1"),r,true,i);if(n)on($("#dirL2"),n,false,i+1);
- if(typeof calcAttach==="function"){const W=calcAttach.W||(calcAttach.W=new WeakMap());const RM=j=>()=>calcRem(LR().slice(0,j).reduce((c,x)=>c+x.l,0));calcAttach($("#dirL1"),()=>W.get(r),e=>W.set(r,e),RM(i));if(n)calcAttach($("#dirL2"),()=>W.get(n),e=>W.set(n,e),RM(i+1))}   // ＋−×÷（式は覚えておくだけ・保存しない）
+ if(typeof calcAttach==="function"){const W=calcAttach.W||(calcAttach.W=new WeakMap());const RM=k=>()=>calcRem(LR().reduce((c,x,j)=>j===k?c:c+x.l,0));calcAttach($("#dirL1"),()=>W.get(r),e=>W.set(r,e),RM(i));if(n)calcAttach($("#dirL2"),()=>W.get(n),e=>W.set(n,e),RM(i+1))}   // ＋−×÷（式は覚えておくだけ・保存しない）
 }
 let dvRAF=0;
 function applyDV(){const r=LR()[DV.i];r.t=normT(DV.t);r.o=false;if(!dvRAF)dvRAF=requestAnimationFrame(()=>{dvRAF=0;build3D();if(EZ&&DV&&DV.ez&&DV.ez!==3)ezFitMain();T.dirty=true})}

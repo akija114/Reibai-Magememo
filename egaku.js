@@ -165,8 +165,9 @@ function list(){if(!ov)return;const L=ov.querySelector("#egList");L.innerHTML=EG
 /* ⌨️ 長さを入れる間も絵が見えるように（2026-12-15 ユーザー：入力すると下にずれて、どこの寸法か分からない）：キーボードが出ている間は画面を見えている所（visualViewport）に合わせ、上の説明・形から選ぶ・下のボタンをしまって、図を小さく残す（光った線は show で見える所へ） */
 let KB=0;
 function kbFit(){if(!ov)return;const f=ov.querySelector("#egList input:focus"),vv=window.visualViewport,on=!!(f&&ov.classList.contains("on")&&vv&&vv.height<innerHeight*0.85);
- if(on){const cb=document.getElementById("calcBar"),ch=cb&&cb.style.display!=="none"&&cb.offsetHeight?cb.offsetHeight+6:0;ov.style.top=vv.offsetTop+"px";ov.style.bottom="auto";ov.style.height=Math.max(220,vv.height-ch)+"px"}
- else{ov.style.top="";ov.style.bottom="";ov.style.height=""}
+ const cb=document.getElementById("calcBar"),ch=f&&cb&&cb.style.display!=="none"&&cb.offsetHeight?cb.offsetHeight+6:0;
+ if(on){ov.style.top=vv.offsetTop+"px";ov.style.bottom="auto";ov.style.height=Math.max(220,vv.height-ch)+"px"}
+ else{ov.style.top="";ov.style.bottom=ch?ch+"px":"";ov.style.height=""}   /* キーボードが小さく見えない時も、計算の帯が「この形で曲げを作る」に重ならないように（2026-12-16） */
  if(on===!!KB)return;KB=on?1:0;const L=ov.querySelector("#egList");
  [ov.querySelector(".shead"),ov.querySelector("#egHint"),ov.querySelector("#egShp").parentElement,ov.querySelector("#egGo").parentElement].forEach(e=>{if(e)e.style.display=on?"none":""});
  L.style.height=on?"auto":"20vh";L.style.maxHeight=on?"92px":"";ov.querySelector(".sheet").style.paddingTop=on?"6px":"";

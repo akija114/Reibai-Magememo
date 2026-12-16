@@ -10,7 +10,7 @@ try{RS.min=localStorage.getItem("pbm_rs_min")==="1"?1:0}catch(e){}
 const css=document.createElement("style");css.textContent=`
 #rsSpot,#rsSpot2{position:fixed;z-index:10003;pointer-events:none;border-radius:14px;box-shadow:0 0 0 4px #facc15,0 0 0 9999px rgba(2,6,23,.42);transition:all .25s;animation:rsP 1.2s infinite}
 @keyframes rsP{50%{box-shadow:0 0 0 9px #facc15aa,0 0 0 9999px rgba(2,6,23,.42)}}
-#rsCard{position:fixed;left:10px;right:10px;z-index:10004;background:rgba(255,255,255,.8);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);color:#0f172a;border-radius:16px;padding:10px 12px;box-shadow:0 6px 24px #0006;border:2.5px solid #2563ebcc;max-width:520px;margin:0 auto;font-size:16px;line-height:1.55}
+#rsCard{position:fixed;left:10px;right:10px;z-index:10004;background:#fff;color:#0f172a;border-radius:16px;padding:10px 12px;box-shadow:0 6px 24px #0006;border:2.5px solid #2563ebcc;max-width:520px;margin:0 auto;font-size:16px;line-height:1.55}
 #rsCard .rh{display:flex;align-items:center;gap:6px;font-size:12.5px;color:#475569;font-weight:800;margin-bottom:2px}
 #rsCard .rh span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #rsCard .rx,#rsCard .rm{border:0;background:#e2e8f0d0;border-radius:10px;height:34px;padding:0 9px;font-weight:800;font-size:12.5px;color:#334155;white-space:nowrap}
@@ -19,11 +19,11 @@ const css=document.createElement("style");css.textContent=`
 #rsCard .rb button{min-height:48px;border-radius:12px;border:0;font-size:16px;font-weight:900;background:#e2e8f0;color:#0f172a}
 #rsCard .rb button.p{background:#2563eb;color:#fff}
 #rsCard .rb button.o{background:#f59e0b;color:#fff}
-#rsCard .rw{background:#fef3c7d8;border-radius:10px;padding:8px 10px;font-size:13.5px;margin-top:8px;line-height:1.5}
+#rsCard .rw{background:#fef3c7;border-radius:10px;padding:8px 10px;font-size:13.5px;margin-top:8px;line-height:1.5}
 #rsCard small{color:#475569;font-size:13.5px}
 #rsCard.cp{padding:8px 12px;font-size:14px;line-height:1.45}#rsCard.cp b.rt{font-size:16px}#rsCard.cp .rh{margin-bottom:0}#rsCard.cp .rx,#rsCard.cp .rm{height:30px}#rsCard.cp .rb{flex-direction:row;margin-top:6px}#rsCard.cp .rb button{min-height:40px;flex:1;font-size:15px}
 #rsCard.bub::before{content:"";position:absolute;top:-14px;left:calc(var(--ax,50%) - 12px);border:12px solid transparent;border-top:0;border-bottom:14px solid #2563eb}
-#rsCard.mn{padding:6px 8px;background:rgba(255,255,255,.62)}#rsCard.mn .rtx{display:none}#rsCard.mn .rh{margin:0}#rsCard.mn .rx,#rsCard.mn .rm{height:30px}#rsCard.mn .rb{margin-top:6px;flex-direction:row;flex-wrap:wrap}#rsCard.mn .rb button{min-height:40px;flex:1 1 40%;font-size:14px}`;document.head.appendChild(css);
+#rsCard.mn{padding:6px 8px}#rsCard.mn .rtx{display:none}#rsCard.mn .rh{margin:0}#rsCard.mn .rx,#rsCard.mn .rm{height:30px}#rsCard.mn .rb{margin-top:6px;flex-direction:row;flex-wrap:wrap}#rsCard.mn .rb button{min-height:40px;flex:1 1 40%;font-size:14px}`;document.head.appendChild(css);
 const $$=s=>document.querySelector(s),vis=e=>!!(e&&e.getClientRects().length&&getComputedStyle(e).visibility!=="hidden"),on=s=>{const e=$$(s);return!!(e&&e.classList.contains("on"))};
 const sheetBtn=t=>[...document.querySelectorAll("body > div button")].find(b=>!b.closest("#rsCard")&&b.textContent.trim().startsWith(t)&&vis(b));
 const hasBend=()=>{try{return LR().some(r=>r.a)}catch(e){return false}},nBend=()=>{try{return LR().filter(r=>r.a).length}catch(e){return 0}};
